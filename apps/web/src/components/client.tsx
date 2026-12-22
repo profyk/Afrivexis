@@ -1,6 +1,6 @@
 "use client";
 import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState, type ReactNode } from "react";
-import { ApiError, makeApi, translator, type Api, type Key, type Row, type T } from "@afrivexis/shared";
+import { ApiError, makeApi, translator, type Api, type ApiOptions, type Key, type Row, type T } from "@afrivexis/shared";
 import { API } from "@/lib/env";
 import { supabase } from "@/lib/supabase";
 
@@ -13,7 +13,18 @@ export function AppProvider({ children, meta, lang, fixes, low }: { children: Re
   const [signedIn, setSignedIn] = useState<boolean | null>(null);
   const [liveMeta, setMeta] = useState(meta);
   const [toast, setToast] = useState<{ text: string; bad?: boolean } | null>(null);
-  const api = useMemo(() => makeApi(API, async () => (await supabase().auth.getSession()).data.session?.access_token ?? null), []);
+  const [asking, setAsking] = useState<((ok: boolean) => void) | null>(null);
+  const api = useMemo(() => {
+    const plain = makeApi(API, async () => (await supabase().auth.getSession()).data.session?.access_token ?? null);
+    // Sensitive actions ask for the password or code again, then carry on by themselves.
+    return (async (path: string, options?: ApiOptions) => {
+      try { return await plain(path, options); } catch (e) {
+        if (!(e instanceof ApiError) || e.code !== "confirm_sign_in") throw e;
+        if (!await new Promise<boolean>((done) => setAsking(() => done))) throw e;
+        return plain(path, options);
+      }
+    }) as Api;
+  }, []);
   const t = useMemo(() => translator(lang, fixes), [lang, fixes]);
   const say = useCallback((text: string, bad?: boolean) => setToast({ text, bad }), []);
   const reloadMe = useCallback(async () => {
@@ -22,7 +33,7 @@ export function AppProvider({ children, meta, lang, fixes, low }: { children: Re
       setMe(m);
       if (m.staff) setMeta(await api("/meta")); // staff can try features before the public sees them
     } catch (e) {
-      if (e instanceof ApiError && e.code === "complete_registration" && location.pathname !== "/welcome") location.assign("/welcome");
+      if (e instanceof ApiError && e.code === "finish_sign_up" && location.pathname !== "/welcome") location.assign("/welcome");
       setMe(null);
     }
   }, [api]);
@@ -39,6 +50,7 @@ export function AppProvider({ children, meta, lang, fixes, low }: { children: Re
 
   const value = useMemo(() => ({ api, me, signedIn, meta: liveMeta, t, low, reloadMe, say }), [api, me, signedIn, liveMeta, t, low, reloadMe, say]);
   return <Context.Provider value={value}>{children}
+    <Modal open={!!asking} onClose={() => { asking?.(false); setAsking(null); }} title="Please confirm it is you"><Reauth email={me?.email} done={() => { asking?.(true); setAsking(null); }} /></Modal>
     <div aria-live="polite" className="pointer-events-none fixed inset-x-0 bottom-4 z-50 flex justify-center px-4">
       {toast && <div className={`pointer-events-auto flex max-w-lg items-center gap-4 rounded-[10px] px-4 py-3 font-medium text-white shadow-xl ${toast.bad ? "bg-bad" : "bg-navy"}`}><span>{toast.text}</span><button type="button" className="underline" onClick={() => setToast(null)}>Close</button></div>}
     </div>
@@ -84,6 +96,13 @@ export function Modal({ open, onClose, title, children, wide }: { open: boolean;
   return <dialog ref={ref} aria-label={title} onClose={onClose} onCancel={onClose} className={`max-h-[92dvh] w-[calc(100%-1.5rem)] overflow-y-auto rounded-[10px] p-5 text-ink ${wide ? "max-w-3xl" : "max-w-lg"}`}>
     {open && <><div className="mb-4 flex items-start justify-between gap-4"><h2>{title}</h2><button type="button" className="link shrink-0" onClick={onClose}>Close</button></div>{children}</>}
   </dialog>;
+}
+function Reauth({ email, done }: { email?: string; done: () => void }) {
+  const [factor, setFactor] = useState<string | null>(), [value, setValue] = useState(""), [problem, setProblem] = useState(""), [busy, setBusy] = useState(false);
+  useEffect(() => { supabase().auth.mfa.listFactors().then(({ data }: { data: { totp: { id: string }[] } | null }) => setFactor(data?.totp[0]?.id ?? null)); }, []);
+  if (factor === undefined) return <Loading rows={1} />;
+  return <form className="space-y-4" onSubmit={async (e) => { e.preventDefault(); setBusy(true); const a = supabase().auth; const { error } = factor ? await a.mfa.challengeAndVerify({ factorId: factor, code: value.trim() }) : await a.signInWithPassword({ email: email ?? (await a.getUser()).data.user?.email ?? "", password: value }); setBusy(false); if (error) setProblem(factor ? "That code did not work. Use the newest one." : "That password is not right."); else done(); }}>
+    <label htmlFor="again" className="block font-semibold">{factor ? "Six-digit code from your authenticator app" : "Your password"}</label><input id="again" className="field" autoFocus required type={factor ? "text" : "password"} inputMode={factor ? "numeric" : undefined} autoComplete={factor ? "one-time-code" : "current-password"} value={value} onChange={(e) => setValue(e.target.value)} />{problem && <p role="alert" className="font-semibold text-bad">{problem}</p>}<button className="btn btn-main" disabled={busy}>Confirm</button></form>;
 }
 export function Loading({ rows = 4 }: { rows?: number }) { return <div role="status" aria-label="Loading" className="space-y-3">{Array.from({ length: rows }, (_, i) => <div key={i} className="skeleton h-14" />)}</div>; }
 /** Loading, problem or content, always one of the three. */

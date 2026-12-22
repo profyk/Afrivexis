@@ -28,7 +28,7 @@ export default async function Company({ params }: P) {
     </div>
     <aside className="space-y-5"><div className="box"><CompanyActions c={c} /></div>
       <Facts items={[["Type", c.company_types.map((x: string) => COMPANY_TYPE[x as keyof typeof COMPANY_TYPE] ?? words(x)).join(", ")], ["Place", [c.city, region].filter(Boolean).join(", ")], ["Works in", names(c.operating_countries)], ["Exports to", names(c.export_markets)], ["Capacity", c.capacity], ["Smallest order", c.minimum_order], ["Export experience", c.export_experience], ["Size", c.size_range && `${c.size_range} people`], ["Since", c.founded_year], ["Languages", c.languages.join(", ")], ["Website", c.website && <Out key="w" href={c.website}>Visit website</Out>], ["Email", c.public_email && <a key="e" className="link" href={`mailto:${c.public_email}`}>{c.public_email}</a>], ["Phone", c.public_phone], ["Address", c.address], ["Registration", c.registration_number], ["Checks expire", c.verification_expires_on && day(c.verification_expires_on)]]} />
-      <div className="flex gap-5"><Report type="company" id={c.id} /><Share title={c.name} /></div></aside></div>
+      <div className="flex flex-wrap gap-x-5 gap-y-2"><Report type="company" id={c.id} /><Share title={c.name} /></div></aside></div>
     <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify({ "@context": "https://schema.org", "@type": "Organization", name: c.name, description: c.tagline, url: `${SITE}/companies/${c.slug}` }).replace(/</g, "\\u003c") }} />
   </article>;
 }
