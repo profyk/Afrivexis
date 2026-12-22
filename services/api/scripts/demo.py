@@ -1,8 +1,11 @@
-"""Fills a development database with made-up records, each one named "Demo". It refuses to run anywhere live.
+"""Fills a database with made-up records, each one named "Demo". It never runs in production.
 
     SUPABASE_SECRET_KEY=... uv run python -m scripts.demo
+
+On staging it also needs DEMO_PASSWORD, a new secret of at least 16 characters, because the local password below is public.
 """
 import asyncio
+import os
 from datetime import UTC, date, datetime, timedelta
 from urllib.parse import urlsplit
 from uuid import UUID
@@ -19,16 +22,23 @@ PEOPLE = [("owner@demo.test", "Demo Owner", None), ("buyer@demo.test", "Demo Buy
 DEMO = "This is a made-up demo record. Nobody is really offering this."
 
 
-async def account(http: httpx.AsyncClient, email: str, name: str, versions: dict[str, str]) -> str:
-    r = await http.post("/auth/v1/admin/users", json={"email": email, "password": PASSWORD, "email_confirm": True, "user_metadata": {"display_name": name, "adult": True, "accepted_terms": versions["terms"], "country": "ZA"}})
+async def account(http: httpx.AsyncClient, email: str, name: str, versions: dict[str, str], password: str) -> str:
+    r = await http.post("/auth/v1/admin/users", json={"email": email, "password": password, "email_confirm": True, "user_metadata": {"display_name": name, "adult": True, "accepted_terms": versions["terms"], "country": "ZA"}})
     r.raise_for_status()
     return r.json()["id"]
 
 
 async def main() -> None:
     s = settings()
-    if s.is_live or urlsplit(s.database_url).hostname not in ("127.0.0.1", "localhost") or urlsplit(s.supabase_url).hostname not in ("127.0.0.1", "localhost"):
-        raise SystemExit("Demo records only go into a database on this computer.")
+    here = all(urlsplit(u).hostname in ("127.0.0.1", "localhost") for u in (s.database_url, s.supabase_url))
+    if s.environment == "staging":
+        password = os.environ.get("DEMO_PASSWORD", "")
+        if len(password) < 16 or password == PASSWORD:
+            raise SystemExit("On staging, set DEMO_PASSWORD to a new secret of at least 16 characters.")
+    elif s.is_live or not here:
+        raise SystemExit("Demo records only go into a database on this computer, or into staging.")
+    else:
+        password = PASSWORD
     await open_pool()
     async with transaction() as db:
         if await db.val("select 1 from users where email = 'owner@demo.test'"):
@@ -37,7 +47,7 @@ async def main() -> None:
     ids: dict[str, str] = {}
     async with httpx.AsyncClient(base_url=s.supabase_url, headers={"apikey": s.supabase_secret_key, "authorization": f"Bearer {s.supabase_secret_key}"}) as http:
         for email, name, _ in PEOPLE:
-            ids[email.split("@")[0]] = await account(http, email, name, versions)
+            ids[email.split("@")[0]] = await account(http, email, name, versions, password)
     now, today = datetime.now(UTC), date.today()
     async with transaction() as db:
         for email, name, role in PEOPLE:
@@ -100,7 +110,7 @@ async def main() -> None:
         await db.insert("offices", name="Demo Southern Africa office", slug="demo-southern-africa", region="Southern Africa", country_code="ZA", city="Johannesburg", covers=["ZA"], status="open", is_public=True, hours="Monday to Friday, 08:00 to 16:30")
         assert fund
     await close_pool()
-    print(f"Demo records added. Every demo account uses the password: {PASSWORD}")
+    print("Demo records added. Every demo account uses", "the secret in DEMO_PASSWORD" if s.environment == "staging" else f"the password: {PASSWORD}")
     print("\n".join(e for e, _, _ in PEOPLE))
 
 

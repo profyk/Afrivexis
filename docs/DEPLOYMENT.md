@@ -41,7 +41,7 @@ Then run **Release** under Actions. See [CI/CD](CI_CD.md).
 3. Fill in the company details, contact details and legal documents in the admin panel.
 4. Follow [Launch steps](LAUNCH.md).
 
-Never run `scripts.demo` on a live system. It refuses, and that is on purpose.
+`scripts.demo` fills staging with made-up records when `DEMO_PASSWORD` holds a new secret of at least 16 characters. Turn off sign-up in Supabase while staging is private. In production the script refuses, and that is on purpose.
 
 ## 6. The phone app
 
