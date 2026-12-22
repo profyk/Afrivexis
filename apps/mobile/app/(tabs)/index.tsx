@@ -1,19 +1,27 @@
-import { router } from "expo-router";
+import { router, useIsFocused } from "expo-router";
+import { StatusBar } from "expo-status-bar";
 import { useState } from "react";
-import { Image, TextInput, View } from "react-native";
-import { CATEGORY, type PageOf, type Row } from "@afrivexis/shared";
+import { ActivityIndicator, Image, Text, TextInput, View } from "react-native";
+import { CATEGORY, categoryLook, matchOrg, nextSteps, type PageOf, type Row, type Step } from "@afrivexis/shared";
 import { useApp, useLoad } from "@/lib/app";
-import { Btn, C, From, H1, H2, Note, OppRow, P, s, Screen, Tap } from "@/lib/ui";
+import { Btn, C, Card, From, go, H2, Note, OppRow, P, s, Screen, Tile, Weave } from "@/lib/ui";
 import { InviteBar } from "@/lib/invites";
+import { demo } from "@/lib/supabase";
 export default function Home() {
-  const { t, me, meta } = useApp(), [q, setQ] = useState(""), site = useLoad("/site"), fits = useLoad<Row[]>(me ? "/opportunities/recommended" : null, true), latest = useLoad<PageOf>("/opportunities?size=6&sort=closing", true);
+  const { t, me, meta, signedIn } = useApp(), [q, setQ] = useState(""), here = useIsFocused(), site = useLoad("/site"), fits = useLoad<Row[]>(me ? "/opportunities/recommended" : null, true), latest = useLoad<PageOf>("/opportunities?size=6&sort=closing", true);
+  const org = matchOrg(me), match = useLoad<PageOf>(org ? `/opportunities/matches?org=${org.id}` : null, true), saved = useLoad<Row[]>(me ? "/opportunities/saved" : null, true), plan = useLoad(me && meta.features.impact ? "/impact/journey" : null, true);
+  // Wait for every answer, so the cards don't change places while someone reaches for one.
+  const wait = signedIn !== false && (!me || [...(org ? [match] : []), saved, ...(meta.features.impact ? [plan] : [])].some((x) => !x.data && !x.error));
+  const steps: Step[] = me ? nextSteps({ me, org, matches: match.data?.items, saved: saved.data, journey: plan.data }) : [];
   const find = () => router.push({ pathname: "/opportunities", params: q ? { q } : {} });
-  return <Screen title={t("nav.home")} from={latest}>
-    <View style={{ gap: 6 }}><View style={{ flexDirection: "row", alignItems: "center", gap: 12 }}><Image source={require("../../assets/icon.png")} style={{ width: 52, height: 52, borderRadius: 11 }} accessibilityIgnoresInvertColors alt="" /><View style={{ flex: 1 }}><H1>{me ? `Hello, ${me.display_name.split(" ")[0]}` : "Afrivexis"}</H1></View></View><P soft>{site.data?.fields["home.title"] ?? "Connecting Africa to Opportunity"}</P></View>
+  return <Screen title={t("nav.home")} from={latest}>{here && <StatusBar style={demo ? "dark" : "light"} />}
+    <View style={{ margin: -16, marginBottom: 0 }}><View style={{ backgroundColor: C.navy, padding: 16, paddingTop: 4, gap: 14 }}>
+      <View style={{ flexDirection: "row", alignItems: "center", gap: 12 }}><View style={{ flex: 1, gap: 6 }}><Text accessibilityRole="header" style={[s.h1, { color: C.white, fontSize: 28, lineHeight: 34 }]}>{me ? `Hello, ${me.display_name.split(" ")[0]}` : site.data?.fields["home.title"] ?? "Connecting Africa to Opportunity"}</Text>{me && <P style={{ color: "#dbe4f5" }}>{site.data?.fields["home.title"] ?? "Connecting Africa to Opportunity"}</P>}</View><Image source={require("../../assets/africa.png")} style={{ width: 118, height: 123 }} accessibilityIgnoresInvertColors accessibilityElementsHidden importantForAccessibility="no" alt="" /></View>
+      <View style={{ flexDirection: "row", gap: 8 }}><TextInput accessibilityLabel={t("home.search")} placeholder={t("home.search")} placeholderTextColor="#5a6886" style={[s.input, { flex: 1, minWidth: 0, borderColor: C.white }]} value={q} onChangeText={setQ} returnKeyType="search" onSubmitEditing={find} /><Btn kind="gold" onPress={find}>{t("act.search")}</Btn></View></View><Weave /></View>
     {site.data?.notices.map((n: Row) => <Note key={n.id} tone={n.level === "info" ? "info" : "warn"} title={n.title}>{n.body}</Note>)}<InviteBar />
-    <View style={{ flexDirection: "row", gap: 8 }}><TextInput accessibilityLabel={t("home.search")} placeholder={t("home.search")} placeholderTextColor="#6b7896" style={[s.input, { flex: 1, minWidth: 0 }]} value={q} onChangeText={setQ} returnKeyType="search" onSubmitEditing={find} /><Btn kind="gold" onPress={find}>{t("act.search")}</Btn></View>
-    <View>{Object.entries(CATEGORY).map(([k, l]) => <Tap key={k} onPress={() => router.push({ pathname: "/opportunities", params: { category: k } })}><P bold>{l}</P></Tap>)}</View>
-    {!me && <View style={{ backgroundColor: C.sky, borderRadius: 10, padding: 16, gap: 10 }}><P bold>{t("home.new")}</P><Btn kind="main" onPress={() => router.push("/learn")}>{t("nav.start")}</Btn></View>}
+    {signedIn !== false && <View style={{ gap: 10 }}><H2>Your next steps</H2>{wait ? <ActivityIndicator accessibilityLabel="Loading" color={C.navy} style={{ minHeight: 120 }} /> : steps.map((x) => <Card key={x.key} style={{ alignItems: "center" }} tile={<Tile icon={x.icon} look={x.look} />} onPress={() => go(x.to)}><P bold>{x.title}</P><P soft lines={2}>{x.text}</P></Card>)}</View>}
+    {signedIn === false && <Card tile={<Tile icon="bulb-outline" look="gold" />} style={{ alignItems: "center" }} onPress={() => router.push("/learn")}><P bold>{t("home.new")}</P><P soft>Short lessons in plain words.</P></Card>}
+    <View style={{ gap: 10 }}><H2>Find</H2><View style={{ flexDirection: "row", flexWrap: "wrap", gap: 10 }}>{Object.entries(CATEGORY).map(([k, l]) => <Card key={k} style={{ flexDirection: "column", flexGrow: 1, flexBasis: "45%" }} tile={<Tile {...categoryLook(k)} />} onPress={() => router.push({ pathname: "/opportunities", params: { category: k } })}><P bold>{l}</P></Card>)}</View></View>
     {!!fits.data?.length && <View><H2>For you</H2>{fits.data.slice(0, 5).map((o) => <OppRow key={o.id} o={o} why={o.why?.join(". ")} />)}</View>}
     <View><H2>Closing soon</H2><From from={latest}>{(d) => d.items.length ? <>{d.items.map((o) => <OppRow key={o.id} o={o} />)}</> : <P soft>Nothing is open right now.</P>}</From></View>
     <Btn onPress={() => router.push("/opportunities")}>See all opportunities</Btn>{meta.features.companies && <Btn onPress={() => router.push("/companies")}>Find a company</Btn>}</Screen>;

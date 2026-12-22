@@ -2,12 +2,13 @@
 import Link from "next/link";
 import QR from "qrcode";
 import { useState, type ReactNode } from "react";
-import { day, money, moment, plural, profileForm, RESULT, resultForm, words, type PageOf, type Row, device } from "@afrivexis/shared";
+import { day, matchOrg, money, moment, nextSteps, plural, profileForm, RESULT, resultForm, words, type PageOf, type Row, device } from "@afrivexis/shared";
 import { API } from "@/lib/env";
 import { supabase } from "@/lib/supabase";
 import { Area, Crud, FormButton, Gate, Head } from "./area";
 import { Act, useAct, useApp, useLoad, View } from "./client";
 import { Form } from "./form";
+import { Tile } from "./icon";
 import { OppRow } from "./lists";
 import { Share } from "./report";
 import { Badge, Closing, Empty, Note, Status } from "./ui";
@@ -25,14 +26,16 @@ function Appeal() { const { api } = useApp(); return <div className="mt-3"><Form
 export function AccountHome() {
   const { api, me, meta, reloadMe } = useApp();
   const rec = useLoad<Row[]>("/opportunities/recommended"), saved = useLoad<Row[]>("/opportunities/saved"), journey = useLoad(meta.features.impact ? "/impact/journey" : null);
-  const next = journey.data?.steps.find((s: Row) => !s.completed_at);
+  const org = matchOrg(me), match = useLoad<PageOf>(org ? `/opportunities/matches?org=${org.id}` : null);
+  // Wait for every answer, so the cards don't change places while someone reaches for one.
+  const wait = [saved, ...(meta.features.impact ? [journey] : []), ...(org ? [match] : [])].some((x) => x.loading);
   const answer = async (body: Row) => { await api("/invitations/answer", { method: "POST", body }); await reloadMe(); };
   return <><Head title={`Hello, ${me!.display_name.split(" ")[0]}`} />
     {me!.invitations.map((i: Row) => <div key={i.id} className="mb-5"><Note title={`${i.organisation ?? i.name ?? "An organisation"} invited you to its team`}><div className="mt-2 flex gap-2"><Act className="btn btn-main btn-small" run={() => answer({ accept: true, id: i.id })}>Join</Act><Act className="btn btn-line btn-small" run={() => answer({ accept: false, id: i.id })}>No, thank you</Act></div></Note></div>)}
     {me!.cohort_invitations.map((c: Row) => <div key={c.id} className="mb-5"><Note title={`You are invited to ${c.programme ?? c.name}`}><p>The organiser sees your progress only if you agree.</p><div className="mt-2 flex flex-wrap gap-2">{[[true, true, "Join and share my progress"], [true, false, "Join without sharing"], [false, false, "No, thank you"]].map(([accept, share, l]) => <Act key={String(l)} className="btn btn-line btn-small" run={async () => { await api(`/impact/cohort-members/${c.id}/answer`, { method: "POST", body: { accept, share_progress: share } }); await reloadMe(); }}>{l}</Act>)}</div></Note></div>)}
+    <section aria-label="Your next steps" className="mb-10"><h2 className="mb-4">Your next steps</h2>{wait ? <div className="grid gap-3 md:grid-cols-3">{[0, 1, 2].map((i) => <div key={i} className="skeleton h-36" />)}</div> : <ul className="grid gap-3 md:grid-cols-3">{nextSteps({ me: me!, org, matches: match.data?.items, saved: saved.data, journey: journey.data }).map((s) => <li key={s.key} className="card card-link flex gap-4 md:flex-col md:gap-3"><Tile icon={s.icon} look={s.look} /><div><Link href={s.to} className="cover font-head block font-semibold leading-snug">{s.title}</Link><p className="mt-1 text-[.95rem] text-soft">{s.text}</p></div></li>)}</ul>}</section>
     <div className="grid gap-10 xl:grid-cols-[1.5fr_1fr]"><section><h2 className="mb-4">Picked for you</h2><View from={rec}>{(l) => l.length ? <ul className="rows">{l.slice(0, 6).map((o) => <OppRow key={o.id} o={o} regions={meta.regions}>{!!o.why?.length && <p className="mt-1 text-[.925rem] text-good">{o.why.join(". ")}</p>}</OppRow>)}</ul> : <Empty title="Tell us what interests you"><Link className="link" href="/account/profile">Choose sectors and a province</Link></Empty>}</View></section>
       <div className="space-y-8"><section><h2>Closing first in your saved list</h2><View from={saved} rows={2}>{(l) => l.length ? <ul className="rows mt-2">{l.slice(0, 5).map((o) => <li key={o.saved_id} className="py-2.5"><Link className="font-semibold hover:underline" href={`/opportunities/${o.id}`}>{o.title}</Link><div><Closing at={o.closes_at} /></div></li>)}</ul> : <p className="mt-2 text-soft">Nothing saved yet.</p>}</View></section>
-        {next && <section><h2>Your next step</h2><p className="mt-2 font-semibold">{next.title}</p><p className="text-soft">{next.purpose}</p><Link className="btn btn-line btn-small mt-3" href="/impact">Open my plan</Link></section>}
         <section><h2>Your organisations</h2><ul className="rows mt-2">{me!.organisations.map((o: Row) => <li key={o.id}><Link className="block py-2.5 font-semibold hover:underline" href={`/orgs/${o.id}`}>{o.name}</Link></li>)}</ul><Link className="btn btn-line btn-small mt-3" href="/orgs/new">Add an organisation</Link></section>
         <section><h2>Invite someone</h2><p className="mt-1 text-soft">Do you know someone who looks for work, funding or customers?</p><p className="mt-2 flex flex-wrap gap-5"><Share title="Find tenders, funding, jobs and free business lessons on Afrivexis." path="/start" /></p></section></div></div></>;
 }

@@ -36,6 +36,12 @@
   .box { border: 1px solid var(--color-line); border-radius: var(--radius-box); background: #fff; padding: 1.1rem; }
   .badge { display: inline-flex; align-items: center; gap: .3rem; border-radius: 5px; padding: .1rem .5rem; font-size: .8125rem; font-weight: 600; align-self: center; white-space: nowrap; }
   .rows > * + * { border-top: 1px solid var(--color-line); }
+  .card { border: 1px solid var(--color-line); border-radius: 14px; background: #fff; padding: 1.1rem; }
+  .rows > .card + .card { border-top: 1px solid var(--color-line); margin-top: .75rem; }
+  .card-link { position: relative; transition: border-color .15s, box-shadow .15s; } .card-link:hover { border-color: var(--color-gold); box-shadow: 0 6px 18px rgb(6 34 90 / .09); }
+  .card-link .cover::after { content: ""; position: absolute; inset: 0; border-radius: 14px; } .card-link :is(button, a:not(.cover)) { position: relative; z-index: 1; }
+  .weave { height: 14px; background: url("/brand/band.svg") left center / auto 14px repeat-x var(--color-navy); }
+  .tick { display: flex; gap: .6rem; } .tick svg { margin-top: .2rem; color: var(--color-bronze); }
   .prose { max-width: 42rem; } .prose > * + * { margin-top: 1rem; } .prose h2 { margin-top: 2.2rem; } .prose h3 { margin-top: 1.5rem; }
   .prose ul { list-style: disc; padding-left: 1.3rem; } .prose ol { list-style: decimal; padding-left: 1.4rem; } .prose li + li { margin-top: .4rem; }
   .prose a { color: var(--color-blue); text-decoration: underline; text-underline-offset: 3px; } .prose blockquote { background: var(--color-sun); padding: .9rem 1.1rem; border-radius: 8px; }
@@ -46,6 +52,7 @@
 }
 @keyframes shine { to { background-position: -200% 0; } }
 [data-low="1"] .skip-low { display: none; }
+[data-low="1"] .weave { height: 3px; background: var(--color-gold); }
 @media print { header, footer, nav, .no-print { display: none !important; } }
 
 progress { appearance: none; border: 0; border-radius: 999px; overflow: hidden; background: var(--color-sky); }

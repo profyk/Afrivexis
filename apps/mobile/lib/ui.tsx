@@ -1,9 +1,10 @@
+import Ionicons from "@expo/vector-icons/Ionicons";
 import * as WebBrowser from "expo-web-browser";
 import { router, Stack, type Href } from "expo-router";
 import { useEffect, useState, type ReactNode } from "react";
-import { ActivityIndicator, Alert, FlatList, KeyboardAvoidingView, Linking, Modal, Platform, Pressable, RefreshControl, ScrollView, Share, StyleSheet, Text, TextInput, View, type TextStyle } from "react-native";
+import { ActivityIndicator, Alert, FlatList, Image, KeyboardAvoidingView, Linking, Modal, Platform, Pressable, RefreshControl, ScrollView, Share, StyleSheet, Text, TextInput, View, type TextStyle, type ViewStyle } from "react-native";
 import { SafeAreaInsetsContext, useSafeAreaInsets } from "react-native-safe-area-context";
-import { blocks, clean, daysLeft, missing, STATUS, words, type Field, type Option, type Row, type Tone } from "@afrivexis/shared";
+import { blocks, categoryLook, clean, daysLeft, LOOK, missing, STATUS, words, type Field, type Look, type Option, type Row, type Tone } from "@afrivexis/shared";
 import { SITE } from "./env";
 import { useAct, useApp, useLoad } from "./app";
 import { demo, supabase } from "./supabase";
@@ -12,6 +13,7 @@ export const C = { ink: "#0a1a3f", navy: "#06225a", blue: "#0b4fb3", sky: "#e9f0
 const TONE: Record<Tone, [string, string]> = { good: ["#0f6b46", "#e3f4ec"], warn: ["#7a4b00", "#fdf1d6"], bad: ["#a81f2d", "#fdeaec"], info: ["#0b4fb3", "#e9f0fb"], plain: ["#4d5b78", "#f4f7fc"], gold: ["#7a4b00", "#fdf3dc"] };
 export const s = StyleSheet.create({
   body: { fontSize: 16, lineHeight: 24, color: C.ink }, soft: { fontSize: 15, lineHeight: 22, color: C.soft }, bold: { fontSize: 16, lineHeight: 23, fontWeight: "600", color: C.ink }, h1: { fontSize: 26, lineHeight: 32, fontWeight: "700", color: C.ink }, h2: { fontSize: 20, lineHeight: 26, fontWeight: "700", color: C.ink }, link: { fontSize: 16, lineHeight: 24, color: C.blue, textDecorationLine: "underline" },
+  card: { flexDirection: "row", gap: 12, borderWidth: 1, borderColor: C.line, borderRadius: 14, padding: 14, backgroundColor: C.white },
   row: { flexDirection: "row", alignItems: "center", flexWrap: "wrap", gap: 8 }, item: { paddingVertical: 14, borderBottomWidth: 1, borderBottomColor: C.line, gap: 4 }, input: { minHeight: 48, borderWidth: 1, borderColor: "#8494b3", borderRadius: 8, paddingHorizontal: 12, paddingVertical: 10, fontSize: 16, color: C.ink, backgroundColor: C.white }, page: { padding: 16, gap: 16 },
 });
 export const P = ({ children, soft, bold, style, lines }: { children: ReactNode; soft?: boolean; bold?: boolean; style?: TextStyle; lines?: number }) => <Text style={[bold ? s.bold : soft ? s.soft : s.body, style]} numberOfLines={lines}>{children}</Text>;
@@ -32,6 +34,8 @@ export function go(path: string) {
   if (path === "/messages") return router.push("/messages");
   if (path === "/account/saved") return router.push("/account/saved");
   if (path === "/account/security") return router.push("/account/security");
+  if (/^\/orgs\/[^/]+\/matches$/.test(path)) return router.push(path.replace(/\/matches$/, "?show=matches") as Href);
+  if (path === "/account/profile" || path === "/account/notifications" || path === "/opportunities") return router.push(path as Href);
   void web(path);
 }
 type Kind = "main" | "line" | "bad" | "gold";
@@ -43,7 +47,12 @@ export function Act({ run, done, children, kind, small, confirm }: { run: () => 
   const { act, busy } = useAct(), [asking, setAsking] = useState(false), start = () => act(run, done);
   return <><Btn kind={kind} small={small} busy={busy} onPress={() => !confirm ? start() : Platform.OS === "web" ? setAsking(true) : Alert.alert(confirm.title, confirm.text, [{ text: "Cancel", style: "cancel" }, { text: confirm.yes, style: "destructive", onPress: start }])}>{children}</Btn>{confirm && <Sheet open={asking} onClose={() => setAsking(false)} title={confirm.title}>{confirm.text && <P>{confirm.text}</P>}<Btn kind="bad" onPress={() => { setAsking(false); void start(); }}>{confirm.yes}</Btn><Btn onPress={() => setAsking(false)}>Cancel</Btn></Sheet>}</>;
 }
-export const Tap = ({ onPress, children, label }: { onPress: () => void; children: ReactNode; label?: string }) => <Pressable accessibilityRole="link" accessibilityLabel={label} onPress={onPress} style={({ pressed }) => [s.item, pressed && { backgroundColor: C.mist }]}>{children}</Pressable>;
+/** The coloured square with an icon or initials. It only decorates, so the words beside it must say the same. */
+export const Tile = ({ icon, text, look = "navy", size = 44 }: { icon?: string; text?: string; look?: Look; size?: number }) => <View aria-hidden importantForAccessibility="no-hide-descendants" accessibilityElementsHidden style={{ width: size, height: size, borderRadius: 10, backgroundColor: LOOK[look][1], alignItems: "center", justifyContent: "center" }}>{icon ? <Ionicons name={icon as keyof typeof Ionicons.glyphMap} size={size / 2} color={LOOK[look][0]} /> : <Text style={{ color: LOOK[look][0], fontSize: size * 0.36, fontWeight: "700" }}>{text}</Text>}</View>;
+/** The woven band, the same as on the website. */
+export const Weave = () => <View aria-hidden style={{ height: 14, overflow: "hidden", backgroundColor: C.navy }}><Image source={require("../assets/band.png")} style={{ width: 1120, height: 14 }} accessibilityElementsHidden importantForAccessibility="no" alt="" /></View>;
+export const Tap = ({ onPress, children, label, icon, look }: { onPress: () => void; children: ReactNode; label?: string; icon?: string; look?: Look }) => <Pressable accessibilityRole="link" accessibilityLabel={label} onPress={onPress} style={({ pressed }) => [s.item, icon ? { flexDirection: "row", alignItems: "center", gap: 12 } : null, pressed && { backgroundColor: C.mist }]}>{icon ? <><Tile icon={icon} look={look} /><View style={{ flex: 1, gap: 4 }}>{children}</View></> : children}</Pressable>;
+export const Card = ({ onPress, tile, children, style }: { onPress: () => void; tile?: ReactNode; children: ReactNode; style?: ViewStyle }) => <Pressable accessibilityRole="link" onPress={onPress} style={({ pressed }) => [s.card, style, pressed && { borderColor: C.gold, backgroundColor: C.mist }]}>{tile}<View style={{ flex: 1, gap: 4 }}>{children}</View></Pressable>;
 export const LinkText = ({ to, children }: { to: string; children: ReactNode }) => <Text accessibilityRole="link" style={s.link} onPress={() => go(to)}>{children}</Text>;
 export const share = (title: string, path: string) => demo && Platform.OS === "web" ? demo.demoNote("The installed app opens your phone’s share menu here.") : Share.share({ message: demo ? title : `${title}\n${SITE}${path}` });
 export const Facts = ({ items }: { items: [string, ReactNode][] }) => <View>{items.filter(([, v]) => v !== null && v !== undefined && v !== "" && v !== false).map(([k, v]) => <View key={k} style={[s.item, { gap: 0 }]}><P soft>{k}</P>{typeof v === "string" || typeof v === "number" ? <P>{v}</P> : v}</View>)}</View>;
@@ -111,7 +120,7 @@ export function Report({ type, id }: { type: string; id: string }) {
   const { api, signedIn, t } = useApp();
   return !signedIn ? null : <FormBtn small label={t("act.report")} title="What is wrong?" fields={[{ name: "reason", label: "Reason", kind: "select", required: true, options: REASON }, { name: "details", label: "What did you see?", kind: "long" }]} submit="Send report" done="Thank you. A person will look at this." send={(v) => api("/reports", { method: "POST", body: { ...v, target_type: type, target_id: id } })} />;
 }
-export function OppRow({ o, why }: { o: Row; why?: string }) { return <Tap onPress={() => router.push(`/opportunities/${o.id}`)}><P bold>{o.title}</P><P soft lines={1}>{[o.buyer_name, o.location ?? o.country_code].filter(Boolean).join(", ")}</P>{why && <P soft>{why}</P>}<View style={s.row}><Closing at={o.closes_at} /><Status value={o.official ? "official" : o.status} /></View></Tap>; }
+export function OppRow({ o, why }: { o: Row; why?: string }) { return <Card style={{ marginTop: 10 }} tile={<Tile {...categoryLook(o.category)} />} onPress={() => router.push(`/opportunities/${o.id}`)}><P bold>{o.title}</P><P soft lines={1}>{[o.buyer_name, o.location ?? o.country_code].filter(Boolean).join(", ")}</P>{why && <P soft>{why}</P>}<View style={s.row}><Closing at={o.closes_at} /><Status value={o.official ? "official" : o.status} /></View></Card>; }
 export const SignInFirst = ({ why }: { why: string }) => <View style={{ gap: 12, paddingVertical: 16 }}><P>{why}</P><Btn kind="main" onPress={() => router.push("/sign-in")}>Sign in</Btn><Btn onPress={() => router.push("/sign-up")}>Join free</Btn></View>;
 
 /** Messages at the bottom of the screen, and the "confirm it is you" step. */

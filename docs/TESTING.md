@@ -3,7 +3,7 @@
 | Command | Where | What it covers |
 |---|---|---|
 | `uv run pytest` | `services/api` | API, permissions, row-level security, closing dates, matching, webhooks, limits, workers. 334 tests, about 30 seconds |
-| `pnpm --filter @afrivexis/shared test` | anywhere | Forms, languages, CSV, text reader. 15 tests |
+| `pnpm --filter @afrivexis/shared test` | anywhere | Forms, languages, CSV, text reader, next steps. 20 tests |
 | `pnpm --filter @afrivexis/web e2e` | anywhere, with the local system running | The twelve journeys and every main page. 20 tests, about 2 minutes |
 | `pnpm --filter @afrivexis/web lint` and `types` | anywhere | Also for `@afrivexis/mobile` |
 
