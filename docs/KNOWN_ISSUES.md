@@ -2,7 +2,11 @@
 
 | Issue | Effect | What to do |
 |---|---|---|
-| No live service has been connected | Email, WhatsApp, written AI answers and tender import are tested only with stand-ins | Test each one in staging, see [Launch steps](LAUNCH.md) |
+| Email, WhatsApp and written AI answers have not been connected | They are tested only with stand-ins | Test each one in staging, see [Launch steps](LAUNCH.md) |
+| The official tender service can't return every notice | On 22 December 2026 it failed for 125 of about 2,150 notices from the past month | The import skips those, counts them as failed and asks again for a week. Tell National Treasury |
+| Tender closing times are read as South African time | The service marks them as UTC, but they gather at the usual local closing hours. Not confirmed by the Treasury | Compare 50 with the originals before launch. If we are wrong, times show two hours early, never late |
+| The first tender import is slow | More than 10 minutes for a month of notices, then about a minute | It runs beside the other jobs, so emails are not held up |
+| Official tenders have no page of their own | "Official notice" opens the eTenders search page | Search there by the reference number, or open the documents listed on the notice |
 | The app has not run on a real phone | Small faults may appear in keyboards, links and sign-in | Make a `preview` build and test on a cheap Android phone and an iPhone |
 | No push notifications | The app shows alerts when opened. Email still arrives | On the [roadmap](ROADMAP.md) |
 | File upload is off | Company papers can be listed with dates, not attached | Connect a virus scanner |

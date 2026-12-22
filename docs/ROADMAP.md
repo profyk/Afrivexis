@@ -6,7 +6,7 @@
 |---|---|
 | 0 Audit and plan | Done |
 | 1 Accounts, organisations, roles, admin | Done |
-| 2 Opportunities, sources, alerts | Done. Live import not yet run |
+| 2 Opportunities, sources, alerts | Done. Import tried on the real service |
 | 3 Company network, verification, messages | Done |
 | 4 Quotations and bids | Done. File upload waits for a scanner |
 | 5 Entrepreneur journey, skills, mentors, impact | Done |

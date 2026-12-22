@@ -4,6 +4,7 @@ from __future__ import annotations
 import httpx
 
 from ..db import transaction
+from .http import get
 
 BASE = "https://api.worldbank.org/v2"
 INDICATORS = {  # code -> (name, unit)
@@ -38,9 +39,9 @@ async def update() -> int:
             return 0
         codes = [r["code"] for r in await db.all("select code from country_config order by code")]
     n = 0
-    async with httpx.AsyncClient(timeout=30) as client:
+    async with httpx.AsyncClient(timeout=90) as client:
         for code, (name, unit) in INDICATORS.items():
-            r = await client.get(f"{BASE}/country/{';'.join(codes)}/indicator/{code}", params={"format": "json", "mrv": 10, "per_page": 1000})
+            r = await get(client, f"{BASE}/country/{';'.join(codes)}/indicator/{code}", {"format": "json", "mrv": 10, "per_page": 1000})
             r.raise_for_status()
             async with transaction() as db:
                 for x in parse(r.json()):

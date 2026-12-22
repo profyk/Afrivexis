@@ -11,6 +11,7 @@ from .config import settings
 from .db import close_pool, open_pool, pool
 from .jobs import JOBS
 
+SLOW = {"imports", "country_figures"}  # these wait on outside services, so they must not hold up emails
 log = logging.getLogger("afrivexis.worker")
 
 
@@ -49,10 +50,16 @@ async def main(once: bool) -> None:
     for sig in (signal.SIGTERM, signal.SIGINT):
         asyncio.get_running_loop().add_signal_handler(sig, stop.set)
     due = dict.fromkeys(JOBS, 0.0)
+    beside: dict[str, asyncio.Task[None]] = {}
     while not stop.is_set():
         for name, (every, _) in JOBS.items():
             if time.monotonic() >= due[name] and not stop.is_set():
-                await run_job(name)
+                if name in SLOW and not once:
+                    if name in beside and not beside[name].done():
+                        continue
+                    beside[name] = asyncio.create_task(run_job(name))
+                else:
+                    await run_job(name)
                 due[name] = time.monotonic() + every
         if once:
             break
@@ -60,6 +67,9 @@ async def main(once: bool) -> None:
             await asyncio.wait_for(stop.wait(), 5)
         except TimeoutError:
             pass
+    for task in beside.values():
+        task.cancel()
+    await asyncio.gather(*beside.values(), return_exceptions=True)
     await close_pool()
 
 

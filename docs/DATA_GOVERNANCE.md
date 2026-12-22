@@ -4,7 +4,7 @@
 
 | Source | Licence | State |
 |---|---|---|
-| National Treasury eTenders, South Africa | CC BY 4.0 stated, but worded differently in places | Import built, switched off. Get written confirmation before selling plans |
+| National Treasury eTenders, South Africa | CC BY 4.0 stated, but worded differently in places | Import built and tried, switched off. Get written confirmation before selling plans |
 | World Bank procurement notices | CC BY 4.0 | Recorded, import not built |
 | Kenya and Ghana portals | Not reviewed | Recorded only. Do not import |
 | Researchers | Each entry links to the original page | Working |

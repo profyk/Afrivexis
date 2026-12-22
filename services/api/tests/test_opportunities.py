@@ -2,6 +2,9 @@ import json
 from datetime import UTC, datetime, timedelta
 from pathlib import Path
 
+import httpx
+import pytest
+
 from app import jobs
 from app.importers import etenders, run_import
 from app.importers.country_figures import parse
@@ -99,9 +102,41 @@ async def test_import_keeps_the_source_and_never_verifies(monkeypatch, anon):
     assert "2099-02-01" in (await anon.get(f"/opportunities/{o['id']}"))["closes_at"]
     async with __import__("app.db", fromlist=["transaction"]).transaction() as db:
         import psycopg
-        import pytest
         with pytest.raises(psycopg.errors.CheckViolation):
             await db.run("update opportunities set status = 'verified_active' where id = %(i)s", i=o["id"])
+
+
+def test_tender_times_are_south_african_and_news_waits_for_a_person():
+    rel = json.loads(json.dumps(FIXTURE["releases"][0]))
+    rec = etenders.parse(rel)
+    assert rec["closes_at"].isoformat() == "2099-01-15T11:00:00+02:00" and not rec["news"]
+    assert "/release/" in rec["record_url"] and "/release/" not in rec["source_url"]
+    for words in ("Publication of Names of Bidders in Respect of Advertised Bids", "Bids Received Register: Panel", "Notification of award for trench covers", "Validity Extension The provision of bush clearing"):
+        rel["tender"]["description"] = words
+        assert etenders.parse(rel)["news"], words
+    rel["tender"]["description"] = "Supply of theatre linen (multi award bid), feeder line in Nancefield Extension 9"
+    assert not etenders.parse(rel)["news"]
+
+
+async def test_one_broken_tender_does_not_lose_the_page(monkeypatch):
+    """The real service answers 500 for any page that holds a notice it can't write."""
+    total, broken, down = 150, {3, 70, 71}, False
+
+    def answer(request: httpx.Request) -> httpx.Response:
+        page, size = int(request.url.params["PageNumber"]), int(request.url.params["PageSize"])
+        want = range((page - 1) * size, min(page * size, total))
+        if down or broken & set(want):
+            return httpx.Response(500)
+        return httpx.Response(200, json={"releases": [{**FIXTURE["releases"][0], "ocid": f"n-{i}"} for i in want]})
+    real = httpx.AsyncClient
+    monkeypatch.setattr(etenders, "PAUSE", 0)
+    monkeypatch.setattr(etenders.httpx, "AsyncClient", lambda **k: real(transport=httpx.MockTransport(answer), **k))
+    rows = [r async for r in etenders.fetch(None)]
+    assert [i for i, r in enumerate(rows) if "error" in r] == sorted(broken) and len(rows) == total
+    assert {r["external_id"] for r in rows if "error" not in r} == {f"n-{i}" for i in range(total)} - {f"n-{i}" for i in broken}
+    down = True
+    with pytest.raises(RuntimeError):
+        [r async for r in etenders.fetch(None)]
 
 
 def test_country_figures_skip_missing_years():

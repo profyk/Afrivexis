@@ -36,7 +36,7 @@ async def save_record(db: Db, source: dict[str, Any], run_id: Any, rec: dict[str
         await db.run("update source_records set retrieved_at = now(), run_id = %(r)s where id = %(i)s", r=run_id, i=old["id"])
         return "unchanged"
     fields = {k: rec.get(k) for k in ("title", "description", "buyer_name", "country_code", "location", "procurement_class", "published_on", "closes_at", "value_min", "value_max", "currency", "submission_method", "source_url", "source_reference", "source_published_at", "eligibility")}
-    base = {"source_id": source["id"], "external_id": rec["external_id"], "run_id": run_id, "url": rec["source_url"], "published_at": rec.get("source_published_at"), "content_hash": digest}
+    base = {"source_id": source["id"], "external_id": rec["external_id"], "run_id": run_id, "url": rec.get("record_url") or rec["source_url"], "published_at": rec.get("source_published_at"), "content_hash": digest}
     raw = json.dumps(rec["raw"], default=str)
 
     async def record(status: str, opp: Any = None, dup: Any = None) -> None:
@@ -73,9 +73,9 @@ async def save_record(db: Db, source: dict[str, Any], run_id: Any, rec: dict[str
     if dup:
         await record("duplicate", dup=dup)
         return "duplicate"
-    await db.val("select set_config('app.note', %(n)s, true)", n="Imported from the official source" + (". It looks like a cancellation notice" if rec.get("cancelled") else ""))
+    await db.val("select set_config('app.note', %(n)s, true)", n="Imported from the official source" + (". It looks like a cancellation notice" if rec.get("cancelled") else ". It looks like news about an earlier tender, not a new one" if rec.get("news") else ""))
     row = await db.insert("opportunities", **fields, category=rec["category"], type=rec["type"], source_id=source["id"], confidence="medium",
-                          status="under_review" if rec.get("cancelled") else source["import_as"])
+                          status="under_review" if rec.get("cancelled") or rec.get("news") else source["import_as"])
     for s in await guess_sectors(db, f"{rec['title']} {rec['description']}"):
         await db.run("insert into opportunity_sectors values (%(o)s, %(s)s)", o=row["id"], s=s)
     for d in {d["url"]: d for d in rec.get("documents", [])}.values():

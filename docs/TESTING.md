@@ -18,7 +18,7 @@ Backend tests need the local Supabase. They erase what they find, so they only r
 ## Not covered
 
 - The phone app has type checks, lint, builds and a walk through its screens in a browser. It has **not** run on a real phone.
-- Nothing has called the real Resend, Meta, Anthropic or eTenders services.
+- Nothing has called the real Resend, Meta or Anthropic services. eTenders and the World Bank were imported once from the real services on 22 December 2026.
 - Automatic accessibility checks find only part of the problems. Test with a screen reader and with people.
 - No outside security test yet.
 - Speed was measured on a test computer, see [Architecture](ARCHITECTURE.md#measured).
