@@ -1,0 +1,30 @@
+name: App test version
+# Makes an Android file with made-up records, so people can try the app without accounts or a server.
+# It is signed with a public test key and can never go to a store. The real releases are in app-release.yml.
+on:
+  workflow_dispatch:
+  push: { paths: [apps/mobile/demo/**, .github/workflows/app-test-version.yml] }
+permissions: { contents: read }
+concurrency: { group: "app-test-${{ github.ref }}", cancel-in-progress: true }
+env: { EXPO_PUBLIC_DEMO: "1", EXPO_NO_TELEMETRY: "1", CI: "1" }
+jobs:
+  android:
+    name: Android file
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with: { persist-credentials: false }
+      - uses: pnpm/action-setup@73e46992e05b19abd31f2f3c20e0e7370d762115 # v6.1.1
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with: { node-version: 22, cache: pnpm }
+      - run: pnpm install --frozen-lockfile
+      - name: Android project
+        working-directory: apps/mobile
+        run: pnpm exec expo prebuild --platform android --no-install
+      - name: Build for ordinary phones, old and new
+        working-directory: apps/mobile/android
+        run: ./gradlew assembleRelease --no-daemon -PreactNativeArchitectures=armeabi-v7a,arm64-v8a
+      - run: mv apps/mobile/android/app/build/outputs/apk/release/app-release.apk Afrivexis-Test.apk
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with: { name: Afrivexis-Test, path: Afrivexis-Test.apk, retention-days: 30 }
