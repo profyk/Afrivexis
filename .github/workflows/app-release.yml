@@ -1,0 +1,26 @@
+name: App release
+# Started by hand. "preview" makes a file to test on your own phones. "production" makes the versions for Google Play and the App Store.
+# Sending them to the stores stays a separate choice, because a store release cannot be taken back quietly.
+on:
+  workflow_dispatch:
+    inputs:
+      profile: { type: choice, options: [preview, production], required: true }
+      platform: { type: choice, options: [all, android, ios], required: true }
+      submit: { description: Send to the stores when ready, type: boolean, default: false }
+permissions: { contents: read }
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    environment: ${{ inputs.profile == 'production' && 'production' || 'staging' }}
+    env: { EXPO_TOKEN: "${{ secrets.EXPO_TOKEN }}", PROFILE: "${{ inputs.profile }}", PLATFORM: "${{ inputs.platform }}", SUBMIT: "${{ inputs.submit && inputs.profile == 'production' && '--auto-submit' || '' }}" }
+    steps:
+      - run: '[ -n "$EXPO_TOKEN" ] || { echo "::error::Add EXPO_TOKEN first. See docs/DEPLOYMENT.md."; exit 1; }'
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with: { persist-credentials: false }
+      - uses: pnpm/action-setup@73e46992e05b19abd31f2f3c20e0e7370d762115 # v6.1.1
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with: { node-version: 22, cache: pnpm }
+      - run: pnpm install --frozen-lockfile
+      - working-directory: apps/mobile
+        run: npx --yes eas-cli@28.5.0 build --non-interactive --no-wait --profile "$PROFILE" --platform "$PLATFORM" $SUBMIT

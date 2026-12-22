@@ -1,0 +1,37 @@
+# Roadmap
+
+## Done
+
+| Phase of the brief | State |
+|---|---|
+| 0 Audit and plan | Done |
+| 1 Accounts, organisations, roles, admin | Done |
+| 2 Opportunities, sources, alerts | Done. Import tried on the real service |
+| 3 Company network, verification, messages | Done |
+| 4 Quotations and bids | Done. File upload waits for a scanner |
+| 5 Entrepreneur journey, skills, mentors, impact | Done |
+| 6 Research, funding, assistant | Done. Written answers need a key |
+| 7 Programmes, events, API, webhooks | Done. Payments not built |
+| 8 Tests, security, documents | Done on test computers. Launch steps remain |
+
+Added on top: offices and workforce, publishing without code, investor pages and due diligence, official publishers, sponsored campaigns, tender readiness, WhatsApp alerts, scam warnings, results, five languages, manufacturing and logistics details, and the phone app.
+
+## Next, in this order
+
+1. **Launch steps** in [LAUNCH.md](LAUNCH.md). Nothing here matters more.
+2. **Real tender import** in staging, then daily checks by a person.
+3. **Push notifications** in the app. Needs a place to store phone tokens and Apple and Google keys.
+4. **File upload** with a virus scanner.
+5. **Analytics** that respects privacy, and an error report service.
+6. **Payments**, after the company, VAT decision and refund rules.
+7. **Investor introductions**, after the lawyer's answer.
+
+## Later, when people ask for it
+
+- French, Portuguese, Arabic and Swahili, with right-to-left layout for Arabic
+- A second country, with local sources, guides, law and a person
+- Audio versions of lessons, and a USSD menu for basic phones
+- More tender sources, each after its terms are read
+- Live message updates
+- A search service when Postgres search passes half a second
+- Opportunity and company details for mining, energy and property beyond today's fields

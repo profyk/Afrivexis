@@ -1,0 +1,62 @@
+# Deployment
+
+Set up **staging** first, then **production**, each with its own Supabase project, Railway environment and Vercel settings. Never copy real people's data to staging.
+
+## 1. Supabase
+
+1. Create the project. Use a paid plan for production, because it has daily backups. Add point-in-time recovery when losing a day would hurt.
+2. Copy the settings of `supabase/config.jsonc`: 12-character passwords, email confirmation, authenticator apps on, the email texts in `supabase/templates`, your website and `afrivexis://**` as allowed return addresses.
+3. Set Resend as the SMTP service.
+4. Turn off the Data API, or leave only the empty `public` schema.
+5. Create the private storage bucket named `private`.
+
+## 2. Railway
+
+Create two services from this repository, both with root folder `services/api`:
+
+| Service | Config file |
+|---|---|
+| `api` | `railway.json` |
+| `worker` | `railway.worker.json` |
+
+Give both the settings listed in `services/api/.env.example`. For live systems, set `ENVIRONMENT`, `TRUST_PROXY=true`, `CORS_ORIGINS` (your website only) and the session pooler address as `DATABASE_URL`. Leave `SUPABASE_JWT_SECRET` empty.
+
+## 3. Vercel
+
+Root folder `apps/web`. Settings are in `apps/web/.env.example`. `WEB_SERVER_KEY` must be the same long random text as on Railway. On staging set `NEXT_PUBLIC_INDEX=off`, so search engines stay away. Turn off automatic releases in Vercel and Railway, because GitHub does them in the right order.
+
+## 4. GitHub
+
+Create the environments `staging` and `production`. Add a required reviewer to production. In each one:
+
+- **Secrets:** `DATABASE_URL`, `RAILWAY_TOKEN`, `VERCEL_TOKEN`, `VERCEL_ORG_ID`, `VERCEL_PROJECT_ID`, and `EXPO_TOKEN` for the app
+- **Variables:** `API_URL`, `SITE_URL`
+
+Then run **Release** under Actions. See [CI/CD](CI_CD.md).
+
+## 5. First start
+
+1. Open `/readyz` on the API. It answers `{"ok": true}`.
+2. Two people sign up and turn on two-step sign-in. Run the [first admins script](ADMIN_PANEL_AND_MFA.md#the-first-two-super-admins).
+3. Fill in the company details, contact details and legal documents in the admin panel.
+4. Follow [Launch steps](LAUNCH.md).
+
+Never run `scripts.demo` on a live system. It refuses, and that is on purpose.
+
+## 6. The phone app
+
+1. Create accounts with Expo, Google Play and Apple. Apple lists the app under a business name only for a registered organisation with a D-U-N-S number.
+2. In `apps/mobile`, run `npx eas-cli init` and commit the project id.
+3. Add the four `EXPO_PUBLIC_` settings for each environment in Expo.
+4. Run **App release** with `preview`, install it on a cheap Android phone and an iPhone, and walk through it.
+5. Fill in the stores' privacy forms from the privacy notice. Both stores ask how to delete an account: in the app, or at `/delete-account` on the website.
+
+## Going back
+
+| Part | How |
+|---|---|
+| Website | Vercel, choose the previous deployment, Promote |
+| API and worker | Railway, choose the previous deployment, Redeploy |
+| A feature | Turn it off in the admin panel. This is the fastest way |
+| Database | Migrations only add, so the older code keeps working. Restore a backup only for lost data |
+| App | Stores can't take back an installed version. Turn the feature off, then send a new version |

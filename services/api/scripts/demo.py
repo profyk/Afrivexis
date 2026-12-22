@@ -1,0 +1,108 @@
+"""Fills a development database with made-up records, each one named "Demo". It refuses to run anywhere live.
+
+    SUPABASE_SECRET_KEY=... uv run python -m scripts.demo
+"""
+import asyncio
+from datetime import UTC, date, datetime, timedelta
+from urllib.parse import urlsplit
+from uuid import UUID
+
+import httpx
+
+from app.config import settings
+from app.context import create_account
+from app.db import close_pool, open_pool, transaction
+
+PASSWORD = "demo-only-password-2026"  # local accounts only  # noqa: S105
+PEOPLE = [("owner@demo.test", "Demo Owner", None), ("buyer@demo.test", "Demo Buyer", None), ("bank@demo.test", "Demo Bank Officer", None), ("city@demo.test", "Demo City Officer", None), ("fund@demo.test", "Demo Fund Manager", None), ("youth@demo.test", "Demo Young Person", None),
+          ("admin@demo.test", "Demo Super Admin", "super_admin"), ("admin2@demo.test", "Demo Second Admin", "super_admin"), ("research@demo.test", "Demo Researcher", "researcher"), ("review@demo.test", "Demo Reviewer", "reviewer"), ("editor@demo.test", "Demo Editor", "content_editor")]
+DEMO = "This is a made-up demo record. Nobody is really offering this."
+
+
+async def account(http: httpx.AsyncClient, email: str, name: str, versions: dict[str, str]) -> str:
+    r = await http.post("/auth/v1/admin/users", json={"email": email, "password": PASSWORD, "email_confirm": True, "user_metadata": {"display_name": name, "adult": True, "accepted_terms": versions["terms"], "country": "ZA"}})
+    r.raise_for_status()
+    return r.json()["id"]
+
+
+async def main() -> None:
+    s = settings()
+    if s.is_live or urlsplit(s.database_url).hostname not in ("127.0.0.1", "localhost") or urlsplit(s.supabase_url).hostname not in ("127.0.0.1", "localhost"):
+        raise SystemExit("Demo records only go into a database on this computer.")
+    await open_pool()
+    async with transaction() as db:
+        if await db.val("select 1 from users where email = 'owner@demo.test'"):
+            raise SystemExit("The demo records are already here.")
+        versions = await db.val("select value from system_settings where key = 'legal_versions'")
+    ids: dict[str, str] = {}
+    async with httpx.AsyncClient(base_url=s.supabase_url, headers={"apikey": s.supabase_secret_key, "authorization": f"Bearer {s.supabase_secret_key}"}) as http:
+        for email, name, _ in PEOPLE:
+            ids[email.split("@")[0]] = await account(http, email, name, versions)
+    now, today = datetime.now(UTC), date.today()
+    async with transaction() as db:
+        for email, name, role in PEOPLE:
+            u = ids[email.split("@")[0]]
+            await create_account(db, UUID(u), email, name, "ZA", False, versions)
+            if role:
+                await db.run("update users set account_kind = 'staff' where id = %(u)s", u=u)
+                await db.insert("staff_roles", user_id=u, role_code=role)
+                await db.insert("staff_profiles", "user_id", user_id=u, job_title=name.removeprefix("Demo "))
+        sector = {r["code"]: r["id"] for r in await db.all("select id, code from sectors where parent_id is null")}
+        region = {r["name"]: r["id"] for r in await db.all("select id, name from country_regions where country_code = 'ZA'")}
+        src = {r["code"]: r["id"] for r in await db.all("select id, code from data_sources")}
+
+        async def org(owner: str, name: str, slug: str, sectors: list[str], town: str, province: str, types: list[str], tagline: str, about: str, details: dict | None = None, **kw) -> str:
+            o = (await db.insert("organisations", created_by=ids[owner], **({"kind": "registered", "supplies": True, "buys": True, "country_code": "ZA"} | kw), name=name))["id"]
+            m = await db.insert("organisation_members", organisation_id=o, user_id=ids[owner])
+            await db.run("insert into member_roles values (%(m)s, 'owner')", m=m["id"])
+            for x in sectors:
+                await db.run("insert into company_sectors (organisation_id, sector_id) values (%(o)s, %(s)s)", o=o, s=sector[x])
+            await db.run("""insert into company_profiles (organisation_id, slug, published, tagline, description, company_types, city, region_id, size_range, languages, operating_countries, export_markets, sector_details, capacity, public_email, visibility)
+                values (%(o)s, %(s)s, true, %(t)s, %(a)s, %(ct)s, %(c)s, %(r)s, '10-49', '{English}', '{ZA}', '{BW,NA}', %(d)s, 'Demo capacity: 500 units a month', 'hello@demo.test', '{"public_email": true}')
+                on conflict (organisation_id) do update set slug = excluded.slug, published = true, tagline = excluded.tagline, description = excluded.description, company_types = excluded.company_types, city = excluded.city, region_id = excluded.region_id,
+                size_range = excluded.size_range, sector_details = excluded.sector_details, operating_countries = excluded.operating_countries, export_markets = excluded.export_markets, capacity = excluded.capacity, public_email = excluded.public_email, visibility = excluded.visibility""",
+                         o=o, s=slug, t=tagline, a=f"{about}\n\n{DEMO}", ct=types, c=town, r=region.get(province), d=details or {})
+            await db.insert("company_offerings", organisation_id=o, kind="product", name=f"Demo product from {name.removeprefix('Demo ')}", description="A made-up product.")
+            return o
+
+        works = await org("owner", "Demo Furniture Works", "demo-furniture-works", ["manufacturing"], "Polokwane", "Limpopo", ["manufacturer"], "School desks and steel furniture, made in Limpopo", "We cut, weld and finish school and office furniture.", verification_level=2, verified_on=today, verification_expires_on=today + timedelta(days=300))
+        await org("buyer", "Demo Coastal Freight", "demo-coastal-freight", ["logistics"], "Durban", "KwaZulu-Natal", ["logistics"], "Refrigerated and dry loads from Durban to Gauteng", "A small fleet that runs weekly routes.")
+        await org("buyer", "Demo Valley Growers", "demo-valley-growers", ["agriculture"], "Tzaneen", "Limpopo", ["producer", "exporter"], "Avocados and citrus from forty small farms", "A growers' group that packs and exports together.")
+        bank = await org("bank", "Demo Community Bank", "demo-community-bank", ["finance_services"], "Johannesburg", "Gauteng", ["professional_services"], "Teaching people how money works", "A made-up bank.", kind="institution", institution_type="bank", institution_status="approved", official_url="https://demo.test")
+        city = await org("city", "Demo City Municipality", "demo-city-municipality", ["government"] if "government" in sector else [], "Demo City", "Eastern Cape", [], "A made-up municipality", "Used to show how an official body shares its notices.", kind="institution", institution_type="government", institution_status="approved", official_url="https://demo.test", publisher_domains=["demo.test"], publisher_until=today + timedelta(days=365), publisher_set_by=ids["admin"], publisher_evidence="Demo only", supplies=False)
+
+        async def opp(title: str, category: str, kind: str, buyer: str, days: float | None, text: str, sectors: list[str] = [], status: str = "verified_active", details: dict | None = None, province: str | None = None, **kw) -> None:  # noqa: B006
+            r = await db.insert("opportunities", title=f"Demo: {title}", category=category, type=kind, buyer_name=buyer, country_code="ZA", closes_at=now + timedelta(days=days) if days else None, description=f"{text}\n\n{DEMO}", status=status, details=details or {}, region_id=region.get(province or ""),
+                                source_url="https://demo.test/notice", published_on=today - timedelta(days=3), created_by=ids["research"], last_checked_at=now, first_published_at=now,
+                                **({"source_id": src["official_site"], "confidence": "high"} | kw), **({"verified_at": now, "verified_by": ids["review"]} if status == "verified_active" else {}))
+            for x in sectors:
+                await db.run("insert into opportunity_sectors (opportunity_id, sector_id) values (%(o)s, %(s)s)", o=r["id"], s=sector[x])
+
+        await opp("Supply and delivery of 1,200 school desks", "procurement", "tender", "Demo Department of Education", 18, "Desks for twelve primary schools.", ["manufacturing"], province="Limpopo", procurement_class="goods", value_min=900000, value_max=1400000, currency="ZAR", eligibility="Registered businesses with a valid tax status.", submission_method="Tender box", submission_instructions="Place the signed bid in the tender box named in the notice.")
+        await opp("Transport of medical supplies between clinics", "procurement", "quotation", "Demo District Health Office", 5, "Weekly delivery to nine clinics, with cold storage.", ["logistics"], province="KwaZulu-Natal", procurement_class="services")
+        await opp("Repairs to a rural access road", "procurement", "tender", "Demo City Municipality", 26, "Four kilometres of gravel road.", ["construction"] if "construction" in sector else [], province="Eastern Cape", procurement_class="works", source_id=src["official"], official=True, submitted_by_org=city)
+        await opp("Seed grant for first-time business owners", "funding", "grant", "Demo Enterprise Fund", 40, "Up to R50,000 for tools and stock.", [], for_groups=["youth", "first_business"], value_max=50000, currency="ZAR", eligibility="People aged 18 to 35 who own a new business.")
+        await opp("Engineering bursary for 2027", "funding", "scholarship", "Demo Skills Trust", 33, "Fees, books and a monthly allowance.", [], for_groups=["youth"])
+        await opp("Twelve-month retail learnership", "work", "learnership", "Demo Stores", 12, "Learn at a store near you while you earn an allowance.", [], details={"pay": "training"}, for_groups=["youth"])
+        await opp("Food business accelerator", "support_programme", "accelerator", "Demo Growth Hub", 21, "Ten weeks of coaching for small food makers.", ["agriculture"])
+        await opp("Buyer looking for 20 tonnes of avocados a month", "trade", "buyer_request", "Demo Fresh Imports", 15, "Export quality, packed in 4 kg cartons.", ["agriculture"])
+        await opp("New community market and cold store", "community_project", "infrastructure", "Demo City Municipality", None, "A market for eighty traders, with shared cold storage.", ["agriculture"], details={"stage": "funded"}, province="Eastern Cape")
+        await opp("Imported notice waiting for a check", "procurement", "tender", "Demo Water Board", 9, "Supply of pipes and fittings.", ["manufacturing"], status="unverified_lead", source_id=src["etenders_za"], confidence="unknown")
+
+        fund = await db.insert("investor_profiles", slug="demo-ubuntu-ventures", name="Demo Ubuntu Ventures", kind="fund", user_id=ids["fund"], created_by=ids["fund"], about=f"We back small manufacturers and farms with patient money.\n\n{DEMO}", offers="Money, a mentor and introductions to buyers.", how_to_apply="Publish your case, then send us a contact request.",
+                               instruments=["equity", "revenue_share"], stages=["trading", "growing"], country_codes=["ZA"], sector_ids=[sector["manufacturing"], sector["agriculture"]], amount_min=500000, amount_max=5000000, audience="public", published=True, checked_on=today, check_expires_on=today + timedelta(days=300), understood_risks_at=now)
+        c = await db.insert("campaigns", organisation_id=bank, slug="demo-know-your-money", title="Demo: Know your money", summary="Four short lessons on budgets, saving, debt and bank charges.", topic="money", country_code="ZA", starts_on=today, ends_on=today + timedelta(days=60), status="live", reviewed_by=ids["editor"], reviewed_at=now, created_by=ids["bank"], audience="Anyone who earns or trades")
+        for i, (t, b) in enumerate([("Write a one-page budget", "List what comes in. List what goes out. The gap tells you what to do next."), ("Keep business money apart", "Use a separate account from the first sale, even when the amounts are small."), ("What a loan really costs", "Add every fee to the interest, then compare the total you repay.")]):
+            await db.insert("campaign_parts", campaign_id=c["id"], kind="lesson", title=t, body=b, minutes=4, sort=i)
+        r = await db.insert("rfqs", organisation_id=works, title="Demo: 300 sheets of 1.6 mm steel", description=f"Cold rolled sheet for desk frames.\n\n{DEMO}", visibility="public", country_code="ZA", currency="ZAR", closes_at=now + timedelta(days=9), status="open", created_by=ids["owner"], delivery="supplier_delivers", delivery_location="Polokwane")
+        await db.insert("rfq_items", rfq_id=r["id"], description="Steel sheet 1.6 mm, 1225 by 2450", quantity=300, unit="sheet")
+        await db.insert("events", organisation_id=bank, title="Demo: Ask a banker, live", kind="webinar", description=f"Bring your questions about business accounts.\n\n{DEMO}", starts_at=now + timedelta(days=8), ends_at=now + timedelta(days=8, hours=1), status="published", created_by=ids["bank"], country_code="ZA")
+        await db.insert("offices", name="Demo Southern Africa office", slug="demo-southern-africa", region="Southern Africa", country_code="ZA", city="Johannesburg", covers=["ZA"], status="open", is_public=True, hours="Monday to Friday, 08:00 to 16:30")
+        assert fund
+    await close_pool()
+    print(f"Demo records added. Every demo account uses the password: {PASSWORD}")
+    print("\n".join(e for e, _, _ in PEOPLE))
+
+
+if __name__ == "__main__":
+    asyncio.run(main())

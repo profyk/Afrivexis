@@ -1,0 +1,49 @@
+import { createServerClient } from "@supabase/ssr";
+import { NextResponse, type NextRequest } from "next/server";
+import { API, SUPABASE_KEY, SUPABASE_URL } from "@/lib/env";
+
+const PRIVATE = /^\/(account|orgs|messages|admin|saved|notifications|welcome|rfqs\/|impact\/(journey|ideas|skills|results)|investment\/mine|people)/;
+const redirects: { at: number; map: Record<string, string> } = { at: 0, map: {} };
+
+/** Redirects that staff add in the admin panel, refreshed each minute. */
+async function redirectFor(path: string) {
+  if (Date.now() - redirects.at > 60_000) {
+    redirects.at = Date.now();
+    try {
+      const r = await fetch(`${process.env.API_URL ?? API}/api/v1/site`, { headers: process.env.WEB_SERVER_KEY ? { "x-web-server-key": process.env.WEB_SERVER_KEY } : {}, signal: AbortSignal.timeout(2000) });
+      if (r.ok) redirects.map = (await r.json()).redirects ?? {};
+    } catch { /* keep the last known list */ }
+  }
+  return redirects.map[path];
+}
+
+export async function proxy(request: NextRequest) {
+  const { pathname, search } = request.nextUrl;
+  const to = await redirectFor(pathname);
+  if (to) return NextResponse.redirect(new URL(to, request.url), 308);
+
+  // Every page gets its own code, so only our scripts can run.
+  const nonce = btoa(crypto.randomUUID()), dev = process.env.NODE_ENV === "development";
+  const origin = (u: string) => new URL(u).origin;
+  const csp = [`default-src 'self'`, `script-src 'self' 'nonce-${nonce}' 'strict-dynamic'${dev ? " 'unsafe-eval'" : ""}`, `style-src 'self' 'unsafe-inline'`, `img-src 'self' data: blob: ${origin(SUPABASE_URL)}`, `font-src 'self'`,
+    `connect-src 'self' ${origin(API)} ${origin(SUPABASE_URL)}${dev ? " ws:" : ""}`, `object-src 'none'`, `base-uri 'none'`, `form-action 'self'`, `frame-ancestors 'none'`, `worker-src 'self'`, `manifest-src 'self'`].join("; ");
+  const headers = new Headers(request.headers);
+  headers.set("x-nonce", nonce); headers.set("content-security-policy", csp);
+  let response = NextResponse.next({ request: { headers } });
+
+  if (request.cookies.getAll().some((c) => c.name.startsWith("sb-"))) {
+    const auth = createServerClient(SUPABASE_URL, SUPABASE_KEY, { cookies: {
+      getAll: () => request.cookies.getAll(),
+      setAll: (list) => { list.forEach(({ name, value }) => request.cookies.set(name, value)); headers.set("cookie", request.cookies.toString()); response = NextResponse.next({ request: { headers } }); list.forEach(({ name, value, options }) => response.cookies.set(name, value, options)); },
+    } });
+    const { data } = await auth.auth.getClaims();
+    if (!data?.claims && PRIVATE.test(pathname)) return signIn(request, pathname + search);
+  } else if (PRIVATE.test(pathname)) return signIn(request, pathname + search);
+
+  response.headers.set("content-security-policy", csp);
+  if (PRIVATE.test(pathname)) { response.headers.set("x-robots-tag", "noindex"); response.headers.set("cache-control", "private, no-store"); }
+  return response;
+}
+const signIn = (request: NextRequest, next: string) => NextResponse.redirect(new URL(`/sign-in?next=${encodeURIComponent(next)}`, request.url));
+
+export const config = { matcher: [{ source: "/((?!_next/|brand/|icon-|apple-icon|favicon|manifest|sw\\.js|robots|sitemap|offline).*)" }] };

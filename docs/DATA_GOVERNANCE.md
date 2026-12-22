@@ -1,0 +1,46 @@
+# Data governance
+
+## Where notices come from
+
+| Source | Licence | State |
+|---|---|---|
+| National Treasury eTenders, South Africa | CC BY 4.0 stated, but worded differently in places | Import built and tried, switched off. Get written confirmation before selling plans |
+| World Bank procurement notices | CC BY 4.0 | Recorded, import not built |
+| Kenya and Ghana portals | Not reviewed | Recorded only. Do not import |
+| Researchers | Each entry links to the original page | Working |
+| Official bodies | They post their own | Working |
+| Members | Reviewed before they appear | Working |
+
+Country growth and investment figures come from the World Bank, each with its year and source.
+
+## Rules
+
+- **Keep the original.** Every import stores the raw record, the time and a fingerprint, apart from the edited version.
+- **Show the source.** Each notice has the source, the licence credit and the date of the last check.
+- **Say what is missing.** Each source has a public list of known gaps. South African municipalities, for example, don't have to publish on eTenders.
+- **Never guess.** An unknown value stays empty. AI is never used to fill a gap.
+- **Fresh or labelled.** Closed notices close by themselves. Notices without a check for 14 days go back to the queue.
+- **No duplicates.** The importer compares reference numbers and titles, and a person decides unclear cases.
+- **Corrections are public.** A notice shows what changed and when.
+- **Link to documents.** Tender files stay on the official website.
+
+## A new source
+
+1. Read the terms and save the licence link.
+2. Record what the source leaves out.
+3. Import into review, not straight to the public.
+4. Compare 50 records with the original pages.
+5. Turn on automatic import, and watch failures under Sources and imports.
+
+## How long personal data is kept
+
+| Data | Time |
+|---|---|
+| Sent emails | 90 days |
+| Notifications and assistant questions | 12 months |
+| Closed invitations | 90 days |
+| Sign-ups that never confirmed an email | 30 days |
+| Audit record | 5 years |
+| Account | Until deleted by the person |
+
+The worker applies these every hour. Changing them needs a code change and an updated privacy notice.

@@ -1,0 +1,11 @@
+packages:
+  - apps/*
+  - packages/*
+onlyBuiltDependencies:
+  - supabase
+  - sharp
+  - esbuild
+# Build tools of the phone app that ask for older versions with known weaknesses. Remove a line once the tool has moved on.
+overrides:
+  "minimatch@>=7.0.0 <11.0.8": ^11.0.21
+  "plist@<5.0.1": ^5.0.1

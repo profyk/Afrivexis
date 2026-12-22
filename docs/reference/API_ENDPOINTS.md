@@ -1,0 +1,522 @@
+# API endpoints
+
+Made by `scripts/reference.py`. 359 endpoints.
+
+## Admin
+
+| Method | Address | What it does |
+|---|---|---|
+| GET | `/api/v1/admin/dashboard` | Dashboard |
+| GET | `/api/v1/admin/users` | Users |
+| GET | `/api/v1/admin/users/{uid}` | User |
+| POST | `/api/v1/admin/users/{uid}/contact` | Reveal |
+| POST | `/api/v1/admin/users/{uid}/suspend` | Suspend User |
+| POST | `/api/v1/admin/organisations/{org}/suspend` | Suspend Org |
+| GET | `/api/v1/admin/organisations` | Organisations |
+| GET | `/api/v1/admin/organisations/{org}` | Organisation |
+| POST | `/api/v1/admin/organisations/{org}/support-access` | Ask Access |
+| GET | `/api/v1/admin/organisations/{org}/records` | Read-only, only while an Owner's approval is running, and logged each time. |
+| GET | `/api/v1/admin/cases` | Cases |
+| POST | `/api/v1/admin/cases/{cid}` | Decide |
+| GET | `/api/v1/admin/reviews` | Reviews |
+| POST | `/api/v1/admin/reviews/{what}/{rid}` | Review |
+| PUT | `/api/v1/admin/countries/{code}` | Country |
+| PUT | `/api/v1/admin/sectors/{sid}` | Sector |
+| GET | `/api/v1/admin/sectors` | Sectors |
+| POST | `/api/v1/admin/sectors` | Add Sector |
+| GET | `/api/v1/admin/flags` | Flags |
+| PUT | `/api/v1/admin/flags/{key}` | Flag |
+| PUT | `/api/v1/admin/plans/{code}` | Plan |
+| GET | `/api/v1/admin/pricing` | Pricing Rules |
+| PUT | `/api/v1/admin/pricing` | Set Pricing Rules |
+| PUT | `/api/v1/admin/services/{code}` | Service Fee |
+| POST | `/api/v1/admin/subscriptions` | Gives a plan without payment, for pilots. No money moves through Afrivexis yet. |
+| GET | `/api/v1/admin/sponsored` | Sponsored |
+| POST | `/api/v1/admin/sponsored` | Add Sponsored |
+| POST | `/api/v1/admin/sponsored/{sid}/{status}` | Sponsored Status |
+| GET | `/api/v1/admin/audit` | Audit |
+| GET | `/api/v1/admin/health` | Health |
+
+## Assistant
+
+| Method | Address | What it does |
+|---|---|---|
+| POST | `/api/v1/assistant/ask` | Ask |
+| GET | `/api/v1/assistant/history` | History |
+| POST | `/api/v1/assistant/{qid}/feedback` | Feedback |
+
+## Bids
+
+| Method | Address | What it does |
+|---|---|---|
+| GET | `/api/v1/organisations/{org}/bids` | Bids |
+| POST | `/api/v1/organisations/{org}/bids` | Start |
+| GET | `/api/v1/bids/{bid}` | One |
+| PATCH | `/api/v1/bids/{bid}` | Edit |
+| POST | `/api/v1/bids/{bid}/tasks` | Add Task |
+| PATCH | `/api/v1/bids/{bid}/tasks/{tid}` | Edit Task |
+| DELETE | `/api/v1/bids/{bid}/tasks/{tid}` | Drop Task |
+| GET | `/api/v1/organisations/{org}/compliance` | Papers |
+| POST | `/api/v1/organisations/{org}/compliance` | Add Paper |
+| PUT | `/api/v1/organisations/{org}/compliance/{cid}` | Edit Paper |
+| DELETE | `/api/v1/organisations/{org}/compliance/{cid}` | Drop Paper |
+
+## Campaigns
+
+| Method | Address | What it does |
+|---|---|---|
+| GET | `/api/v1/campaigns` | Campaigns |
+| GET | `/api/v1/campaigns/{slug}` | Campaign |
+| PUT | `/api/v1/campaigns/{slug}/me` | Take Part |
+| DELETE | `/api/v1/campaigns/{slug}/me` | Leave |
+| GET | `/api/v1/organisations/{org}/campaigns` | Mine |
+| POST | `/api/v1/organisations/{org}/campaigns` | Create |
+| GET | `/api/v1/my-campaigns/{cid}` | The full campaign with its figures. Groups under five are hidden, and names appear only for people who agreed. |
+| PUT | `/api/v1/my-campaigns/{cid}` | Edit |
+| POST | `/api/v1/my-campaigns/{cid}/status` | Move |
+| GET | `/api/v1/desk/campaigns` | Queue |
+| POST | `/api/v1/desk/campaigns/{cid}` | Review |
+
+## Companies
+
+| Method | Address | What it does |
+|---|---|---|
+| GET | `/api/v1/companies` | Search |
+| GET | `/api/v1/verification/levels` | Levels |
+| GET | `/api/v1/companies/{slug}` | Company |
+| PUT | `/api/v1/companies/{org}/follow` | Follow |
+| DELETE | `/api/v1/companies/{org}/follow` | Unfollow |
+| GET | `/api/v1/organisations/{org}/company` | Own |
+| PATCH | `/api/v1/organisations/{org}/company` | Edit |
+| POST | `/api/v1/organisations/{org}/company/publish` | Publish |
+| POST | `/api/v1/organisations/{org}/offerings` | Add Offerings |
+| PUT | `/api/v1/organisations/{org}/offerings/{iid}` | Change Offerings |
+| DELETE | `/api/v1/organisations/{org}/offerings/{iid}` | Drop Offerings |
+| POST | `/api/v1/organisations/{org}/certifications` | Add Certifications |
+| PUT | `/api/v1/organisations/{org}/certifications/{iid}` | Change Certifications |
+| DELETE | `/api/v1/organisations/{org}/certifications/{iid}` | Drop Certifications |
+| POST | `/api/v1/organisations/{org}/references` | Add References |
+| PUT | `/api/v1/organisations/{org}/references/{iid}` | Change References |
+| DELETE | `/api/v1/organisations/{org}/references/{iid}` | Drop References |
+| POST | `/api/v1/organisations/{org}/files` | Upload |
+| GET | `/api/v1/organisations/{org}/files` | List Files |
+| GET | `/api/v1/files/{fid}` | Row-level security decides who sees the row; the link lasts one minute. |
+| DELETE | `/api/v1/organisations/{org}/files/{fid}` | Drop File |
+| GET | `/api/v1/organisations/{org}/verification` | Cases |
+| POST | `/api/v1/organisations/{org}/verification` | Request |
+| POST | `/api/v1/organisations/{org}/verification/{cid}/respond` | Respond |
+
+## Content
+
+| Method | Address | What it does |
+|---|---|---|
+| GET | `/api/v1/content` | Articles |
+| GET | `/api/v1/content/{kind}/{slug}` | Article |
+| PUT | `/api/v1/content/lessons/{aid}/done` | Finish |
+
+## Content desk
+
+| Method | Address | What it does |
+|---|---|---|
+| GET | `/api/v1/desk/content` | All Articles |
+| POST | `/api/v1/desk/content` | Create |
+| GET | `/api/v1/desk/content/{aid}` | Full |
+| PUT | `/api/v1/desk/content/{aid}` | Edit |
+| POST | `/api/v1/desk/content/{aid}/version` | Version |
+| POST | `/api/v1/desk/content/{aid}/status` | Move |
+
+## Due diligence
+
+| Method | Address | What it does |
+|---|---|---|
+| GET | `/api/v1/desk/diligence` | Queue |
+| GET | `/api/v1/desk/diligence/matches` | Pairs where both sides are checked and the stated criteria fit, so staff can bring them together. |
+| POST | `/api/v1/desk/diligence/matches` | Suggest |
+| PUT | `/api/v1/desk/diligence/rules` | Set Rules |
+| POST | `/api/v1/desk/diligence/checklist` | Add Template |
+| PUT | `/api/v1/desk/diligence/checklist/{tid}` | Edit Template |
+| GET | `/api/v1/desk/diligence/{did}` | One |
+| POST | `/api/v1/desk/diligence/{did}/take` | Take |
+| PUT | `/api/v1/desk/diligence/{did}/items/{iid}` | Record |
+| POST | `/api/v1/desk/diligence/{did}/ask` | Ask Owner |
+| POST | `/api/v1/desk/diligence/{did}/finish` | Finish |
+| POST | `/api/v1/desk/diligence/{did}/decide` | Second |
+
+## Growth
+
+| Method | Address | What it does |
+|---|---|---|
+| GET | `/api/v1/growth/countries/{code}` | Country |
+| GET | `/api/v1/growth/compare` | The latest year available for each country. Years can differ, so each figure carries its own. |
+| GET | `/api/v1/growth/sectors` | What Afrivexis itself holds per sector: open listings and published companies. |
+
+## Impact
+
+| Method | Address | What it does |
+|---|---|---|
+| GET | `/api/v1/impact/journey` | Journey |
+| PUT | `/api/v1/impact/journey/{sid}` | Do Step |
+| GET | `/api/v1/impact/ideas` | Ideas |
+| POST | `/api/v1/impact/ideas` | Add Idea |
+| PUT | `/api/v1/impact/ideas/{iid}` | Edit Idea |
+| DELETE | `/api/v1/impact/ideas/{iid}` | Drop Idea |
+| GET | `/api/v1/impact/skills` | Skills |
+| PUT | `/api/v1/impact/skills` | Set Skills |
+| POST | `/api/v1/impact/skills/entries` | Add Entry |
+| DELETE | `/api/v1/impact/skills/entries/{eid}` | Drop Entry |
+| GET | `/api/v1/impact/mentors` | Mentors |
+| GET | `/api/v1/impact/mentors/me` | My Mentoring |
+| PUT | `/api/v1/impact/mentors/me` | Be Mentor |
+| POST | `/api/v1/impact/mentors/{mid}/requests` | Ask Mentor |
+| POST | `/api/v1/impact/mentor-requests/{rid}` | Answer Mentor |
+| GET | `/api/v1/impact/programmes` | Programmes |
+| GET | `/api/v1/impact/organisations/{org}/programmes` | Org Programmes |
+| POST | `/api/v1/impact/organisations/{org}/programmes` | Add Programme |
+| PUT | `/api/v1/impact/programmes/{pid}` | Edit Programme |
+| POST | `/api/v1/impact/programmes/{pid}/cohorts` | Add Cohort |
+| GET | `/api/v1/impact/cohorts/{cid}` | Cohort |
+| POST | `/api/v1/impact/cohorts/{cid}/members` | Invites people who already have accounts. The answer never says which addresses have one. |
+| POST | `/api/v1/impact/cohort-members/{mid}/answer` | Join Cohort |
+| POST | `/api/v1/impact/cohort-members/{mid}/leave` | Leave Cohort |
+| PATCH | `/api/v1/impact/cohort-members/{mid}` | Progress |
+| GET | `/api/v1/impact/metrics` | Metrics |
+| GET | `/api/v1/impact/observations` | Observations |
+| POST | `/api/v1/impact/observations` | Observe |
+| POST | `/api/v1/impact/observations/{oid}/verify` | Verify |
+
+## Integrations
+
+| Method | Address | What it does |
+|---|---|---|
+| GET | `/api/v1/organisations/{org}/integrations` | Integrations |
+| POST | `/api/v1/organisations/{org}/api-keys` | Add Key |
+| DELETE | `/api/v1/organisations/{org}/api-keys/{kid}` | Revoke Key |
+| POST | `/api/v1/organisations/{org}/webhooks` | Add Hook |
+| DELETE | `/api/v1/organisations/{org}/webhooks/{wid}` | Drop Hook |
+| GET | `/api/v1/organisations/{org}/billing` | Billing |
+
+## Investment
+
+| Method | Address | What it does |
+|---|---|---|
+| GET | `/api/v1/investment/directory` | Directory |
+| GET | `/api/v1/investment/directory/{slug}` | Page View |
+| GET | `/api/v1/investment/pages` | My Pages |
+| PUT | `/api/v1/investment/pages` | Save Page |
+| POST | `/api/v1/investment/pages/{pid}/check` | Ask Page Check |
+| POST | `/api/v1/investment/pages/{pid}/publish` | Publish Page |
+| GET | `/api/v1/investment/organisations/{org}/case` | Own Case |
+| PUT | `/api/v1/investment/organisations/{org}/case` | Save Case |
+| POST | `/api/v1/investment/organisations/{org}/case/check` | Ask Case Check |
+| POST | `/api/v1/investment/organisations/{org}/case/publish` | Publish Case |
+| GET | `/api/v1/investment/cases` | Cases |
+| GET | `/api/v1/investment/pages/{pid}/contacts` | Contacts |
+| POST | `/api/v1/investment/contacts` | Either side may write first. Both must have passed a check that is still in date. |
+| POST | `/api/v1/investment/contacts/{iid}` | Answer |
+| PUT | `/api/v1/investment/checks/{did}/items/{iid}` | The owner says where proof can be found. Staff still check it themselves. |
+
+## Languages
+
+| Method | Address | What it does |
+|---|---|---|
+| GET | `/api/v1/languages` | Languages |
+| GET | `/api/v1/languages/{code}` | Strings |
+| PUT | `/api/v1/desk/languages/{code}/strings` | Save |
+| PUT | `/api/v1/desk/languages/{code}` | "Checked" records who confirmed that a fluent speaker read it. |
+
+## Legal and compliance
+
+| Method | Address | What it does |
+|---|---|---|
+| GET | `/api/v1/desk/compliance` | Overview |
+| GET | `/api/v1/desk/compliance/documents/{slug}/acceptances` | Proof of who accepted which version, by account number rather than name. |
+| PUT | `/api/v1/desk/compliance/register/{rid}` | Set Item |
+| POST | `/api/v1/desk/compliance/incidents` | Add Incident |
+| PUT | `/api/v1/desk/compliance/incidents/{iid}` | Edit Incident |
+
+## Me
+
+| Method | Address | What it does |
+|---|---|---|
+| POST | `/api/v1/me/complete` | Complete |
+| GET | `/api/v1/me` | Me |
+| PATCH | `/api/v1/me` | Edit |
+| POST | `/api/v1/me/accept` | Records agreement to the version the person was shown, with the time. |
+| GET | `/api/v1/me/notifications` | Notifications |
+| POST | `/api/v1/me/notifications/read` | Mark Read |
+| GET | `/api/v1/me/preferences` | Preferences |
+| PUT | `/api/v1/me/preferences` | Set Preferences |
+| POST | `/api/v1/me/calendar` | Makes a private address for a phone or desktop calendar. Making a new one stops the old one. |
+| DELETE | `/api/v1/me/calendar` | Stop Calendar |
+| GET | `/api/v1/me/sessions` | Sessions |
+| DELETE | `/api/v1/me/sessions/{sid}` | End Session |
+| POST | `/api/v1/me/appeal` | Appeal |
+| POST | `/api/v1/me/export` | Export |
+| POST | `/api/v1/me/delete` | Delete |
+| POST | `/api/v1/me/delete/cancel` | Cancel Delete |
+
+## Meta
+
+| Method | Address | What it does |
+|---|---|---|
+| GET | `/api/v1/meta` | Meta |
+| GET | `/api/v1/meta/plans` | Plans |
+| GET | `/api/v1/meta/sitemap` | How many files the sitemap needs for each kind of page. |
+| GET | `/api/v1/meta/sitemap/{kind}` | Sitemap Part |
+| GET | `/api/v1/meta/pricing` | The plans with the rules around them: free months on a yearly plan, the founding places left and one-off services. |
+| GET | `/api/v1/meta/offices` | Offices |
+| GET | `/api/v1/meta/partners` | Partners |
+| GET | `/api/v1/meta/sponsored/{placement}` | Sponsored |
+
+## Network
+
+| Method | Address | What it does |
+|---|---|---|
+| GET | `/api/v1/organisations/{org}/connections` | Connections |
+| POST | `/api/v1/connections` | Connect |
+| POST | `/api/v1/connections/{cid}/answer` | Answer |
+| POST | `/api/v1/connections/{cid}/outcome` | Outcome |
+| GET | `/api/v1/people` | Only people who chose to be listed. |
+| GET | `/api/v1/people/{pid}` | Person |
+| GET | `/api/v1/people-connections` | Person Connections |
+| POST | `/api/v1/people-connections` | Connect Person |
+| POST | `/api/v1/people-connections/{cid}/answer` | Answer Person |
+| PUT | `/api/v1/people/{pid}/block` | Block |
+| DELETE | `/api/v1/people/{pid}/block` | Unblock |
+| GET | `/api/v1/conversations` | Conversations |
+| GET | `/api/v1/conversations/{cid}` | Conversation |
+| POST | `/api/v1/conversations/{cid}/messages` | Send |
+| GET | `/api/v1/groups` | Groups |
+| PUT | `/api/v1/groups/{slug}/membership` | Join Group |
+| DELETE | `/api/v1/groups/{slug}/membership` | Leave Group |
+| GET | `/api/v1/groups/{slug}` | Group |
+| POST | `/api/v1/groups/{slug}/posts` | Post |
+| GET | `/api/v1/events` | Events |
+| POST | `/api/v1/events` | Add Event |
+| GET | `/api/v1/events/{eid}` | Event |
+| POST | `/api/v1/events/{eid}/status` | Event Status |
+| GET | `/api/v1/organisations/{org}/events` | Org Events |
+| PUT | `/api/v1/events/{eid}/registration` | Register |
+| DELETE | `/api/v1/events/{eid}/registration` | Unregister |
+| GET | `/api/v1/events/{eid}/attendees` | Attendees |
+| POST | `/api/v1/events/{eid}/attendance` | Attendance |
+
+## Offices and workforce
+
+| Method | Address | What it does |
+|---|---|---|
+| GET | `/api/v1/admin/offices` | Offices |
+| POST | `/api/v1/admin/offices` | Add Office |
+| PUT | `/api/v1/admin/offices/{oid}` | Edit Office |
+| GET | `/api/v1/admin/offices/{oid}` | The office's own dashboard. Every number is counted from records in the countries it covers. |
+| GET | `/api/v1/admin/staff` | Directory |
+| PUT | `/api/v1/admin/staff/{uid}` | Edit Staff |
+| POST | `/api/v1/admin/staff-roles` | Grant |
+| POST | `/api/v1/admin/staff-role-requests/{rid}` | Second Person |
+| POST | `/api/v1/admin/staff-roles/{rid}/end` | End Role |
+| GET | `/api/v1/admin/tasks` | Tasks |
+| POST | `/api/v1/admin/tasks` | Add Task |
+| POST | `/api/v1/admin/tasks/{tid}/status` | Task Status |
+| GET | `/api/v1/admin/announcements` | Announcements |
+| POST | `/api/v1/admin/announcements` | Announce |
+| GET | `/api/v1/admin/partners` | Partners |
+| POST | `/api/v1/admin/partners` | Add Partner |
+| PUT | `/api/v1/admin/partners/{pid}` | Edit Partner |
+
+## Official publishers
+
+| Method | Address | What it does |
+|---|---|---|
+| GET | `/api/v1/organisations/{org}/official` | Mine |
+| POST | `/api/v1/organisations/{org}/official` | Post |
+| PUT | `/api/v1/organisations/{org}/official/{oid}` | Change |
+| POST | `/api/v1/organisations/{org}/official/import` | Rows from a spreadsheet. All must be right before any is published. |
+| POST | `/api/v1/organisations/{org}/official/{oid}/cancel` | Cancel |
+| POST | `/api/v1/organisations/{org}/official/{oid}/awards` | Publishing who won builds trust, and helps people see false award letters. |
+| PUT | `/api/v1/admin/organisations/{org}/official-publisher` | Grant |
+
+## Opportunities
+
+| Method | Address | What it does |
+|---|---|---|
+| GET | `/api/v1/opportunities` | Search |
+| GET | `/api/v1/opportunities/stats` | Counts of what is really in the database, for the home page and market pulse. |
+| GET | `/api/v1/opportunities/matches` | My Matches |
+| GET | `/api/v1/opportunities/saved` | Saved |
+| GET | `/api/v1/opportunities/recommended` | For a person without an organisation: their sectors, country and labels. |
+| GET | `/api/v1/opportunities/searches` | Searches |
+| POST | `/api/v1/opportunities/searches` | Add Search |
+| PATCH | `/api/v1/opportunities/searches/{sid}` | Edit Search |
+| DELETE | `/api/v1/opportunities/searches/{sid}` | Drop Search |
+| POST | `/api/v1/opportunities/submit` | Submit |
+| GET | `/api/v1/opportunities/submitted` | Submitted |
+| GET | `/api/v1/opportunities/{oid}` | Get |
+| GET | `/api/v1/opportunities/{oid}/match` | One Match |
+| PUT | `/api/v1/opportunities/{oid}/save` | Save |
+| DELETE | `/api/v1/opportunities/{oid}/save` | Unsave |
+| POST | `/api/v1/opportunities/{oid}/apply` | Apply |
+| DELETE | `/api/v1/opportunities/{oid}/apply` | Withdraw |
+| GET | `/api/v1/opportunities/{oid}/applications` | Applications |
+| PATCH | `/api/v1/opportunities/{oid}/applications/{aid}` | Decide Application |
+
+## Organisations
+
+| Method | Address | What it does |
+|---|---|---|
+| POST | `/api/v1/organisations` | Create |
+| GET | `/api/v1/organisations/similar` | Shown while creating an organisation, so people join an existing one instead of repeating it. |
+| GET | `/api/v1/organisations/{org}` | Get |
+| PATCH | `/api/v1/organisations/{org}` | Edit |
+| GET | `/api/v1/organisations/{org}/activity` | Activity |
+| POST | `/api/v1/organisations/{org}/close` | Close |
+| POST | `/api/v1/organisations/{org}/reopen` | Reopen |
+| GET | `/api/v1/organisations/{org}/members` | Members |
+| POST | `/api/v1/organisations/{org}/invitations` | Invite |
+| DELETE | `/api/v1/organisations/{org}/invitations/{iid}` | Cancel Invite |
+| POST | `/api/v1/invitations/answer` | Answer Invite |
+| PUT | `/api/v1/organisations/{org}/members/{mid}/roles` | Set Roles |
+| DELETE | `/api/v1/organisations/{org}/members/{mid}` | Remove Member |
+| POST | `/api/v1/organisations/{org}/join-requests` | Ask To Join |
+| POST | `/api/v1/organisations/{org}/join-requests/{rid}` | Decide Join |
+| GET | `/api/v1/organisations/{org}/support-access` | Support List |
+| POST | `/api/v1/organisations/{org}/support-access/{sid}` | Support Decide |
+| POST | `/api/v1/organisations/{org}/recovery` | A member asks for ownership because every Owner is unreachable. Owners are told and have 14 days to object. |
+
+## Partner api
+
+| Method | Address | What it does |
+|---|---|---|
+| GET | `/api/partner/v1/opportunities` | Public finds only, always with the source and its credit line. |
+| GET | `/api/partner/v1/companies` | Partner Companies |
+| POST | `/api/partner/v1/notices` | Send the same `external_id` again to change a notice. |
+| POST | `/api/partner/v1/notices/cancel` | System Cancel |
+
+## Readiness
+
+| Method | Address | What it does |
+|---|---|---|
+| GET | `/api/v1/readiness` | Usual |
+| GET | `/api/v1/organisations/{org}/readiness` | Check |
+| GET | `/api/v1/desk/readiness` | All Items |
+| POST | `/api/v1/desk/readiness` | Add Item |
+| PUT | `/api/v1/desk/readiness/{iid}` | Edit Item |
+
+## Reports
+
+| Method | Address | What it does |
+|---|---|---|
+| POST | `/api/v1/reports` | Report |
+| GET | `/api/v1/reports/mine` | My Reports |
+
+## Requests for quotation
+
+| Method | Address | What it does |
+|---|---|---|
+| GET | `/api/v1/organisations/{org}/rfqs` | Mine |
+| POST | `/api/v1/organisations/{org}/rfqs` | Create |
+| POST | `/api/v1/rfqs/{rid}/transport` | Starts a second request to transport companies for the same goods. The buyer checks it before sending. |
+| PUT | `/api/v1/rfqs/{rid}` | Edit |
+| GET | `/api/v1/rfqs/{rid}` | Get |
+| POST | `/api/v1/rfqs/{rid}/invitations` | Invite |
+| POST | `/api/v1/rfqs/{rid}/publish` | Publish |
+| POST | `/api/v1/rfqs/{rid}/cancel` | Cancel |
+| GET | `/api/v1/rfqs/{rid}/quotations` | Side-by-side comparison for the buyer. Warns when someone belongs to both sides. |
+| POST | `/api/v1/quotations/{qid}/shortlist` | Shortlist |
+| POST | `/api/v1/rfqs/{rid}/outcome` | Outcome |
+| GET | `/api/v1/rfqs` | Public List |
+| GET | `/api/v1/organisations/{org}/quotations` | Supplier View |
+| POST | `/api/v1/rfqs/{rid}/questions` | Ask |
+| POST | `/api/v1/rfqs/{rid}/questions/{cid}/answer` | Answer |
+| POST | `/api/v1/rfqs/{rid}/reply` | Reply |
+| PUT | `/api/v1/rfqs/{rid}/quotation` | Quote |
+| POST | `/api/v1/quotations/{qid}/withdraw` | Withdraw |
+
+## Research desk
+
+| Method | Address | What it does |
+|---|---|---|
+| GET | `/api/v1/research/verification` | Queue |
+| POST | `/api/v1/research/verification/{cid}/take` | Take |
+| GET | `/api/v1/research/verification/{cid}` | One |
+| POST | `/api/v1/research/verification/{cid}/checks` | Add Check |
+| POST | `/api/v1/research/verification/{cid}/decide` | Decide |
+| GET | `/api/v1/research/opportunities` | Queue |
+| POST | `/api/v1/research/opportunities` | Create |
+| GET | `/api/v1/research/opportunities/{oid}` | Full |
+| PUT | `/api/v1/research/opportunities/{oid}` | Edit |
+| POST | `/api/v1/research/opportunities/{oid}/status` | Set Status |
+| POST | `/api/v1/research/opportunities/{oid}/checked` | Records that someone opened the source again and nothing changed. |
+| GET | `/api/v1/research/sources` | Sources |
+| POST | `/api/v1/research/sources` | Add Source |
+| PUT | `/api/v1/research/sources/{sid}` | Edit Source |
+| GET | `/api/v1/research/sources/{sid}/runs` | Runs |
+| POST | `/api/v1/research/sources/{sid}/run` | Run Now |
+| GET | `/api/v1/research/reports` | Reports |
+| POST | `/api/v1/research/reports/{rid}` | Resolve |
+
+## Results
+
+| Method | Address | What it does |
+|---|---|---|
+| GET | `/api/v1/organisations/{org}/results` | Org Results |
+| POST | `/api/v1/organisations/{org}/results` | Add Org Result |
+| GET | `/api/v1/me/results` | My Results |
+| POST | `/api/v1/me/results` | Add My Result |
+| DELETE | `/api/v1/results/{rid}` | Drop |
+| POST | `/api/v1/results/{rid}/check` | Sharing for a check is a choice. Until then staff cannot see the result. |
+| GET | `/api/v1/desk/results` | To Check |
+| POST | `/api/v1/desk/results/{rid}` | Decide |
+| GET | `/api/v1/results/summary` | Only results whose owner agreed to be counted. Groups smaller than five are hidden. |
+
+## Safety
+
+| Method | Address | What it does |
+|---|---|---|
+| GET | `/api/v1/safety/advice` | Advice |
+| GET | `/api/v1/desk/safety` | Queue |
+| PUT | `/api/v1/desk/safety/organisations/{org}/caution` | A visible caution while staff look into it. Suspension stays a separate, stronger step. |
+
+## Sectors
+
+| Method | Address | What it does |
+|---|---|---|
+| GET | `/api/v1/sectors/{code}` | Sector |
+| PUT | `/api/v1/admin/sectors/{sid}/page` | Edit Page |
+| GET | `/api/v1/admin/sector-fields` | Fields |
+| POST | `/api/v1/admin/sector-fields` | Add Field |
+| PUT | `/api/v1/admin/sector-fields/{fid}` | The key and type never change, so answers already given keep their meaning. |
+
+## Website
+
+| Method | Address | What it does |
+|---|---|---|
+| GET | `/api/v1/site` | One call gives the website and the app all their wording, notices and links. |
+| GET | `/api/v1/site/notices` | Notices |
+| POST | `/api/v1/site/contact` | Contact |
+
+## Website desk
+
+| Method | Address | What it does |
+|---|---|---|
+| GET | `/api/v1/desk/site/fields` | Fields |
+| GET | `/api/v1/desk/site/fields/{key}/history` | History |
+| POST | `/api/v1/desk/site/fields/{key}` | Propose |
+| POST | `/api/v1/desk/site/changes/{cid}/publish` | Publish |
+| POST | `/api/v1/desk/site/changes/{cid}/discard` | Discard |
+| POST | `/api/v1/desk/site/changes/{cid}/restore` | Puts an earlier value forward again. It follows the same publishing rule as any change. |
+| GET | `/api/v1/desk/site/notices` | All Notices |
+| POST | `/api/v1/desk/site/notices` | Add Notice |
+| POST | `/api/v1/desk/site/notices/{nid}/status` | Notice Status |
+| GET | `/api/v1/desk/site/redirects` | Redirects |
+| PUT | `/api/v1/desk/site/redirects` | Set Redirect |
+| POST | `/api/v1/desk/site/redirects/remove` | Drop Redirect |
+| GET | `/api/v1/desk/site/inbox` | Inbox |
+| POST | `/api/v1/desk/site/inbox/{mid}` | Handle |
+
+## Whatsapp
+
+| Method | Address | What it does |
+|---|---|---|
+| GET | `/api/v1/me/whatsapp` | Status |
+| DELETE | `/api/v1/me/whatsapp` | Unlink |
+| POST | `/api/v1/me/whatsapp/link` | Link |

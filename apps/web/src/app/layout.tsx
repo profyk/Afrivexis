@@ -1,0 +1,39 @@
+import type { Metadata, Viewport } from "next";
+import { Lexend } from "next/font/google";
+import { headers } from "next/headers";
+import type { ReactNode } from "react";
+import { AppProvider } from "@/components/client";
+import { Footer } from "@/components/footer";
+import { Header } from "@/components/header";
+import { LegalGate } from "@/components/legal-gate";
+import { Notices } from "@/components/notices";
+import { ServiceWorker } from "@/components/service-worker";
+import { SITE } from "@/lib/env";
+import { choices, meta, site, words } from "@/lib/server";
+import "./globals.css";
+
+const lexend = Lexend({ subsets: ["latin", "latin-ext"], variable: "--font-lexend", display: "swap", weight: ["500", "600"] });
+
+export async function generateMetadata(): Promise<Metadata> {
+  const { fields: f } = await site();
+  const title = f["seo.title"] || "Afrivexis: Connecting Africa to Opportunity", description = f["seo.description"] || "Tenders, funding, buyers and suppliers in Africa.";
+  return { metadataBase: new URL(SITE), title: { default: title, template: "%s | Afrivexis" }, description, applicationName: "Afrivexis", manifest: "/manifest.webmanifest", icons: { icon: [{ url: "/favicon.ico" }, { url: "/icon-192.png", sizes: "192x192" }], apple: "/apple-icon.png" },
+    openGraph: { siteName: "Afrivexis", type: "website", locale: "en_ZA", title, description, images: [{ url: "/brand/share.png", width: 1200, height: 630, alt: "Afrivexis. Connecting Africa to Opportunity" }] }, twitter: { card: "summary_large_image" }, robots: process.env.NEXT_PUBLIC_INDEX === "off" ? { index: false, follow: false } : undefined };
+}
+export const viewport: Viewport = { themeColor: "#06225a", width: "device-width", initialScale: 1 };
+
+export default async function Layout({ children }: { children: ReactNode }) {
+  await headers(); // every page carries its own security code, so none is built ahead of time
+  const [s, m, { lang, draft, fixes, t }, { low }] = await Promise.all([site(), meta(), words(), choices()]);
+  return <html lang={lang} className={low ? undefined : lexend.variable}><body data-low={low ? "1" : undefined} className="flex min-h-dvh flex-col">
+    <a href="#main" className="sr-only focus:not-sr-only focus:absolute focus:left-3 focus:top-3 focus:z-50 focus:bg-white focus:p-3">Skip to the main content</a>
+    <AppProvider meta={m} lang={lang} fixes={fixes} low={low}>
+      <Header />
+      <Notices items={s.notices} />
+      {draft && lang !== "en" && <p className="bg-sun px-4 py-1.5 text-center text-[.925rem]">{t("lang.draft")}</p>}
+      <main id="main" className="grow"><LegalGate>{children}</LegalGate></main>
+      <Footer site={s} lang={lang} low={low} features={m.features} />
+      <ServiceWorker />
+    </AppProvider>
+  </body></html>;
+}

@@ -1,0 +1,116 @@
+import * as WebBrowser from "expo-web-browser";
+import { router, Stack, type Href } from "expo-router";
+import { useEffect, useState, type ReactNode } from "react";
+import { ActivityIndicator, Alert, FlatList, KeyboardAvoidingView, Linking, Modal, Platform, Pressable, RefreshControl, ScrollView, Share, StyleSheet, Text, TextInput, View, type TextStyle } from "react-native";
+import { useSafeAreaInsets } from "react-native-safe-area-context";
+import { blocks, clean, daysLeft, missing, STATUS, words, type Field, type Option, type Row, type Tone } from "@afrivexis/shared";
+import { SITE } from "./env";
+import { useAct, useApp, useLoad } from "./app";
+import { supabase } from "./supabase";
+
+export const C = { ink: "#0a1a3f", navy: "#06225a", blue: "#0b4fb3", sky: "#e9f0fb", mist: "#f4f7fc", line: "#d3dcec", soft: "#4d5b78", gold: "#e0a11b", bad: "#a81f2d", white: "#ffffff" };
+const TONE: Record<Tone, [string, string]> = { good: ["#0f6b46", "#e3f4ec"], warn: ["#7a4b00", "#fdf1d6"], bad: ["#a81f2d", "#fdeaec"], info: ["#0b4fb3", "#e9f0fb"], plain: ["#4d5b78", "#f4f7fc"], gold: ["#7a4b00", "#fdf3dc"] };
+export const s = StyleSheet.create({
+  body: { fontSize: 16, lineHeight: 24, color: C.ink }, soft: { fontSize: 15, lineHeight: 22, color: C.soft }, bold: { fontSize: 16, lineHeight: 23, fontWeight: "600", color: C.ink }, h1: { fontSize: 26, lineHeight: 32, fontWeight: "700", color: C.ink }, h2: { fontSize: 20, lineHeight: 26, fontWeight: "700", color: C.ink }, link: { fontSize: 16, lineHeight: 24, color: C.blue, textDecorationLine: "underline" },
+  row: { flexDirection: "row", alignItems: "center", flexWrap: "wrap", gap: 8 }, item: { paddingVertical: 14, borderBottomWidth: 1, borderBottomColor: C.line, gap: 4 }, input: { minHeight: 48, borderWidth: 1, borderColor: "#8494b3", borderRadius: 8, paddingHorizontal: 12, paddingVertical: 10, fontSize: 16, color: C.ink, backgroundColor: C.white }, page: { padding: 16, gap: 16 },
+});
+export const P = ({ children, soft, bold, style, lines }: { children: ReactNode; soft?: boolean; bold?: boolean; style?: TextStyle; lines?: number }) => <Text style={[bold ? s.bold : soft ? s.soft : s.body, style]} numberOfLines={lines}>{children}</Text>;
+export const H1 = ({ children }: { children: ReactNode }) => <Text accessibilityRole="header" style={s.h1}>{children}</Text>;
+export const H2 = ({ children }: { children: ReactNode }) => <Text accessibilityRole="header" style={[s.h2, { marginTop: 8 }]}>{children}</Text>;
+export const Badge = ({ tone = "plain", children }: { tone?: Tone; children: ReactNode }) => <Text style={{ alignSelf: "flex-start", color: TONE[tone][0], backgroundColor: TONE[tone][1], fontSize: 13, fontWeight: "600", paddingHorizontal: 8, paddingVertical: 2, borderRadius: 5, overflow: "hidden" }}>{children}</Text>;
+export const Status = ({ value }: { value: string }) => <Badge tone={STATUS[value]?.tone}>{STATUS[value]?.label ?? words(value)}</Badge>;
+export const Closing = ({ at }: { at?: string | null }) => { const d = daysLeft(at); return <Badge tone={!d ? "plain" : d.past ? "plain" : d.soon ? "warn" : "info"}>{d?.text ?? "No closing date given"}</Badge>; };
+export const Note = ({ title, children, tone = "info" }: { title?: string; children?: ReactNode; tone?: Tone }) => <View style={{ backgroundColor: TONE[tone][1], borderRadius: 10, padding: 14, gap: 4 }}>{title && <P bold>{title}</P>}{typeof children === "string" ? <P>{children}</P> : children}</View>;
+export const open = (url: string) => /^https?:/.test(url) ? WebBrowser.openBrowserAsync(url) : /^(mailto|tel|sms):/.test(url) ? Linking.openURL(url) : Promise.resolve();
+export const web = (path: string) => open(SITE + path);
+/** Links from the API are website paths. Those with a screen here open here, the rest open the website. */
+export function go(path: string) {
+  if (/^https?:/.test(path)) return void open(path);
+  if (/^\/(opportunities|companies|learn|messages|journey)\/[^/]+$/.test(path)) return router.push(path as Href);
+  if (path.startsWith("/impact") && !path.includes("mentors") && !path.includes("skills") && !path.includes("ideas")) return router.push("/journey");
+  if (path === "/messages") return router.push("/messages");
+  if (path === "/account/saved") return router.push("/account/saved");
+  if (path === "/account/security") return router.push("/account/security");
+  void web(path);
+}
+type Kind = "main" | "line" | "bad" | "gold";
+export function Btn({ children, onPress, kind = "line", busy, small }: { children: ReactNode; onPress: () => void; kind?: Kind; busy?: boolean; small?: boolean }) {
+  const [bg, fg, border] = { main: [C.navy, C.white, C.navy], gold: [C.gold, C.ink, C.gold], line: [C.white, C.navy, "#8494b3"], bad: [C.white, C.bad, C.bad] }[kind];
+  return <Pressable accessibilityRole="button" accessibilityState={{ disabled: busy, busy }} disabled={busy} onPress={onPress} hitSlop={small ? 6 : 0} style={({ pressed }) => ({ backgroundColor: bg, borderColor: border, borderWidth: 1, borderRadius: 8, minHeight: small ? 38 : 48, paddingHorizontal: small ? 12 : 18, alignItems: "center", justifyContent: "center", alignSelf: small ? "flex-start" : "stretch", opacity: busy ? 0.6 : pressed ? 0.8 : 1 })}><Text style={{ color: fg, fontWeight: "600", fontSize: small ? 15 : 16, textAlign: "center" }}>{busy ? "Working…" : children}</Text></Pressable>;
+}
+export function Act({ run, done, children, kind, small, confirm }: { run: () => Promise<unknown>; done?: string; children: ReactNode; kind?: Kind; small?: boolean; confirm?: { title: string; text?: string; yes: string } }) {
+  const { act, busy } = useAct(), start = () => act(run, done);
+  return <Btn kind={kind} small={small} busy={busy} onPress={() => !confirm ? start() : Platform.OS === "web" ? globalThis.confirm(confirm.title) && start() : Alert.alert(confirm.title, confirm.text, [{ text: "Cancel", style: "cancel" }, { text: confirm.yes, style: "destructive", onPress: start }])}>{children}</Btn>;
+}
+export const Tap = ({ onPress, children, label }: { onPress: () => void; children: ReactNode; label?: string }) => <Pressable accessibilityRole="link" accessibilityLabel={label} onPress={onPress} style={({ pressed }) => [s.item, pressed && { backgroundColor: C.mist }]}>{children}</Pressable>;
+export const LinkText = ({ to, children }: { to: string; children: ReactNode }) => <Text accessibilityRole="link" style={s.link} onPress={() => go(to)}>{children}</Text>;
+export const share = (title: string, path: string) => Share.share({ message: `${title}\n${SITE}${path}` });
+export const Facts = ({ items }: { items: [string, ReactNode][] }) => <View>{items.filter(([, v]) => v !== null && v !== undefined && v !== "" && v !== false).map(([k, v]) => <View key={k} style={[s.item, { gap: 0 }]}><P soft>{k}</P>{typeof v === "string" || typeof v === "number" ? <P>{v}</P> : v}</View>)}</View>;
+
+type Loaded<X> = ReturnType<typeof useLoad<X>>;
+export function From<X>({ from, children }: { from: Loaded<X>; children: (d: X) => ReactNode }) {
+  const { t } = useApp();
+  if (from.data) return <>{from.old && <Note tone="warn">You are offline. This is a saved copy.</Note>}{children(from.data)}</>;
+  if (from.error) return <View style={{ gap: 12, paddingVertical: 24 }}><P>{from.error.message}</P><Btn onPress={from.reload}>{t("act.try_again")}</Btn></View>;
+  return <View accessibilityLabel="Loading" style={{ paddingVertical: 40 }}><ActivityIndicator color={C.navy} /></View>;
+}
+export function Screen({ title, children, from, bottom }: { title: string; children: ReactNode; from?: { reload: () => void; busy: boolean }; bottom?: ReactNode }) {
+  const e = useSafeAreaInsets();
+  return <KeyboardAvoidingView style={{ flex: 1, backgroundColor: C.white }} behavior={Platform.OS === "ios" ? "padding" : undefined} keyboardVerticalOffset={90}><Stack.Screen options={{ title }} /><ScrollView keyboardShouldPersistTaps="handled" contentContainerStyle={[s.page, { paddingBottom: 32 + e.bottom, width: "100%", maxWidth: 720, alignSelf: "center" }]} refreshControl={from && <RefreshControl refreshing={from.busy} onRefresh={from.reload} />}>{children}</ScrollView>{bottom}</KeyboardAvoidingView>;
+}
+/** A long list that loads the next page when someone nears the end. */
+export function Pages({ path, row, empty, head, keep }: { path: string; row: (x: Row) => ReactNode; empty: string; head?: ReactNode; keep?: boolean }) {
+  const { api } = useApp(), first = useLoad<Row>(path, keep), [more, setMore] = useState<{ from?: Row; items: Row[]; page: number; busy?: boolean }>({ items: [], page: 1 });
+  const extra = more.from === first.data ? more : { items: [] as Row[], page: 1, busy: false }, all: Row[] = [...(first.data?.items ?? []), ...extra.items];
+  const next = async () => {
+    const d = first.data; if (!d || extra.busy || extra.page * d.size >= d.total) return;
+    setMore({ ...extra, from: d, busy: true });
+    try { const r = await api(`${path}${path.includes("?") ? "&" : "?"}page=${extra.page + 1}`); setMore({ from: d, items: [...extra.items, ...r.items], page: extra.page + 1 }); } catch { setMore({ ...extra, from: d, busy: false }); }
+  };
+  return <FlatList data={all} keyExtractor={(x) => x.id} renderItem={({ item }) => <>{row(item)}</>} onEndReached={next} onEndReachedThreshold={0.6} keyboardShouldPersistTaps="handled" style={{ backgroundColor: C.white }} contentContainerStyle={{ padding: 16, paddingBottom: 40, width: "100%", maxWidth: 720, alignSelf: "center" }} refreshControl={<RefreshControl refreshing={first.busy && !!first.data} onRefresh={first.reload} />} ListHeaderComponent={<View style={{ gap: 12 }}>{head}{first.old && <Note tone="warn">You are offline. This is a saved copy.</Note>}</View>} ListEmptyComponent={<From from={first}>{() => <P soft style={{ paddingVertical: 24 }}>{empty}</P>}</From>} ListFooterComponent={extra.busy ? <ActivityIndicator color={C.navy} style={{ margin: 20 }} /> : undefined} />;
+}
+export function Prose({ children }: { children: string }) {
+  const line = (x: string) => x.split(/(\*\*[^*]+\*\*|\[[^\]]+\]\([^)]+\))/).map((p, i) => { const b = /^\*\*(.+)\*\*$/.exec(p), l = /^\[([^\]]+)\]\(([^)]+)\)$/.exec(p); return b ? <Text key={i} style={{ fontWeight: "600" }}>{b[1]}</Text> : l ? <Text key={i} accessibilityRole="link" style={s.link} onPress={() => go(l[2])}>{l[1]}</Text> : p; });
+  return <View style={{ gap: 12 }}>{blocks(children).map((b, i) => b.kind === "heading" ? <H2 key={i}>{b.text}</H2> : b.kind === "quote" ? <View key={i} style={{ borderLeftWidth: 1, borderColor: C.soft, paddingLeft: 14 }}><P>{line(b.text)}</P></View>
+    : b.kind === "list" ? <View key={i} style={{ gap: 6 }}>{b.items.map((x, j) => <View key={j} style={{ flexDirection: "row", gap: 8 }}><P>{x.mark}</P><P style={{ flex: 1 }}>{line(x.text)}</P></View>)}</View>
+    : b.kind === "table" ? <View key={i}>{b.rows.map((r, j) => <View key={j} style={s.item}>{r.map((c, k) => k ? <P key={k}><Text style={{ color: C.soft }}>{`${b.head[k]}: `}</Text>{line(c)}</P> : <P key={k} bold>{line(c)}</P>)}</View>)}</View> : <P key={i}>{line(b.text)}</P>)}</View>;
+}
+
+export function Sheet({ open: on, onClose, title, children }: { open: boolean; onClose: () => void; title: string; children: ReactNode }) {
+  const e = useSafeAreaInsets();
+  return <Modal visible={on} animationType="slide" transparent onRequestClose={onClose}><KeyboardAvoidingView behavior={Platform.OS === "ios" ? "padding" : undefined} style={{ flex: 1, justifyContent: "flex-end", backgroundColor: "rgba(6,34,90,.45)" }}><View accessibilityViewIsModal style={{ backgroundColor: C.white, borderTopLeftRadius: 14, borderTopRightRadius: 14, maxHeight: "90%", paddingBottom: e.bottom }}><View style={{ flexDirection: "row", justifyContent: "space-between", alignItems: "center", padding: 16 }}><Text accessibilityRole="header" style={[s.h2, { flex: 1 }]}>{title}</Text><Text accessibilityRole="button" onPress={onClose} style={[s.link, { padding: 6 }]}>Close</Text></View><ScrollView keyboardShouldPersistTaps="handled" contentContainerStyle={{ padding: 16, paddingTop: 0, gap: 14 }}>{children}</ScrollView></View></KeyboardAvoidingView></Modal>;
+}
+export function Choose({ label, value, options, onChange, none }: { label: string; value?: string | null; options: Option[]; onChange: (v: string | null) => void; none?: string }) {
+  const [on, set] = useState(false), all = none ? [{ value: "", label: none }, ...options] : options;
+  return <><Pressable accessibilityRole="button" accessibilityLabel={`${label}: ${options.find((o) => o.value === value)?.label ?? none ?? "not chosen"}`} onPress={() => set(true)} style={[s.input, { flexDirection: "row", justifyContent: "space-between", alignItems: "center" }]}><P lines={1} style={{ flex: 1 }}>{options.find((o) => o.value === value)?.label ?? none ?? "Choose one"}</P><P soft>▾</P></Pressable><Sheet open={on} onClose={() => set(false)} title={label}>{all.map((o) => <Pressable key={o.value} accessibilityRole="radio" accessibilityState={{ checked: (value ?? "") === o.value }} onPress={() => { onChange(o.value || null); set(false); }} style={s.item}><P bold={(value ?? "") === o.value}>{o.label}</P></Pressable>)}</Sheet></>;
+}
+export const Check = ({ on, onChange, children }: { on: boolean; onChange: (v: boolean) => void; children: ReactNode }) => <Pressable accessibilityRole="checkbox" accessibilityState={{ checked: on }} onPress={() => onChange(!on)} style={{ flexDirection: "row", gap: 12, alignItems: "flex-start", paddingVertical: 8 }}><View style={{ width: 24, height: 24, borderRadius: 5, borderWidth: 2, borderColor: C.navy, backgroundColor: on ? C.navy : C.white, alignItems: "center", justifyContent: "center" }}>{on && <Text style={{ color: C.white, fontWeight: "700" }}>✓</Text>}</View><View style={{ flex: 1 }}>{typeof children === "string" ? <P>{children}</P> : children}</View></Pressable>;
+/** The website and the app share the same field lists, so both ask the same questions. */
+export function Form({ fields, start = {}, send, submit = "Save", done }: { fields: Field[]; start?: Row; send: (v: Row) => Promise<unknown>; submit?: string; done?: string }) {
+  const { meta } = useApp(), { act, busy } = useAct(), [v, setV] = useState<Row>(start), [errors, setErrors] = useState<Record<string, string>>({});
+  const set = (k: string, x: unknown) => { setV((o) => ({ ...o, [k]: x })); setErrors((o) => { const n = { ...o }; delete n[k]; return n; }); };
+  const list = (f: Field): Option[] => f.kind === "country" ? meta.countries.map((c: Row) => ({ value: c.code, label: c.name })) : f.kind === "region" ? meta.regions.filter((r: Row) => r.country_code === (v.country_code ?? "ZA")).map((r: Row) => ({ value: r.id, label: r.name })) : f.kind === "sector" || f.kind === "sectors" ? meta.sectors.map((x: Row) => ({ value: x.id, label: x.name })) : f.optionsFor?.(v) ?? f.options ?? [];
+  return <View style={{ gap: 16 }}>{fields.filter((f) => !f.when || f.when(v)).map((f) => { const x = v[f.name], many: string[] = x ?? []; return <View key={f.name} style={{ gap: 6 }}>{f.kind === "check" ? <Check on={!!x} onChange={(y) => set(f.name, y)}>{f.label}</Check> : <><P bold>{f.label}{!f.required && <Text style={{ fontWeight: "400", color: C.soft }}> (optional)</Text>}</P>{f.help && <P soft>{f.help}</P>}
+    {["select", "country", "region", "sector"].includes(f.kind ?? "") ? <Choose label={f.label} value={x} options={list(f)} none={f.required ? undefined : "Not chosen"} onChange={(y) => set(f.name, y)} /> : ["many", "sectors"].includes(f.kind ?? "") ? <View style={s.row}>{list(f).map((o) => { const on = many.includes(o.value); return <Pressable key={o.value} accessibilityRole="checkbox" accessibilityState={{ checked: on }} onPress={() => set(f.name, on ? many.filter((y) => y !== o.value) : [...many, o.value])} style={{ borderWidth: 1, borderColor: on ? C.navy : "#8494b3", backgroundColor: on ? C.sky : C.white, borderRadius: 8, paddingHorizontal: 12, paddingVertical: 10 }}><P bold={on}>{o.label}</P></Pressable>; })}</View>
+      : <TextInput accessibilityLabel={f.label} style={[s.input, f.kind === "long" && { minHeight: 120, textAlignVertical: "top" }, errors[f.name] ? { borderColor: C.bad, borderWidth: 2 } : null]} multiline={f.kind === "long"} secureTextEntry={f.kind === "password"} keyboardType={f.kind === "email" ? "email-address" : f.kind === "number" || f.kind === "money" ? "decimal-pad" : f.kind === "tel" ? "phone-pad" : f.kind === "url" ? "url" : "default"} autoCapitalize={["email", "url", "password"].includes(f.kind ?? "") ? "none" : "sentences"} autoCorrect={!["email", "url", "password"].includes(f.kind ?? "")} placeholder={f.kind === "date" ? "2027-01-31" : f.placeholder} placeholderTextColor="#6b7896" maxLength={f.max} value={String(x ?? "")} onChangeText={(y) => set(f.name, y)} />}</>}{errors[f.name] && <Text accessibilityLiveRegion="polite" style={[s.bold, { color: C.bad }]}>{errors[f.name]}</Text>}</View>; })}
+    <Btn kind="main" busy={busy} onPress={() => { const e = missing(fields, v); setErrors(e); if (!Object.keys(e).length) void act(() => send(clean(fields, v)), done); }}>{submit}</Btn></View>;
+}
+export function FormBtn({ label, title, kind, small, fields, start, send, submit, done }: { label: string; title?: string; kind?: Kind; small?: boolean; fields: Field[]; start?: Row; send: (v: Row) => Promise<unknown>; submit?: string; done?: string }) {
+  const [on, set] = useState(false);
+  return <><Btn kind={kind} small={small} onPress={() => set(true)}>{label}</Btn><Sheet open={on} onClose={() => set(false)} title={title ?? label}><Form fields={fields} start={start} submit={submit} done={done} send={async (v) => { await send(v); set(false); }} /></Sheet></>;
+}
+const REASON = [["scam", "It looks like a scam"], ["outdated", "It is out of date"], ["inaccurate", "Something is wrong"], ["abuse", "It is abusive"], ["spam", "It is spam"], ["privacy", "It shows private information"], ["other", "Something else"]].map(([value, label]) => ({ value, label }));
+export function Report({ type, id }: { type: string; id: string }) {
+  const { api, signedIn, t } = useApp();
+  return !signedIn ? null : <FormBtn small label={t("act.report")} title="What is wrong?" fields={[{ name: "reason", label: "Reason", kind: "select", required: true, options: REASON }, { name: "details", label: "What did you see?", kind: "long" }]} submit="Send report" done="Thank you. A person will look at this." send={(v) => api("/reports", { method: "POST", body: { ...v, target_type: type, target_id: id } })} />;
+}
+export function OppRow({ o, why }: { o: Row; why?: string }) { return <Tap onPress={() => router.push(`/opportunities/${o.id}`)}><P bold>{o.title}</P><P soft lines={1}>{[o.buyer_name, o.location ?? o.country_code].filter(Boolean).join(", ")}</P>{why && <P soft>{why}</P>}<View style={s.row}><Closing at={o.closes_at} /><Status value={o.official ? "official" : o.status} /></View></Tap>; }
+export const SignInFirst = ({ why }: { why: string }) => <View style={{ gap: 12, paddingVertical: 16 }}><P>{why}</P><Btn kind="main" onPress={() => router.push("/sign-in")}>Sign in</Btn><Btn onPress={() => router.push("/sign-up")}>Join free</Btn></View>;
+
+/** Messages at the bottom of the screen, and the "confirm it is you" step. */
+export function Overlay() {
+  const { toast, asking, answered, me } = useApp(), e = useSafeAreaInsets(), [factor, setFactor] = useState<string | null>(null);
+  useEffect(() => { if (asking) supabase.auth.mfa.listFactors().then(({ data }) => setFactor(data?.totp[0]?.id ?? null)); }, [asking]);
+  return <><Sheet open={!!asking} onClose={() => answered(false)} title="Please confirm it is you"><Form key={factor ?? "password"} submit="Confirm" fields={[{ name: "value", label: factor ? "Six-digit code" : "Your password", kind: factor ? "text" : "password", required: true }]} send={async ({ value }) => { const { error } = factor ? await supabase.auth.mfa.challengeAndVerify({ factorId: factor, code: value.trim() }) : await supabase.auth.signInWithPassword({ email: me!.email, password: value }); if (error) throw error; answered(true); }} /></Sheet>
+    {toast && <View pointerEvents="none" style={{ position: "absolute", left: 16, right: 16, bottom: e.bottom + 72, alignItems: "center" }}><Text accessibilityLiveRegion="assertive" accessibilityRole="alert" style={{ backgroundColor: toast.bad ? C.bad : C.navy, color: C.white, fontSize: 16, fontWeight: "600", padding: 14, borderRadius: 10, overflow: "hidden", maxWidth: 520 }}>{toast.text}</Text></View>}</>;
+}

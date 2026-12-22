@@ -1,0 +1,125 @@
+{
+  "$schema": "https://supabase.com/schemas/config/v1.json",
+  "project_id": "afrivexis",
+  "api": {
+    "enabled": true,
+    "port": 54321,
+    "schemas": [
+      "public"
+    ],
+    "extra_search_path": [
+      "public",
+      "extensions"
+    ],
+    "max_rows": 100
+  },
+  "db": {
+    "port": 54322,
+    "shadow_port": 54320,
+    "major_version": 17,
+    "migrations": {
+      "enabled": true
+    },
+    "seed": {
+      "enabled": false
+    }
+  },
+  "realtime": {
+    "enabled": false
+  },
+  "studio": {
+    "enabled": true,
+    "port": 54323,
+    "api_url": "http://127.0.0.1"
+  },
+  "local_smtp": {
+    "enabled": true,
+    "port": 54324
+  },
+  "storage": {
+    "enabled": true,
+    "file_size_limit": "10MiB",
+    "buckets": {
+      "private": {
+        "public": false,
+        "file_size_limit": "10MiB",
+        "allowed_mime_types": [
+          "application/pdf",
+          "image/png",
+          "image/jpeg",
+          "application/vnd.openxmlformats-officedocument.wordprocessingml.document",
+          "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet"
+        ]
+      }
+    }
+  },
+  "auth": {
+    "enabled": true,
+    "site_url": "http://localhost:3000",
+    "additional_redirect_urls": [
+      "http://localhost:3000/**",
+      "afrivexis://**"
+    ],
+    "jwt_expiry": 3600,
+    "enable_refresh_token_rotation": true,
+    "refresh_token_reuse_interval": 10,
+    "enable_signup": true,
+    "enable_anonymous_sign_ins": false,
+    "enable_manual_linking": false,
+    "minimum_password_length": 12,
+    "password_requirements": "",
+    "rate_limit": {
+      "email_sent": 100,
+      "token_refresh": 150,
+      "sign_in_sign_ups": 60,
+      "token_verifications": 60
+    },
+    "email": {
+            "double_confirm_changes": true,
+      "enable_confirmations": true,
+      "secure_password_change": true,
+      "max_frequency": "30s",
+      "otp_length": 6,
+      "otp_expiry": 3600,
+      "template": {
+        "confirmation": {
+          "subject": "Confirm your email for Afrivexis",
+          "content_path": "./supabase/templates/confirmation.html"
+        },
+        "recovery": {
+          "subject": "Choose a new Afrivexis password",
+          "content_path": "./supabase/templates/recovery.html"
+        },
+        "email_change": {
+          "subject": "Confirm your new email for Afrivexis",
+          "content_path": "./supabase/templates/email_change.html"
+        },
+        "reauthentication": {
+          "subject": "Your Afrivexis code",
+          "content_path": "./supabase/templates/reauthentication.html"
+        }
+      }
+    },
+    "mfa": {
+      "max_enrolled_factors": 5,
+      "totp": {
+        "enroll_enabled": true,
+        "verify_enabled": true
+      },
+      "phone": {
+        "enroll_enabled": false,
+        "verify_enabled": false
+      }
+    },
+    "sessions": {
+      "timebox": "720h",
+      "inactivity_timeout": "168h"
+    }
+  },
+  "edge_runtime": {
+    "enabled": false
+  },
+  "analytics": {
+    "enabled": false
+  }
+}

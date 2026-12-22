@@ -1,0 +1,14 @@
+<!doctype html>
+<html lang="en">
+  <body style="margin:0;background:#f4f7fc;font-family:Arial,sans-serif;color:#0a1a3f">
+    <div style="max-width:520px;margin:0 auto;padding:24px 16px">
+      <p style="font-size:20px;font-weight:bold;margin:0 0 16px">Afrivexis</p>
+      <div style="background:#fff;border:1px solid #d3dcec;border-radius:10px;padding:24px">
+        <h1 style="font-size:22px;margin:0 0 12px">Confirm the change of email</h1>
+        <p style="font-size:16px;line-height:1.5;margin:0 0 20px">Press the button to confirm this change. If you did not ask for it, sign in and change your password now.</p>
+        <a href="{{ .SiteURL }}/auth/confirm?token_hash={{ .TokenHash }}&type=email_change" style="display:inline-block;background:#06225a;color:#fff;text-decoration:none;font-weight:bold;padding:12px 20px;border-radius:8px">Confirm the change</a>
+      </div>
+      <p style="font-size:14px;color:#4d5b78;margin:16px 0 0">Connecting Africa to Opportunity</p>
+    </div>
+  </body>
+</html>

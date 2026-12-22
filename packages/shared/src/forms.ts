@@ -1,0 +1,133 @@
+import { CATEGORY, COMPANY_TYPE, CURRENCIES, GROUPS, INSTITUTION, ORG_KIND, OWNERSHIP, PAPER, PAY, RESULT, STAGE, TOPIC, TYPES, INVESTOR, opts, type Option } from "./labels";
+import type { Row } from "./api";
+
+/** One description of a form, drawn by the website and the phone app. */
+export type Field = {
+  name: string; label: string; help?: string; required?: boolean; max?: number;
+  kind?: "text" | "long" | "email" | "url" | "tel" | "number" | "money" | "date" | "moment" | "select" | "many" | "check" | "password" | "list" | "country" | "region" | "sector" | "sectors" | "countries" | "rows";
+  options?: Option[]; optionsFor?: (v: Row) => Option[]; of?: Field[]; addLabel?: string; when?: (v: Row) => boolean; placeholder?: string; group?: string;
+};
+const s = (name: string, label: string, options: Record<string, string>, extra: Partial<Field> = {}): Field => ({ name, label, kind: "select", options: opts(options), ...extra });
+const m = (name: string, label: string, options: Record<string, string>, extra: Partial<Field> = {}): Field => ({ name, label, kind: "many", options: opts(options), ...extra });
+const currency: Field = { name: "currency", label: "Currency", kind: "select", options: CURRENCIES };
+
+export const organisationForm: Field[] = [
+  { name: "name", label: "Name", required: true, help: "The name customers know." },
+  s("kind", "What kind is it?", ORG_KIND, { required: true, help: "You do not need to be registered to start." }),
+  s("institution_type", "Type of institution", INSTITUTION, { required: true, when: (v) => v.kind === "institution" }),
+  { name: "official_url", label: "Official website", kind: "url", required: true, help: "We use it to confirm who you are.", when: (v) => v.kind === "institution" },
+  { name: "country_code", label: "Country", kind: "country", required: true },
+  { name: "registration_number", label: "Registration number", when: (v) => v.kind !== "informal", help: "Private unless you choose to show it." },
+  { name: "supplies", label: "We sell products or services", kind: "check" }, { name: "buys", label: "We buy from suppliers", kind: "check" },
+];
+export const opportunityForm: Field[] = [
+  s("category", "What are you sharing?", CATEGORY, { required: true, group: "The notice" }),
+  { name: "type", label: "Type", kind: "select", required: true, optionsFor: (v) => opts(TYPES[v.category] ?? {}), when: (v) => !!v.category },
+  { name: "title", label: "Title", required: true, max: 200, help: "Say what is needed, in plain words." },
+  { name: "description", label: "Description", kind: "long" }, { name: "buyer_name", label: "Organisation offering it", required: true },
+  { name: "country_code", label: "Country", kind: "country", required: true }, { name: "region_id", label: "Province or region", kind: "region" }, { name: "location", label: "Place" },
+  s("procurement_class", "Goods, works or services", { goods: "Goods", works: "Works", services: "Services" }, { when: (v) => v.category === "procurement" }),
+  s("pay", "Pay", PAY, { required: true, when: (v) => v.category === "work" }), { name: "pay_note", label: "Pay details", when: (v) => v.category === "work" },
+  s("stage", "Stage of the project", STAGE, { required: true, when: (v) => v.category === "community_project" }),
+  { name: "published_on", label: "Published on", kind: "date", group: "Dates and value" }, { name: "closes_at", label: "Closes at", kind: "moment", help: "Your local time." },
+  { name: "value_min", label: "Lowest value", kind: "money" }, { name: "value_max", label: "Highest value", kind: "money" }, currency,
+  { name: "eligibility", label: "Who can apply", kind: "long", group: "Who and how" }, m("for_groups", "Set aside for", GROUPS), { name: "sectors", label: "Sectors", kind: "sectors" },
+  { name: "requirements", label: "What applicants need", kind: "rows", addLabel: "Add a requirement", of: [s("kind", "Kind", { registration: "Registration", certification: "Certificate", experience: "Experience", turnover: "Turnover", capacity: "Capacity", document: "Document", location: "Location", other: "Other" }, { required: true }), { name: "description", label: "Requirement", required: true }, { name: "mandatory", label: "Compulsory", kind: "check" }] },
+  { name: "submission_method", label: "How to apply" }, { name: "submission_instructions", label: "Instructions", kind: "long" }, { name: "contact_details", label: "Published contact details", help: "Only details meant for the public." },
+  { name: "source_url", label: "Link to the original notice", kind: "url", required: true, group: "Source" }, { name: "source_reference", label: "Reference number" },
+  { name: "documents", label: "Documents", kind: "rows", addLabel: "Add a document", of: [{ name: "title", label: "Name", required: true }, { name: "url", label: "Link", kind: "url", required: true }] },
+];
+export const companyForm: Field[] = [
+  { name: "tagline", label: "One clear line", max: 160, placeholder: "We make school desks and deliver across Limpopo", group: "About" }, { name: "description", label: "What you do", kind: "long" },
+  { name: "sectors", label: "Sectors", kind: "sectors", help: "More questions for your sector appear after you save." }, m("company_types", "Type of company", COMPANY_TYPE),
+  { name: "city", label: "City or town", group: "Where you work" }, { name: "region_id", label: "Province or region", kind: "region" }, { name: "operating_countries", label: "Countries you work in", kind: "countries" }, { name: "export_markets", label: "Countries you export to", kind: "countries" }, { name: "languages", label: "Languages you speak", kind: "list" },
+  { name: "capacity", label: "How much you can supply", group: "Capacity" }, { name: "minimum_order", label: "Smallest order" }, { name: "export_experience", label: "Export experience", kind: "long" },
+  s("size_range", "Number of people", { "1": "1", "2-9": "2 to 9", "10-49": "10 to 49", "50-249": "50 to 249", "250+": "250 or more" }), { name: "founded_year", label: "Year started", kind: "number" },
+  { name: "website", label: "Website", kind: "url", group: "Contact" }, { name: "public_email", label: "Business email", kind: "email" }, { name: "public_phone", label: "Business phone", kind: "tel" }, { name: "address", label: "Address", kind: "long" },
+  m("ownership_labels", "Ownership, if you want to say", OWNERSHIP),
+];
+export const SHOWABLE = { website: "Website", public_email: "Email", public_phone: "Phone", address: "Address", registration_number: "Registration number", size_range: "Number of people", ownership_labels: "Ownership" };
+export const offeringForm: Field[] = [s("kind", "Kind", { product: "Product", service: "Service", capability: "Capability" }, { required: true }), { name: "name", label: "Name", required: true }, { name: "category", label: "Category" }, { name: "description", label: "Description", kind: "long" }, { name: "is_public", label: "Show on our page", kind: "check" }];
+export const certificationForm: Field[] = [{ name: "name", label: "Certificate", required: true }, { name: "issuer", label: "Issued by" }, { name: "number", label: "Number", help: "Never shown to the public." }, { name: "valid_until", label: "Valid until", kind: "date" }, { name: "is_public", label: "Show on our page", kind: "check" }];
+export const referenceForm: Field[] = [{ name: "project", label: "Project", required: true }, { name: "client_name", label: "Client" }, { name: "year", label: "Year", kind: "number" }, { name: "description", label: "What you did", kind: "long" }, { name: "client_permission", label: "The client agreed to be named", kind: "check" }, { name: "is_public", label: "Show on our page", kind: "check" }];
+export const paperForm: Field[] = [s("kind", "Kind", PAPER, { required: true }), { name: "name", label: "Name", required: true }, { name: "reference", label: "Reference", help: "Do not add a PIN or password." }, { name: "issued_on", label: "Issued on", kind: "date" }, { name: "valid_until", label: "Valid until", kind: "date", help: "We remind you before this date." }];
+export const rfqForm: Field[] = [
+  { name: "title", label: "What do you need?", required: true }, { name: "description", label: "Details", kind: "long", required: true },
+  { name: "items", label: "Items", kind: "rows", required: true, addLabel: "Add an item", of: [{ name: "description", label: "Item", required: true }, { name: "quantity", label: "Quantity", kind: "number", required: true }, { name: "unit", label: "Unit", placeholder: "each" }] },
+  { name: "sectors", label: "Sectors", kind: "sectors" }, { name: "country_code", label: "Country", kind: "country", required: true }, { ...currency, required: true },
+  s("delivery", "Delivery", { supplier_delivers: "The supplier delivers", buyer_collects: "We collect", separate_transport: "We need a separate transport company" }, { required: true }),
+  { name: "collect_from", label: "Collect from", when: (v) => v.delivery !== "supplier_delivers" }, { name: "delivery_location", label: "Deliver to" }, { name: "delivery_terms", label: "Delivery terms" }, { name: "quality_requirements", label: "Quality needed", kind: "long" },
+  { name: "closes_at", label: "Quotations close at", kind: "moment", required: true }, s("visibility", "Who can see it", { invited: "Only companies we invite", public: "Any company on Afrivexis" }, { required: true }),
+];
+export const resultForm: Field[] = [
+  s("kind", "What happened?", RESULT, { required: true }), { name: "title", label: "Short title", required: true }, { name: "happened_on", label: "Date", kind: "date", required: true },
+  { name: "amount", label: "Amount", kind: "money", when: (v) => !["jobs_created", "job_found", "business_registered"].includes(v.kind) }, { ...currency, when: (v) => !["jobs_created", "job_found", "business_registered"].includes(v.kind) },
+  { name: "people", label: "How many jobs", kind: "number", required: true, when: (v) => v.kind === "jobs_created" }, s("jobs_kind", "Kind of jobs", { permanent: "Permanent", temporary: "Temporary" }, { when: (v) => v.kind === "jobs_created" }),
+  s("helped", "Did Afrivexis help?", { yes: "Yes", partly: "Partly", no: "No" }, { required: true }), { name: "note", label: "Notes", kind: "long" },
+  { name: "count_publicly", label: "Count this in public totals", kind: "check", help: "Your name is never shown, and small groups stay hidden." },
+];
+export const profileForm: Field[] = [
+  { name: "display_name", label: "Your name", required: true }, { name: "headline", label: "One line about you" }, { name: "bio", label: "About you", kind: "long" }, { name: "country_code", label: "Country", kind: "country" }, { name: "region_id", label: "Province or region", kind: "region" },
+  m("labels", "I am", { entrepreneur: "Entrepreneur", youth_entrepreneur: "Young entrepreneur", student: "Student", professional: "Professional", job_seeker: "Looking for work", artisan: "Artisan", informal_business: "Informal business", sme: "Small business owner", farmer: "Farmer", exporter: "Exporter", investor: "Investor", mentor: "Mentor", researcher: "Researcher", ngo: "NGO worker", government: "Government official" }),
+  { name: "sectors", label: "Sectors I care about", kind: "sectors" }, { name: "languages", label: "Languages", kind: "list" }, { name: "is_public", label: "Let other members find me", kind: "check" },
+];
+export const campaignForm: Field[] = [
+  { name: "title", label: "Title", required: true }, { name: "summary", label: "Summary", kind: "long", required: true }, s("topic", "Topic", TOPIC, { required: true }), { name: "audience", label: "Who it is for" }, { name: "country_code", label: "Country", kind: "country", required: true }, { name: "starts_on", label: "Starts", kind: "date", required: true }, { name: "ends_on", label: "Ends", kind: "date", required: true },
+  { name: "parts", label: "Lessons, videos and events", kind: "rows", addLabel: "Add a part", of: [s("kind", "Kind", { lesson: "Lesson", video: "Video link", event: "Event" }, { required: true }), { name: "title", label: "Title", required: true }, { name: "body", label: "Text", kind: "long", help: "Teach only. Keep products for the offer box." }, { name: "url", label: "Link", kind: "url" }, { name: "starts_at", label: "Event time", kind: "moment" }, { name: "minutes", label: "Minutes", kind: "number" }] },
+  { name: "offer_text", label: "Product offer, shown apart from the lessons", kind: "long", group: "Offer, if any" }, { name: "offer_url", label: "Offer link", kind: "url" }, { name: "licence_details", label: "Licence details of the provider" },
+];
+const INSTRUMENT = { equity: "Shares in the business", loan: "Loan", grant: "Grant", revenue_share: "Share of revenue", trade_finance: "Trade finance", partnership: "Partnership" };
+export const SUPPORT = { ...INSTRUMENT, training: "Training", workspace: "Workspace", mentoring: "Mentoring" };
+export const BUSINESS_STAGE = { idea: "Idea", started: "Just started", trading: "Trading", growing: "Growing", established: "Established" };
+export const investorForm: Field[] = [
+  { name: "name", label: "Public name", required: true, group: "Your page" }, { name: "about", label: "About you", kind: "long", required: true }, m("instruments", "What you offer", SUPPORT), m("stages", "Stages you back", BUSINESS_STAGE), { name: "country_codes", label: "Countries", kind: "countries" }, { name: "sector_ids", label: "Sectors", kind: "sectors" },
+  { name: "amount_min", label: "Smallest amount", kind: "money" }, { name: "amount_max", label: "Largest amount", kind: "money" }, currency, { name: "offers", label: "More about what you offer", kind: "long" }, { name: "how_to_apply", label: "How to apply", kind: "long" }, { name: "apply_url", label: "Application link", kind: "url" }, { name: "next_intake", label: "Next intake", kind: "date" },
+  { name: "open_to_coinvest", label: "Open to investing with others", kind: "check" }, s("audience", "Who can see it", { members: "Signed-in members", public: "Everyone" }, { required: true }),
+];
+export const investorKind = s("kind", "What are you?", INVESTOR, { required: true });
+export const caseForm: Field[] = [
+  { name: "title", label: "What you want to do", required: true, group: "Your case" }, { name: "summary", label: "Your business in a few lines", kind: "long", required: true }, { name: "use_of_funds", label: "What the money will pay for", kind: "long", required: true }, { name: "progress", label: "Progress so far", kind: "long" }, { name: "team", label: "The team", kind: "long" }, { name: "risks", label: "What could go wrong", kind: "long", required: true, help: "Honest risks build trust." },
+  m("instruments", "What you are looking for", INSTRUMENT, { required: true }), s("stage", "Stage", BUSINESS_STAGE, { required: true }), { name: "amount_min", label: "Amount needed", kind: "money", required: true }, { name: "amount_max", label: "Up to", kind: "money" }, currency, { name: "figures_private", label: "Show figures only after we accept a contact", kind: "check" },
+];
+
+export const ORG_ROLE = { owner: "Owner: full control", admin: "Administrator: runs the workspace and team", procurement: "Procurement: asks for and compares quotations", sales: "Sales: company page and quotations", finance: "Finance: plan and sent quotations", programme_manager: "Programme manager: programmes, campaigns and events", readonly: "Read-only" };
+export const EVENT_KIND = { webinar: "Webinar", workshop: "Workshop", roundtable: "Roundtable", trade_event: "Trade event", trade_mission: "Trade mission", matchmaking: "Matchmaking", meeting: "Meeting" };
+export const eventForm: Field[] = [
+  { name: "title", label: "Title", required: true }, s("kind", "Kind", EVENT_KIND, { required: true }), { name: "description", label: "What happens", kind: "long", required: true },
+  { name: "starts_at", label: "Starts", kind: "moment", required: true }, { name: "ends_at", label: "Ends", kind: "moment", required: true }, { name: "country_code", label: "Country", kind: "country" }, { name: "location", label: "Place", help: "Leave empty for an online event." },
+  { name: "join_url", label: "Online link", kind: "url", help: "Only people who registered see it." }, { name: "capacity", label: "Number of places", kind: "number" }, { name: "sponsor_name", label: "Sponsor, if any" },
+];
+export const programmeForm: Field[] = [
+  { name: "name", label: "Name", required: true }, { name: "description", label: "What it offers and who it is for", kind: "long", required: true }, { name: "sponsor_name", label: "Paid for by" }, s("status", "Status", { draft: "Draft", active: "Active", completed: "Completed", cancelled: "Cancelled" }, { required: true }),
+  { name: "starts_on", label: "Starts", kind: "date" }, { name: "ends_on", label: "Ends", kind: "date" }, { name: "is_public", label: "Show this programme to everyone", kind: "check" },
+];
+
+/** Keeps the fields a form owns, turns blanks into nulls and numbers into numbers. */
+export function clean(fields: Field[], v: Row): Row {
+  const out: Row = {};
+  for (const f of fields) {
+    if (f.when && !f.when(v)) continue;
+    let x = v[f.name];
+    if (f.kind === "check") x = !!x;
+    else if (["many", "sectors", "countries"].includes(f.kind ?? "")) x = x ?? [];
+    else if (f.kind === "list") x = Array.isArray(x) ? x : String(x ?? "").split(",").map((i) => i.trim()).filter(Boolean);
+    else if (f.kind === "rows") x = (x ?? []).map((r: Row) => clean(f.of!, r));
+    else if (typeof x === "string" && !x.trim()) x = null;
+    else if (["number", "money"].includes(f.kind ?? "") && x !== null && x !== undefined) x = Number(x);
+    else if (typeof x === "string") x = x.trim();
+    if (x === undefined) x = null;
+    out[f.name] = x;
+  }
+  return out;
+}
+/** Missing required answers, so people hear about them before anything is sent. */
+export function missing(fields: Field[], v: Row): Record<string, string> {
+  const out: Record<string, string> = {};
+  for (const f of fields) {
+    if (f.when && !f.when(v)) continue;
+    const x = v[f.name];
+    if (f.required && (x === null || x === undefined || x === "" || (Array.isArray(x) && !x.length))) out[f.name] = `Please fill in “${f.label}”.`;
+    if (f.kind === "rows") (x ?? []).forEach((r: Row, i: number) => Object.entries(missing(f.of!, r)).forEach(([k, t]) => { out[`${f.name}.${i}.${k}`] = t; }));
+  }
+  return out;
+}

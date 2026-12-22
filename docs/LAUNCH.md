@@ -1,0 +1,86 @@
+# Launch steps
+
+The code is built. These steps need you, because they need a person's name, money, a signature or a judgement. Work from top to bottom.
+
+## 1. Company and name
+
+- [ ] Register the company with CIPC and open a business bank account
+- [ ] Buy the domain names. `afrivexis.com` appeared free on 22 December 2026
+- [ ] Check the trade mark
+- [ ] Get a D-U-N-S number for the Apple account, which can take weeks
+
+## 2. People
+
+- [ ] Choose two Super Admins, two different people
+- [ ] Choose one person who adds notices and another who checks them
+- [ ] Decide who answers messages and urgent safety reports, also at weekends
+
+## 3. Lawyer and accountant
+
+- [ ] Terms, privacy notice, PAIA manual, cookies and disclaimer
+- [ ] Information Officer registered, and data agreements signed with providers
+- [ ] Whether investor introductions need a licence
+- [ ] Rules for bank campaigns
+- [ ] VAT: do prices include it?
+- [ ] Written answer from National Treasury on the tender data licence
+
+## 4. Accounts
+
+| Account | For | Note |
+|---|---|---|
+| Supabase | Database and sign-in | Paid plan for production |
+| Railway | API and worker | |
+| Vercel | Website | Its free plan is for non-commercial use, so check the paid plan |
+| Resend | Email | Confirm the domain |
+| Anthropic | Written answers | Optional at first. Set a monthly limit |
+| Meta business account | WhatsApp | Optional at first. Needs a phone number that isn't used in the WhatsApp app |
+| Expo, Google Play, Apple | Phone app | The website can launch first |
+
+Turn on two-step sign-in for each one, and give two people access.
+
+## 5. Staging
+
+- [ ] Follow [Deployment](DEPLOYMENT.md)
+- [ ] Send yourself every kind of email
+- [ ] Import tenders once and compare 50 with the originals
+- [ ] Restore a backup
+- [ ] Install the preview app on two real phones
+- [ ] Ask five business owners and five young people to use it while you watch
+- [ ] Independent security test
+
+## 6. Content
+
+- [ ] At least a few hundred checked open notices
+- [ ] Company details, contact details and support hours in the admin panel
+- [ ] Two South African guides reviewed and published
+- [ ] Languages checked by fluent speakers, or turned off
+
+## 7. Which features are ready to open
+
+Every feature is built. This table says what each needs to be useful to the public.
+
+| Feature | Needs first |
+|---|---|
+| Search, saving, alerts, lessons, ten-step plan, readiness, scam warnings | A checked supply of notices |
+| Company pages, quotations, bids | A first group of real companies |
+| Verification | A trained reviewer |
+| Messages, groups, mentors | A moderator, and mentors who agreed |
+| Official publishers | A first public body that agreed |
+| Programmes and events | A partner or your own first event |
+| Investor pages | Funds that write their own page, and an analyst |
+| Education campaigns | A sponsor and the lawyer's answer |
+| Results | Nothing. It fills up as members report |
+| Country figures | One run of the worker |
+| Written AI answers | An Anthropic key and a line in the privacy notice |
+| **Investor introductions (off)** | Lawyer |
+| **WhatsApp (off)** | Meta account, approved template, test |
+| **Paid plans (off)** | Company, payment provider, VAT, refunds. The payment link still has to be built |
+| **Sponsored placements (off)** | A written advertising policy |
+
+If a feature has nobody to look after it yet, turn it off in the admin panel and open it later. An empty page hurts trust more than a missing one.
+
+## 8. Open
+
+- [ ] Two people run the [first admins script](ADMIN_PANEL_AND_MFA.md#the-first-two-super-admins)
+- [ ] Invite 50 people first, then 500, then open to everyone
+- [ ] Watch the [daily list](OPERATIONS_RUNBOOK.md#every-day) for two weeks before you advertise

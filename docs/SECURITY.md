@@ -1,0 +1,47 @@
+# Security
+
+## What we protect, and from whom
+
+| Risk | Protection |
+|---|---|
+| One company reads another's data | Permission check in the API, then row-level security in the database. Tests try to cross every border |
+| Stolen password | Two-step sign-in, a list of devices, sign-out everywhere, limits on attempts, fresh sign-in for serious actions |
+| A staff member misuses access | Small roles, office borders, a second person for serious decisions, Owner approval for private records, a record nobody can edit |
+| Fake tenders and scams | Source link on every notice, human checks, automatic cautions, reports, public warnings |
+| Harmful files | File type check, virus scan, private storage, links that expire. Uploads stay off without a scanner |
+| Script in a page | Strict content security policy with a one-time code, simple formatting only |
+| Webhooks aimed at our own systems | Only public https addresses, checked again at the moment of sending |
+| False events from providers | Signature and time are checked, repeats are ignored |
+| Flooding | Limits per session, per address and per action, and a limit on body size |
+| Tricking the assistant | It reads only public pages and what the person may see, can't take actions and shows its sources |
+| A weak library | Checks on every change and each week, updates wait seven days |
+| Leaked keys | Secret scan of the whole history on every change, keys only in the hosting services |
+
+## Sign-in
+
+Supabase holds passwords. The API checks the token's signature, issuer, audience and expiry. The website keeps the session in cookies, and the phone app keeps it in the phone's keychain.
+
+## Review on 22 December 2026
+
+Checked by the build itself, not by an outside company.
+
+| Finding | Result |
+|---|---|
+| Refused answers could be kept by a shared cache for 30 seconds | Fixed. Only good public answers may be kept |
+| A sender could leave out the body length and pass the size check | Fixed. What arrives is counted |
+| The list of API addresses was public on live systems | Fixed. Off on live systems |
+| Two weak build libraries in the phone app's tools | Replaced |
+| Reviewers could not see waiting company checks | Fixed, with a test |
+| Phone networks share an address and could hit one limit | Fixed. Separate limits per session |
+| Tables without row-level security, open storage, functions with an unsafe path | None found |
+| Keys in the code | None found |
+
+**Before launch, have an independent tester try to break in,** above all across organisations, files and staff tools. Repeat it every year and after large changes.
+
+## The database address is powerful
+
+`DATABASE_URL` can read everything, because the API needs it to switch roles. Keep it only in Railway and in the protected GitHub environment. Change it at once if anyone sees it.
+
+## Reporting a weakness
+
+Set up an address such as security@ on your domain before launch, and publish it on the contact page. Thank people, answer within two working days and never threaten someone who reports in good faith.

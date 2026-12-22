@@ -1,0 +1,64 @@
+name: Release
+# Started by hand. Each of the two environments keeps its own secrets in GitHub, and production should ask a second person to approve
+# (Settings > Environments > production > Required reviewers). See docs/DEPLOYMENT.md.
+on:
+  workflow_dispatch:
+    inputs:
+      environment: { description: Where to release, type: choice, options: [staging, production], required: true }
+permissions: { contents: read }
+concurrency: { group: "release-${{ inputs.environment }}", cancel-in-progress: false }
+
+jobs:
+  checks:
+    uses: ./.github/workflows/checks.yml
+
+  release:
+    needs: checks
+    runs-on: ubuntu-latest
+    timeout-minutes: 40
+    environment: ${{ inputs.environment }}
+    env:
+      DATABASE_URL: ${{ secrets.DATABASE_URL }}
+      RAILWAY_TOKEN: ${{ secrets.RAILWAY_TOKEN }}
+      VERCEL_TOKEN: ${{ secrets.VERCEL_TOKEN }}
+      VERCEL_ORG_ID: ${{ secrets.VERCEL_ORG_ID }}
+      VERCEL_PROJECT_ID: ${{ secrets.VERCEL_PROJECT_ID }}
+      API_URL: ${{ vars.API_URL }}
+      SITE_URL: ${{ vars.SITE_URL }}
+      PLACE: ${{ inputs.environment }}
+    steps:
+      - name: Everything needed is set
+        run: |
+          missing=""
+          for name in DATABASE_URL RAILWAY_TOKEN VERCEL_TOKEN VERCEL_ORG_ID VERCEL_PROJECT_ID API_URL SITE_URL; do [ -n "${!name}" ] || missing="$missing $name"; done
+          [ -z "$missing" ] || { echo "::error::Add these to the $PLACE environment first:$missing"; exit 1; }
+          if [ "$PLACE" = production ] && [ "$GITHUB_REF_NAME" != main ]; then echo "::error::Production is released from main only."; exit 1; fi
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with: { persist-credentials: false }
+      - uses: pnpm/action-setup@73e46992e05b19abd31f2f3c20e0e7370d762115 # v6.1.1
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with: { node-version: 22, cache: pnpm }
+      - run: pnpm install --frozen-lockfile
+      # 1. The database first. Migrations only add, so the version that is still running keeps working.
+      - name: Update the database
+        run: pnpm exec supabase db push --db-url "$DATABASE_URL" --include-all --yes
+      # 2. The backend and its worker. Railway keeps the old copy until the new one answers /readyz.
+      - name: Backend
+        working-directory: services/api
+        run: |
+          npx --yes @railway/cli@5.91.2 up --ci --service api
+          npx --yes @railway/cli@5.91.2 up --ci --service worker
+          curl --fail --retry 20 --retry-delay 5 --retry-all-errors "$API_URL/readyz"
+      # 3. The website last, because it may use new backend addresses.
+      - name: Website
+        run: |
+          target=$([ "$PLACE" = production ] && echo production || echo preview); flag=$([ "$PLACE" = production ] && echo --prod || true)
+          npx --yes vercel@69.7.0 pull --yes --environment="$target" --token="$VERCEL_TOKEN"
+          npx --yes vercel@69.7.0 build $flag --token="$VERCEL_TOKEN"
+          npx --yes vercel@69.7.0 deploy --prebuilt $flag --token="$VERCEL_TOKEN" > address.txt
+          echo "Released to $(cat address.txt)" >> "$GITHUB_STEP_SUMMARY"
+      - name: The live system answers
+        run: |
+          curl --fail --silent --show-error --output /dev/null "$SITE_URL/"
+          curl --fail --silent --show-error --output /dev/null "$SITE_URL/opportunities"
+          curl --fail --silent --show-error --output /dev/null "$API_URL/api/v1/meta"

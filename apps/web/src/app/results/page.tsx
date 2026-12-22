@@ -1,0 +1,14 @@
+import type { Metadata } from "next";
+import Link from "next/link";
+import { count, day, money, query, type Row } from "@afrivexis/shared";
+import { PageHead } from "@/components/ui";
+import { need } from "@/lib/server";
+export const metadata: Metadata = { title: "Our results", description: "Contracts, sales, funding and jobs that members say Afrivexis helped with, and how many we confirmed.", alternates: { canonical: "/results" } };
+export default async function Results({ searchParams }: { searchParams: Promise<Record<string, string | undefined>> }) {
+  const p = await searchParams, q = query({ period_start: p.from, period_end: p.to }), [r, i] = await Promise.all([need(`/results/summary${q}`), need(`/impact/metrics${q}`)]);
+  const cell = (x: Row) => x.small ? "Fewer than 5 members" : <>{count(x.results ?? 0)}{!!x.people && `, ${count(x.people)} people`}{x.money.map((m: Row) => <span key={m.currency} className="block text-soft">{money(m.total, m.currency)}</span>)}</>;
+  return <div className="wrap max-w-4xl py-8"><PageHead title="Our results" intro={r.note} /><form className="mb-6 flex flex-wrap items-end gap-3"><label>From<input type="date" name="from" className="field" defaultValue={r.period_start} /></label><label>To<input type="date" name="to" className="field" defaultValue={r.period_end} /></label><button className="btn btn-line">Show</button></form>
+    <div className="relative overflow-x-auto" tabIndex={0}><table className="table"><caption className="pb-2 text-left text-soft">{day(r.period_start)} to {day(r.period_end)}</caption><thead><tr><th scope="col">Result</th><th scope="col">Confirmed</th><th scope="col">Reported</th></tr></thead><tbody>{r.results.map((x: Row) => <tr key={x.kind}><th scope="row" className="!text-ink">{x.name}</th><td className="tabular-nums">{cell(x.confirmed)}</td><td className="tabular-nums">{cell(x.reported)}</td></tr>)}</tbody></table></div>
+    <p className="mt-6"><Link className="link" href="/account/results">Add your own result</Link></p>
+    <section className="mt-12"><h2>What happens on Afrivexis</h2><p className="mt-1 text-soft">Counted by the system or recorded with proof. Open a line to see how we count it.</p><ul className="rows mt-3">{i.metrics.map((x: Row) => <li key={x.code} className="py-3"><details><summary className="flex cursor-pointer justify-between gap-4"><span className="font-medium">{x.name}</span><span className="shrink-0 font-semibold tabular-nums">{x.small ? "Fewer than 5" : count(x.value ?? 0)}{!!x.self_reported_value && <span className="font-normal text-soft">, {count(x.self_reported_value)} reported</span>}</span></summary><div className="mt-2 max-w-2xl space-y-1 text-soft"><p>{x.definition}</p><p>Source: {x.data_source}</p>{x.limitations && <p>Limits: {x.limitations}</p>}</div></details></li>)}</ul></section></div>;
+}
