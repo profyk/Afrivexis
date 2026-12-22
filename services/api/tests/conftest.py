@@ -41,7 +41,7 @@ async def database():
         await db.run("update site_fields f set value = c.value from site_changes c where c.key = f.key")
         await db.run("""update system_settings set value = '{"terms": "draft-1", "privacy": "draft-1"}' where key = 'legal_versions'""")
         await db.run("update system_settings set value = '{}' where key = 'legal_required'")
-        await db.run("update feature_flags set enabled = key not in ('institutions_wait_for_approval', 'billing', 'sponsorship')")
+        await db.run("update feature_flags set staff_preview = false, enabled = key not in ('institutions_wait_for_approval', 'billing', 'sponsorship')")
         await db.run("update data_sources set import_enabled = false, last_success_at = null, last_failure_at = null")
     yield
     await close_pool()

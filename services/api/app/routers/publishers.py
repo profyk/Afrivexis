@@ -53,7 +53,7 @@ async def save(ctx: Ctx, org: dict[str, Any], body: PostIn, uid: UUID | None, oi
     vals.pop("note", None)
     now = datetime.now(UTC)
     async with ctx.db.system() as db:
-        vals |= {"source_id": await db.val("select id from data_sources where code = 'official'"), "buyer_name": body.buyer_name or org["name"], "last_checked_at": now, "confidence": "high"}
+        vals |= {"source_id": await db.val("select id from data_sources where code = 'official'"), "buyer_name": body.buyer_name or org["name"], "last_checked_at": now, "confidence": "high", "accepts_applications": False}  # people always apply through the official channel
         old = await db.one("select * from opportunities where submitted_by_org = %(o)s and official and (id = %(i)s or (%(e)s::text is not null and external_id = %(e)s)) for update", o=org["id"], i=oid, e=body.external_id)
         if oid and not old:
             raise not_found("This notice")
