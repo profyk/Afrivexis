@@ -1,0 +1,65 @@
+# Product
+
+**Purpose:** help businesses, young people and entrepreneurs, and support African growth and investment.
+
+**Not part of it:** a shop or checkout, a logistics operator, a bank or lender, a holder of investment money, a procurement authority, a promise of a tender, job or funding, or legal, tax and financial advice.
+
+## Who it serves
+
+| Person | Main things they can do |
+|---|---|
+| Visitor | Search and read opportunities, companies, guides, lessons, sectors and countries |
+| Young person or first-time founder | Follow ten steps from idea to business, take lessons, find learnerships, funding and mentors |
+| Business owner and team | Company page, matches, tender readiness, bids, quotations, team roles, results |
+| Buyer | Find suppliers, ask for quotations, compare them side by side, record a decision |
+| Investor, incubator or accelerator | Edit and publish its own page, pass checks, receive introductions |
+| Government or official body | Post notices that always link to its own official page |
+| Bank or other sponsor | Run labelled education campaigns after staff review |
+| Institution | Programmes and cohorts with consented progress |
+| Afrivexis staff | Admin panel, by role and by regional office |
+
+## What is in it
+
+| Area | Switch | State at first release |
+|---|---|---|
+| Opportunities, saved searches, alerts, reports of errors | `opportunities` | On |
+| Company pages, directory, verification | `companies` | On |
+| Sector pages, including manufacturing and logistics fields | `sector_pages` | On |
+| Quotations | `rfqs` | On |
+| Bid workspace and document vault | `bids` | On. File upload waits for a virus scanner |
+| Tender readiness | `readiness` | On |
+| Messages, people, groups | `messaging`, `groups` | On |
+| Lessons, ten-step plan, skills, mentors | `impact`, `youth` | On |
+| Guides and reports | `research` | On. Two South African guides wait for a review |
+| Country figures | `country_figures` | On. Figures appear after the first import |
+| Programmes and events | `programmes`, `events` | On |
+| Investor pages | `investor_directory` | On |
+| Investor introductions | `investment` | **Off** until a lawyer confirms |
+| Official publishers | `official_publishers` | On |
+| Education campaigns | `campaigns` | On |
+| Results tracking | `results` | On |
+| Scam warnings | `scam_checks` | On |
+| Languages | `languages` | On, with drafts labelled |
+| Research assistant | `assistant` | On. It lists sources until an AI key is added |
+| API and webhooks | `partner_api` | On |
+| WhatsApp alerts | `whatsapp` | **Off** until a Meta account is connected |
+| Paid plans | `billing` | **Off** until a company and payment provider exist |
+| Sponsored placements | `sponsorship` | **Off** |
+
+Staff turn a switch on for themselves first (preview), then for everyone.
+
+## Rules everywhere
+
+- Nothing is shown as verified without a recorded check and date.
+- Closed notices never appear as open, whatever their stored status.
+- Sponsored items carry a label.
+- Demo records are named "Demo" and exist only in development.
+- A page that has no data says so.
+
+## Phone app
+
+The app covers what people do away from a desk: find, save, share, learn offline, follow the plan, message, see matches and deadlines, and manage security. Heavy work such as writing a quotation opens the website. The admin panel is on the website only.
+
+## The twelve journeys
+
+They come from the brief, and each is tested in a real browser: join, finish a lesson, start a business and invite a colleague with limited access, find and save a notice, get an alert, complete a company page, ask for quotations, answer one, choose a supplier, verify a company, publish research, manage a cohort. The tests are in `apps/web/e2e/journeys.spec.ts`.

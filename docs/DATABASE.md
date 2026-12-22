@@ -1,0 +1,42 @@
+# Database
+
+Postgres 17 on Supabase. All tables are in a private schema named `app`, which Supabase's public API can't see. The full list of tables, columns, rules and indexes is in [reference/DATABASE_TABLES.md](reference/DATABASE_TABLES.md).
+
+## Groups of tables
+
+| Group | Examples |
+|---|---|
+| People and organisations | `users`, `user_profiles`, `organisations`, `organisation_members`, `invitations` |
+| Roles | `roles`, `permissions`, `role_permissions`, `staff_roles`, `offices` |
+| Opportunities | `opportunities`, `opportunity_history`, `opportunity_sectors`, `data_sources`, `source_records` |
+| Companies | `company_profiles`, `company_offerings`, `verification_cases`, `connections` |
+| Buying and selling | `rfqs`, `quotations`, `procurement_outcomes`, `bids` |
+| Learning and impact | `articles`, `journey_steps`, `journey_progress`, `results`, `metric_definitions` |
+| Investment | `investor_profiles`, `investment_interests`, `diligence_cases` |
+| Website | `site_fields`, `site_changes`, `legal_documents`, `ui_languages` |
+| Control | `feature_flags`, `subscription_plans`, `audit_logs`, `compliance_register` |
+| Queues | `email_outbox`, `whatsapp_outbox`, `webhook_deliveries`, `job_runs` |
+
+## Row-level security
+
+The API signs in to the database, then switches to `app_user` for the rest of the request. That role can't sign in, can't skip the rules and can't edit the audit record.
+
+| Function | Answers |
+|---|---|
+| `app.uid()` | Who is asking |
+| `app.can(org, permission)` | Does this person hold the permission in that organisation |
+| `app.staff_can(permission)` | Does this staff member hold it, in a session with two-step sign-in |
+| `app.staff_in(permission, country)` | The same, for a country their office covers |
+
+`tests/test_hardening.py` fails if a new table forgets row-level security, or a function with extra rights forgets to fix its search path.
+
+## Changing the database
+
+1. Add a new file in `supabase/migrations`. Never edit one that has run on a live system.
+2. Only add: a new column or table first, the code that uses it next, and removal of the old one in a later release. The running version keeps working during a release.
+3. On a large live table, create indexes with `concurrently`, in a file of their own.
+4. Run `pnpm db:reset` and the tests.
+5. Run `uv run python -m scripts.reference` in `services/api`.
+6. For anything that removes data, take a backup, write the way back and ask a second person.
+
+`20261222000014_content.sql` is made from `supabase/content` by `scripts/content_to_sql.py`. After the first launch, edit those texts in the admin panel.

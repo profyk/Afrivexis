@@ -1,0 +1,25 @@
+# Decisions
+
+| Decision | By | Why |
+|---|---|---|
+| Name Afrivexis, slogan "Connecting Africa to Opportunity" | Profy | Replaces the working name in the first brief |
+| Expo, Next.js on Vercel, FastAPI on Railway, Supabase, Resend | Profy | Chosen stack |
+| 18 and older, South Africa first, email required | Profy | |
+| Staff see private organisation records only with the Owner's approval | Profy | Trust |
+| At least two Super Admins | Profy | No single point of failure or abuse |
+| Institutions start at once, labelled "Institution not confirmed" | Profy | No waiting, still honest |
+| Every feature in the first public release, each with a switch | Profy | Switches that are off wait for something outside the code |
+| Official channels stay the source for government notices | Profy | Afrivexis adds visibility |
+| Investors edit their own pages, Afrivexis checks both sides | Profy | |
+| Starting prices in rand | Profy | Untested, changed in the admin panel |
+| One private schema with row-level security behind one API | Build | Two layers that both have to fail before data leaks |
+| Work queues in Postgres instead of a queue service | Build | One less service, and a crash loses nothing |
+| Search in Postgres | Build | Quick at 500,000 notices. Move to a search service when it isn't |
+| Super Admin has no research or moderation work by default | Build | Keeps running the platform apart from judging content |
+| Buyers choose a supplier only after the closing time | Build | The same time for every supplier |
+| Admin panel on the website only | Build | Staff work needs a large screen, and the store app stays simple |
+| No sales inside the phone app | Build | Store rules on subscriptions |
+| No codes by text message | Build | Phone numbers can be taken over |
+| Match scores show reasons and never a chance of winning | Build | Nobody can know that chance |
+| A second person checks each notice (`second_person_review`) | Build, **not confirmed by Profy** | Can be turned off in the admin panel |
+| Database in Frankfurt, API in Amsterdam | Build, **not confirmed by Profy** | No African region is offered |

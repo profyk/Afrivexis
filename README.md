@@ -1,5 +1,49 @@
 # Afrivexis
 
-Connecting Africa to Opportunity.
+**Connecting Africa to Opportunity.**
 
-The first build is on the `build/platform` branch.
+Afrivexis brings tenders, funding, jobs, learning, companies and investors together in one place, so businesses, young people and entrepreneurs can find a real chance and act on it. It starts in South Africa and is built to open country by country.
+
+It does not replace official channels. Every official notice links to the original, and people apply through the official process.
+
+| Part | Built with | Runs on |
+|---|---|---|
+| Website, member area and admin panel | Next.js | Vercel |
+| Phone app for Android and iPhone | Expo and React Native | Google Play and App Store |
+| Backend and background worker | Python and FastAPI | Railway |
+| Sign-in, database and private files | Supabase | Supabase |
+| Email | Resend | Resend |
+
+## Run it on your computer
+
+You need Node 22, pnpm 10, Python 3.13 with [uv](https://docs.astral.sh/uv/), and Docker.
+
+```bash
+pnpm install
+pnpm db:start                                   # local Supabase. It prints the keys you need next
+cp apps/web/.env.example apps/web/.env.local    # fill in the publishable key
+cp services/api/.env.example services/api/.env  # fill in the secret key and the JWT secret
+
+cd services/api && uv sync
+uv run python -m scripts.demo                   # made-up records, each one named "Demo"
+uv run uvicorn app.main:app --reload            # http://localhost:8000/api/docs
+uv run python -m app.worker                     # in a second window: email, alerts and closing dates
+
+pnpm web                                        # http://localhost:3000
+pnpm mobile                                     # the app, after copying apps/mobile/.env.example to .env
+```
+
+Emails from the local system arrive at http://127.0.0.1:54324. Demo accounts and their password are at the top of `services/api/scripts/demo.py`. The demo script refuses to run against a live system.
+
+## Documents
+
+**Start here:** [Launch steps](docs/LAUNCH.md) · [Known issues](docs/KNOWN_ISSUES.md) · [Roadmap](docs/ROADMAP.md)
+
+| Business | Product | Running it | Technical |
+|---|---|---|---|
+| [Business model](docs/BUSINESS_MODEL.md) | [Product](docs/PRODUCT_SPEC.md) | [Admin panel and MFA](docs/ADMIN_PANEL_AND_MFA.md) | [Architecture and scale](docs/ARCHITECTURE.md) |
+| [Growth](docs/GROWTH.md) | [Workflows](docs/WORKFLOWS.md) | [Regional offices and workforce](docs/REGIONAL_OFFICES_AND_WORKFORCE.md) | [Database](docs/DATABASE.md) |
+| [Partnerships](docs/PARTNERSHIPS.md) | [Design system](docs/DESIGN_SYSTEM.md) | [Publishing without code](docs/PUBLISHING.md) | [API](docs/API.md) |
+| [Governments and campaigns](docs/GOVERNMENTS_AND_CAMPAIGNS.md) | [Impact measurement](docs/IMPACT_MEASUREMENT.md) | [Operations runbook](docs/OPERATIONS_RUNBOOK.md) | [Integrations](docs/INTEGRATIONS.md) |
+| [Investment and due diligence](docs/INVESTMENT_AND_DUE_DILIGENCE.md) | [Verification policy](docs/VERIFICATION_POLICY.md) | [Legal and compliance](docs/LEGAL_AND_COMPLIANCE.md) | [Security](docs/SECURITY.md) |
+| | [Data governance](docs/DATA_GOVERNANCE.md) | [Deployment](docs/DEPLOYMENT.md) | [Testing](docs/TESTING.md) · [CI/CD](docs/CI_CD.md) · [Decisions](docs/DECISIONS.md) |
