@@ -3,7 +3,7 @@ import { NextResponse, type NextRequest } from "next/server";
 import { API, SUPABASE_KEY, SUPABASE_URL } from "@/lib/env";
 
 const PRIVATE = /^\/(account|orgs|messages|admin|saved|notifications|welcome|rfqs\/|impact\/(journey|ideas|skills|results)|investment\/mine|people)/;
-let redirects: { at: number; map: Record<string, string> } = { at: 0, map: {} };
+const redirects: { at: number; map: Record<string, string> } = { at: 0, map: {} };
 
 /** Redirects that staff add in the admin panel, refreshed each minute. */
 async function redirectFor(path: string) {

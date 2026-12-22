@@ -3,6 +3,7 @@ import type { NextConfig } from "next";
 const config: NextConfig = {
   transpilePackages: ["@afrivexis/shared"],
   poweredByHeader: false,
+  agentRules: false,
   images: { unoptimized: true },
   async headers() {
     return [

@@ -51,7 +51,7 @@ async def gather(ctx: Ctx, q: str) -> list[dict[str, Any]]:
     for a in await ctx.db.all(
         f"select a.id, a.kind, a.slug, a.title, a.summary, a.body, a.access, a.data_period, a.limitations, a.last_reviewed_on, a.published_at, a.authority, (select url from article_sources where article_id = a.id order by sort limit 1) as url from articles a where a.status = 'published' and a.kind <> 'legal' and a.search @@ {tsq} and {enough.format('a')} order by ts_rank(a.search, {tsq}) desc limit 6", q=q):  # noqa: S608
         if await may_read(ctx, a["access"]):
-            path = {"lesson": "learn", "guide": "guides", "report": "reports", "country": "countries", "sector": "sectors", "help": "help"}.get(a["kind"], "pages")
+            path = {"lesson": "learn", "guide": "guides", "report": "reports", "country": "guides", "sector": "guides", "help": "help"}.get(a["kind"], "p")
             out.append({"type": a["kind"], "id": a["id"], "title": a["title"], "path": f"/{path}/{a['slug']}", "url": a["url"], "date": a["last_reviewed_on"] or a["published_at"], "status": None,
                         "text": f"{a['title']}\nLast reviewed: {a['last_reviewed_on'] or a['published_at']}\nOfficial authority: {a['authority'] or 'not stated'}\nData period: {a['data_period'] or 'not stated'}\nLimits: {a['limitations'] or 'not stated'}\n\n{a['body'][:20000]}"})
     return out
