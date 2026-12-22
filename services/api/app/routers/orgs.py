@@ -20,7 +20,7 @@ Role = Literal["owner", "admin", "procurement", "sales", "finance", "programme_m
 class OrgIn(In):
     name: Short
     kind: Literal["informal", "registered", "institution"]
-    institution_type: Literal["government", "ngo", "chamber", "funder", "university", "support_organisation", "corporate"] | None = None
+    institution_type: Literal["government", "ngo", "chamber", "funder", "university", "support_organisation", "corporate", "bank", "insurer", "telecom"] | None = None
     buys: bool = False
     supplies: bool = False
     country_code: str

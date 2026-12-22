@@ -235,6 +235,7 @@ async def get(oid: str, ctx: Public):
     o["sectors"] = await db.all("select s.id, s.name, s.code from opportunity_sectors os join sectors s on s.id = os.sector_id where opportunity_id = %(i)s", i=i)
     o["requirements"] = await db.all("select kind, description, mandatory from opportunity_requirements where opportunity_id = %(i)s order by sort", i=i)
     o["documents"] = await db.all("select title, url, published_at from opportunity_documents where opportunity_id = %(i)s order by title", i=i)
+    o["awards"] = await db.all("select winner_name, amount, currency, awarded_on, notice_url from awards where opportunity_id = %(i)s order by awarded_on", i=i)
     o["history"] = await db.all("select from_status, to_status, note, created_at from opportunity_history where opportunity_id = %(i)s and app.opp_public(to_status) order by id desc limit 20", i=i)
     if ctx.maybe_user:
         o["saved"] = await db.all("select id, organisation_id, stage, notes, remind from saved_opportunities where opportunity_id = %(i)s and (user_id = %(u)s or organisation_id is not null)", i=i, u=ctx.uid)

@@ -40,23 +40,30 @@ async def _allowed(ctx: Ctx, org: UUID) -> None:
 
 class KeyIn(In):
     name: Short
-    scopes: list[Literal["opportunities:read", "companies:read"]]
+    scopes: list[Literal["opportunities:read", "companies:read", "notices:write"]]
     days: Annotated[int, Query(ge=1, le=365)] = 365
 
 
 @router.get("/organisations/{org}/integrations")
 async def integrations(org: UUID, ctx: User):
     await ctx.require(org, "api.manage")
-    return {"available": bool(await entitlement(ctx.db, "api_access", org=org)), "keys": await ctx.db.all("select id, name, prefix, scopes, last_used_at, expires_at, revoked_at, created_at from api_keys where organisation_id = %(o)s order by created_at desc", o=org),
+    return {"available": bool(await entitlement(ctx.db, "api_access", org=org)), "official": bool(await ctx.db.val("select app.official_publisher(%(o)s)", o=org)), "keys": await ctx.db.all("select id, name, prefix, scopes, last_used_at, expires_at, revoked_at, created_at from api_keys where organisation_id = %(o)s order by created_at desc", o=org),
             "webhooks": await ctx.db.all("select w.id, w.url, w.events, w.active, w.failures, w.created_at, (select json_agg(x) from (select event, status, response_code, last_error, created_at from webhook_deliveries d where d.endpoint_id = w.id order by created_at desc limit 10) x) as recent from webhook_endpoints w where w.organisation_id = %(o)s", o=org)}
 
 
 @router.post("/organisations/{org}/api-keys", status_code=201)
 async def add_key(org: UUID, body: KeyIn, ctx: User):
-    await _allowed(ctx, org)
+    official = await ctx.db.val("select app.official_publisher(%(o)s)", o=org)
+    if "notices:write" in body.scopes and not official:
+        raise conflict("not_official", "Only a confirmed official body can post notices with a key.")
+    if body.scopes == ["notices:write"]:
+        await ctx.feature("partner_api")
+        await ctx.require(org, "api.manage")
+    else:
+        await _allowed(ctx, org)
     ctx.require_recent_sign_in()
     if not body.scopes or not 1 <= body.days <= 365:
-        raise invalid("scopes", "Choose what the key may read, for up to a year.")
+        raise invalid("scopes", "Choose what the key may do, for up to a year.")
     key = "afx_" + secrets.token_urlsafe(32)
     async with ctx.db.system() as db:
         if await db.val("select count(*) from api_keys where organisation_id = %(o)s and revoked_at is null and expires_at > now()", o=org) >= 10:
@@ -122,7 +129,7 @@ async def billing(org: UUID, ctx: User):
 
 
 # ---------- Partner API ----------
-async def _key(request: Request, authorization: str | None, scope: str) -> None:
+async def api_key(request: Request, authorization: str | None, scope: str) -> dict[str, Any]:
     from .. import ratelimit
     token = (authorization or "").removeprefix("Bearer ").strip()
     async with transaction() as db:
@@ -132,15 +139,17 @@ async def _key(request: Request, authorization: str | None, scope: str) -> None:
         if scope not in k["scopes"]:
             raise ApiError(403, "scope_missing", f"This key does not have the {scope} scope.")
         await ratelimit.hit("partner", str(k["id"]), 120, 60)
-        if not await entitlement(db, "api_access", org=k["organisation_id"]):
+        # An official body posts its own notices free of charge. Reading in bulk needs a plan.
+        if scope != "notices:write" and not await entitlement(db, "api_access", org=k["organisation_id"]):
             raise ApiError(402, "plan_limit", "API access is not part of this organisation’s plan.")
         await db.run("update api_keys set last_used_at = now() where id = %(k)s", k=k["id"])
+    return k
 
 
 @partner.get("/opportunities")
 async def partner_opps(request: Request, ctx: Public, f: Annotated[OppFilters, Query()], page: Page = 1, size: Size = 50, x_api_key: Annotated[str | None, Header()] = None):
     """Public listings only, always with the source and its credit line."""
-    await _key(request, x_api_key, "opportunities:read")
+    await api_key(request, x_api_key, "opportunities:read")
     sql, params = listing(f)
     data = await ctx.db.page(sql, page, size, **params)
     data["credits"] = [r["attribution"] for r in await ctx.db.all("select distinct attribution from data_sources where name = any(%(n)s) and attribution is not null", n=list({r["source_name"] for r in data["items"]}))]
@@ -149,7 +158,7 @@ async def partner_opps(request: Request, ctx: Public, f: Annotated[OppFilters, Q
 
 @partner.get("/companies")
 async def partner_companies(request: Request, ctx: Public, country: str | None = None, page: Page = 1, size: Size = 50, x_api_key: Annotated[str | None, Header()] = None):
-    await _key(request, x_api_key, "companies:read")
+    await api_key(request, x_api_key, "companies:read")
     return await ctx.db.page("select *, count(*) over() as total_ from public_companies where (%(c)s::text is null or country_code = %(c)s) order by name", page, size, c=country)
 
 

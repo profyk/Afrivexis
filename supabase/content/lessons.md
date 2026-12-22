@@ -194,3 +194,90 @@ Pay yourself a fixed amount. Mixing personal and business money hides problems, 
 
 ## Do this now
 Record last month's sales, then set one goal for the next three months.
+=== lesson know-where-your-money-goes | Know where your money goes | One page and one month can change how you spend. | min=5 topic=living
+Most people know what they earn. Few know what they spend. Start there.
+
+## For one month
+Write down every amount, even small ones. Use a notebook or your phone. Do not judge it yet.
+
+## Then sort it into three
+1. **Must have:** rent, food, transport to work, school, electricity.
+2. **Promised:** debts, family support, insurance, stokvel.
+3. **Chosen:** everything else.
+
+## Choose one thing to change
+Pick one item from the third group and halve it next month. One change that lasts beats ten that stop after a week.
+
+## Do this now
+Write today's date and today's spending.
+=== lesson build-a-safety-cushion | Build a small safety cushion | How to save when there is not much left. | min=5 topic=living
+A small amount set aside stops a broken phone or a sick child from becoming a debt.
+
+## Start with a reachable goal
+Aim first for one week of must-have costs. Then aim for one month.
+
+## Make it automatic
+Move the money on the day you are paid, before you spend. Even a small, regular amount grows.
+
+## Keep it apart
+Use a separate account or a trusted savings group with written rules. Ask any savings product: What does it cost? How quickly can I get my money? Who protects it if the provider fails?
+
+## Be careful
+A promise of fast, high or guaranteed returns is a warning sign. Check that a provider is registered with the financial regulator before you hand over money.
+
+## Do this now
+Choose an amount and a date for your first saving.
+=== lesson deal-with-debt | Get on top of debt | A calm plan, one debt at a time. | min=6 topic=living
+## List every debt
+For each one, write who you owe, how much, the monthly payment, the interest rate and whether you are behind.
+
+## Speak early
+Call the lender before you miss a payment. Ask for a lower payment for a while, and get the answer in writing.
+
+## Pay in order
+Pay the smallest amount due on each debt. Put anything extra on the one with the highest interest. When it is gone, move that payment to the next one.
+
+## Avoid
+- New loans to pay old ones, unless the total cost is lower.
+- Lenders who keep your bank card, PIN or identity document. That is a serious warning sign.
+
+## Get help
+In South Africa, the National Credit Regulator lists registered debt counsellors.
+
+## Do this now
+Make the list, then call one lender.
+=== lesson earn-more-with-skills | Earn more with the skills you have | Find what you can offer, prove it, and grow it. | min=6 topic=living
+## Find your skills
+Ask three people: "What do you come to me for help with?" Include skills from home, church, sport or helping a neighbour.
+
+## Prove them
+Take before and after photos. Ask a happy customer for two sentences. Keep a simple folder on your phone.
+
+## Learn one step up
+Look for a short course, a learnership or someone to shadow. Choose a skill that local people already pay for. Never pay for a promised job.
+
+## Offer it
+Tell people one clear thing: what you do, where, and the price.
+
+## Do this now
+Add three skills to your Afrivexis profile, and one piece of proof.
+=== lesson papers-that-open-doors | Papers that open doors | The documents people ask for, and how to keep them safe. | min=4 topic=living
+Many good chances are lost because one paper is missing. Prepare them before you need them.
+
+## The usual list
+- Identity document
+- Proof of address
+- Qualifications and training certificates
+- Bank account confirmation
+- Tax number
+- A one-page CV
+- A driver's licence, if you have one
+
+## Keep them safe
+Store clear photos in a private folder with a password. Only send copies to people you have checked, and write on each copy what it is for and the date.
+
+## If one is missing
+Go to the official office that issues it. Ask for the fee and the waiting time. Do not pay someone who offers to speed it up.
+
+## Do this now
+Tick what you have, and set a date to get the one that is missing.

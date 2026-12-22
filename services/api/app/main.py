@@ -23,6 +23,7 @@ from .routers import (
     admin,
     assistant,
     bids,
+    campaigns,
     companies,
     content,
     growth,
@@ -36,6 +37,7 @@ from .routers import (
     opportunities,
     orgs,
     procurement,
+    publishers,
     readiness,
     research_desk,
     results,
@@ -149,9 +151,10 @@ async def ready() -> dict[str, bool]:
 v1 = APIRouter(prefix="/api/v1")
 for r in (meta.router, site.router, me.router, orgs.router, opportunities.router, opportunities.report_router, companies.router, companies.staff, research_desk.router, network.router, procurement.router, bids.router, impact.router,
           content.router, content.desk, assistant.router, growth.router, investment.router, investment.desk, site.desk, site.legal, workforce.router, admin.router, integrations.router,
-          readiness.router, results.router, safety.router, sectors.router, languages.router, whatsapp.router):
+          campaigns.router, publishers.router, readiness.router, results.router, safety.router, sectors.router, languages.router, whatsapp.router):
     v1.include_router(r)
 app.include_router(v1)
 app.include_router(integrations.partner, prefix="/api")
+app.include_router(publishers.partner, prefix="/api")
 app.include_router(integrations.inbound)
 app.include_router(whatsapp.inbound)
