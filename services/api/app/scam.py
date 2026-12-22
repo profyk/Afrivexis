@@ -10,7 +10,8 @@ from .db import Db
 PAY = r"(?:pay|paid|payment|deposit|transfer|send|fee|fees|e-?wallet|cash ?send|instant money|voucher)"
 PRIZE = r"(?:tender|contract|award|appointment|bid|funding|grant|loan|job|purchase order|vendor number|supplier number)"
 SIGNS: list[tuple[str, re.Pattern[str], str]] = [
-    ("upfront_fee", re.compile(rf"\b(?:{PAY}\b[^.!?\n]{{0,60}}\b(?:to|before|for|release|secure|unlock|receive|get)\b[^.!?\n]{{0,40}}\b{PRIZE}|{PRIZE}\b[^.!?\n]{{0,60}}\b(?:release|admin(?:istration)?|registration|processing|facilitation|unlock)\s+fee)", re.I),
+    ("upfront_fee", re.compile(rf"\b(?:{PAY}\b[^.!?\n]{{0,60}}\b(?:to|before|for|release|secure|unlock|receive|get)\b[^.!?\n]{{0,40}}\b{PRIZE}|{PRIZE}\b[^.!?\n]{{0,60}}\b(?:release|admin(?:istration)?|registration|processing|facilitation|unlock)\s+fee"
+        r"|\b(?:pay|send|deposit|transfer)\b[^.!?\n]{0,40}\b(?:registration|admin(?:istration)?|processing|release|joining|clearance|facilitation|refundable|activation)\s+(?:fee|deposit|payment))", re.I),
      "This asks for money before a tender, job or funding. Government buyers do not charge a fee to award a tender."),
     ("guaranteed", re.compile(rf"\bguarantee[ds]?\b[^.!?\n]{{0,40}}\b{PRIZE}|\b{PRIZE}\b[^.!?\n]{{0,30}}\bguaranteed\b", re.I), "Nobody can guarantee a tender, job or funding."),
     ("influence", re.compile(r"\b(?:inside contact|know someone (?:in|at)|influence the|bribe|facilitation fee|kick ?back)\b", re.I), "This suggests influencing a decision. That is a crime. Report it."),

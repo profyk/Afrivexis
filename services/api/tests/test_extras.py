@@ -22,7 +22,7 @@ async def sector_id(code: str) -> str:
 @pytest.mark.parametrize(("text", "codes"), [
     ("Pay R1 500 to release your tender award", ["upfront_fee"]), ("There is a tender processing fee of R300", ["upfront_fee"]), ("Funding guaranteed in 24 hours", ["guaranteed"]),
     ("Please send your OTP to confirm", ["secrets"]), ("We never charge a fee to award a tender", []), ("Payment within 30 days of invoice", []), ("The deposit is refunded after delivery", []),
-    ("Send your quotation before Friday", []), ("Pay the balance in bitcoin", ["hard_to_trace"])])
+    ("Send your quotation before Friday", []), ("Please pay a small registration fee of R200 first", ["upfront_fee"]), ("Pay the balance in bitcoin", ["hard_to_trace"])])
 def test_scam_signs(text, codes):
     assert [s["code"] for s in signs(text)] == codes
 
