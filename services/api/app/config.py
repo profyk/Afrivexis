@@ -45,6 +45,7 @@ class Settings(BaseSettings):
     web_server_key: str = ""  # shared with the website server, so its visitors do not share one limit
     requests_per_address: int = 6000  # a minute; phone networks put many people behind one address
     requests_per_session: int = 600
+    stats_seconds: int = 300  # how long the public counts are kept
     redis_url: str = ""  # set when running more than one API instance
     sentry_dsn: str = ""
     trust_proxy: bool = False  # true on Railway, where the last X-Forwarded-For entry is the client

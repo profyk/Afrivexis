@@ -21,7 +21,7 @@ export const Badge = ({ tone = "plain", children }: { tone?: Tone; children: Rea
 export const Status = ({ value }: { value: string }) => <Badge tone={STATUS[value]?.tone}>{STATUS[value]?.label ?? words(value)}</Badge>;
 export const Closing = ({ at }: { at?: string | null }) => { const d = daysLeft(at); return <Badge tone={!d ? "plain" : d.past ? "plain" : d.soon ? "warn" : "info"}>{d?.text ?? "No closing date given"}</Badge>; };
 export const Note = ({ title, children, tone = "info" }: { title?: string; children?: ReactNode; tone?: Tone }) => <View style={{ backgroundColor: TONE[tone][1], borderRadius: 10, padding: 14, gap: 4 }}>{title && <P bold>{title}</P>}{typeof children === "string" ? <P>{children}</P> : children}</View>;
-export const open = (url: string) => /^https?:/.test(url) ? WebBrowser.openBrowserAsync(url) : Linking.openURL(url);
+export const open = (url: string) => /^https?:/.test(url) ? WebBrowser.openBrowserAsync(url) : /^(mailto|tel|sms):/.test(url) ? Linking.openURL(url) : Promise.resolve();
 export const web = (path: string) => open(SITE + path);
 /** Links from the API are website paths. Those with a screen here open here, the rest open the website. */
 export function go(path: string) {

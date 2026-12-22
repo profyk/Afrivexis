@@ -2,7 +2,7 @@
 // The API returns plain records. Screens read them by name, so they stay loosely typed here.
 // eslint-disable-next-line @typescript-eslint/no-explicit-any
 export type Row = Record<string, any>;
-export type PageOf<T = Row> = { items: T[]; total: number; page: number; size: number };
+export type PageOf<T = Row> = { more?: boolean; items: T[]; total: number; page: number; size: number };
 
 export class ApiError extends Error {
   constructor(public status: number, public code: string, message: string, public fields: Record<string, string> = {}, public requestId?: string) {

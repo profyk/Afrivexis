@@ -6,8 +6,13 @@ from uuid import UUID
 
 from pydantic import BaseModel, ConfigDict
 
+from .db import Db
+
 CATEGORY = Literal["procurement", "funding", "support_programme", "trade", "work", "community_project"]
-LIVE = ("verified_active", "unverified_lead", "upcoming")
+COUNTED = 10_000  # past this many, a list says "more than" instead of counting on
+# Written exactly like the indexes in migration 19, so the database can use them. Expired records never count as open, whatever their stored status says.
+OPEN = "o.status in ('verified_active','unverified_lead','upcoming') and coalesce(o.closes_at, 'infinity'::timestamptz) > now()"
+FIRST_TO_CLOSE = "coalesce(o.closes_at, 'infinity'::timestamptz), o.id"
 
 
 class OppFilters(BaseModel):
@@ -54,11 +59,10 @@ def where(f: OppFilters) -> tuple[str, dict[str, Any]]:
     if f.pay:
         c.append("o.details->>'pay' = %(pay)s")
         p["pay"] = f.pay
-    # Expired records never count as open, whatever their stored status says.
     if f.status == "open":
-        c.append("o.status in ('verified_active','unverified_lead','upcoming') and (o.closes_at is null or o.closes_at > now())")
+        c.append(OPEN)
     elif f.status == "verified":
-        c.append("o.status = 'verified_active' and (o.closes_at is null or o.closes_at > now())")
+        c.append(f"{OPEN} and o.status = 'verified_active'")
     elif f.status == "closed":
         c.append("(o.status in ('closed','cancelled') or o.closes_at <= now())")
     if f.closing_within:
@@ -69,12 +73,19 @@ def where(f: OppFilters) -> tuple[str, dict[str, Any]]:
 
 def order(f: OppFilters) -> str:
     if f.sort == "relevance" and f.q:
-        return "ts_rank(o.search, websearch_to_tsquery('english', %(q)s)) desc, o.closes_at nulls last, o.id"
+        return "ts_rank(o.search, websearch_to_tsquery('english', %(q)s)) desc, " + FIRST_TO_CLOSE
     if f.sort == "newest" or f.status == "closed":
         return "o.first_published_at desc nulls last, o.id"
-    return "o.closes_at nulls last, o.id"
+    return FIRST_TO_CLOSE
 
 
-def listing(f: OppFilters) -> tuple[str, dict[str, Any]]:
+async def find(db: Db, f: OppFilters, page: int, size: int) -> dict[str, Any]:
+    """One page of public records. It reads past row-level security so the search indexes work, which is safe because `where` always asks for public records only."""
     cond, params = where(f)
-    return f"select {CARD}, count(*) over() as total_ from app.opportunities o join app.data_sources s on s.id = o.source_id where {cond} order by {order(f)}", params  # noqa: S608
+    start = (page - 1) * size
+    async with db.system():
+        total = await db.val(f"select count(*) from (select 1 from app.opportunities o where {cond} limit {COUNTED + 1}) x", **params)  # noqa: S608
+        items = [] if start >= min(total, COUNTED) else await db.all(
+            f"""with hit as (select o.id, row_number() over (order by {order(f)}) as place from app.opportunities o where {cond} order by {order(f)} limit %(limit_)s offset %(offset_)s)
+                select {CARD} from hit join app.opportunities o on o.id = hit.id join app.data_sources s on s.id = o.source_id order by hit.place""", limit_=size, offset_=start, **params)  # noqa: S608
+    return {"items": items, "total": min(total, COUNTED), "more": total > COUNTED, "page": page, "size": size}

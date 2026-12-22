@@ -17,7 +17,7 @@ import httpx
 import jwt
 import pytest
 
-from app import ratelimit
+from app import kept, ratelimit
 from app.config import settings
 from app.db import close_pool, open_pool, transaction
 from app.main import app
@@ -52,6 +52,7 @@ async def database():
 @pytest.fixture(autouse=True)
 def fresh_limits():
     ratelimit.reset()
+    kept.reset()
 
 
 class Person:

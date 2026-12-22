@@ -98,11 +98,11 @@ async def matches(db: Db, org: UUID, limit: int = 20) -> list[dict[str, Any]]:
     query = " or ".join(sorted(c["offer_words"])[:40])
     rows = await db.all(
         f"""select {CARD}, o.description from app.opportunities o join app.data_sources s on s.id = o.source_id
-            where o.status in ('verified_active','unverified_lead','upcoming') and (o.closes_at is null or o.closes_at > now()) and o.category <> 'work'
+            where o.status in ('verified_active','unverified_lead','upcoming') and coalesce(o.closes_at, 'infinity'::timestamptz) > now() and o.category <> 'work'
               and not exists (select 1 from app.saved_opportunities d where d.opportunity_id = o.id and d.stage = 'dismissed' and (d.organisation_id = %(o)s))
               and (exists (select 1 from app.opportunity_sectors os join app.sectors x on x.id = os.sector_id where os.opportunity_id = o.id and (x.id = any(%(ids)s) or x.parent_id = any(%(ids)s)))
                 or (%(q)s <> '' and o.search @@ websearch_to_tsquery('english', %(q)s)))
-            order by (o.country_code = any(%(cc)s)) desc, o.closes_at nulls last limit 300""",  # noqa: S608
+            order by (o.country_code = any(%(cc)s)) desc, coalesce(o.closes_at, 'infinity'::timestamptz) limit 300""",  # noqa: S608
         o=org, ids=ids, q=query, cc=[c["country_code"], *(c["operating_countries"] or [])])
     sectors, reqs = await details(db, [r["id"] for r in rows])
     today = date.today()

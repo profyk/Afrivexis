@@ -28,8 +28,8 @@ async def dashboard(ctx: User):
           (select count(*) from users where created_at > now() - interval '7 days' and account_kind = 'customer') as new_people,
           (select count(*) from organisations where status = 'active') as organisations,
           (select count(*) from organisations where created_at > now() - interval '7 days') as new_organisations,
-          (select count(*) from opportunities where status in ('verified_active','unverified_lead','upcoming') and (closes_at is null or closes_at > now())) as open_opportunities,
-          (select count(*) from opportunities where status = 'verified_active' and (closes_at is null or closes_at > now())) as verified_opportunities,
+          (select count(*) from opportunities where status in ('verified_active','unverified_lead','upcoming') and coalesce(closes_at, 'infinity'::timestamptz) > now()) as open_opportunities,
+          (select count(*) from opportunities where status = 'verified_active' and coalesce(closes_at, 'infinity'::timestamptz) > now()) as verified_opportunities,
           (select count(*) from opportunities where status in ('verified_active','unverified_lead') and coalesce(last_checked_at, captured_at) < now() - interval '14 days' and (closes_at is null or closes_at > now())) as stale_opportunities""")
         q = await db.one("""select
           (select count(*) from opportunities where status = 'under_review') as opportunities,

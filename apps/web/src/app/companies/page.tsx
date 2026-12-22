@@ -24,7 +24,7 @@ export default async function Companies({ searchParams }: P) {
       <Pick name="size_range" label="Size" value={p.size_range} options={opts({ "1": "1 person", "2-9": "2 to 9 people", "10-49": "10 to 49 people", "50-249": "50 to 249 people", "250+": "250 or more" })} /><Pick name="label" label="Ownership" value={p.label} options={opts(OWNERSHIP)} />
       {extra.map((x) => x.kind === "number" ? <div key={x.key}><label className="mb-1 block font-medium" htmlFor={x.key}>{x.label}, at least{x.unit && ` (${x.unit})`}</label><input id={x.key} name={`d_${x.key}`} inputMode="numeric" className="field" defaultValue={p[`d_${x.key}`]} /></div> : <Pick key={x.key} name={`d_${x.key}`} label={x.label} value={p[`d_${x.key}`]} options={x.kind === "yes_no" ? opts({ yes: "Yes" }) : x.options.map((o: string) => ({ value: o, label: o }))} />)}
     </Filters>
-    <Found n={list.total} what={["company", "companies"]} />{list.items.length ? <ul className="rows">{list.items.map((c) => <CompanyRow key={c.id} c={c} regions={m.regions} />)}</ul> : <Empty title="No company matches yet"><p>Try fewer filters or a wider place.</p></Empty>}
+    <Found n={list.total} more={list.more} what={["company", "companies"]} />{list.items.length ? <ul className="rows">{list.items.map((c) => <CompanyRow key={c.id} c={c} regions={m.regions} />)}</ul> : <Empty title="No company matches yet"><p>Try fewer filters or a wider place.</p></Empty>}
     <Pager page={list.page} size={list.size} total={list.total} href={(x) => `/companies${query({ ...here, page: x })}`} />
   </div>;
 }

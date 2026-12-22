@@ -20,5 +20,5 @@ export function InvestorRow({ i }: { i: Row }) {
     <p className="mt-0.5 text-soft">{[i.instruments?.map(words).join(", "), i.amount_max && `${money(i.amount_min, i.currency)} to ${money(i.amount_max, i.currency)}`, i.next_intake && `Next intake ${day(i.next_intake)}`].filter(Boolean).join(" · ")}</p></li>;
 }
 export const LessonRow = ({ l, n }: { l: Row; n?: number }) => <li><Link href={`/learn/${l.slug}`} className="flex gap-4 rounded-[8px] px-3 py-3.5 hover:bg-sky">{n && <span className="font-head w-6 shrink-0 text-right font-semibold text-bronze">{n}</span>}<span><span className="block font-semibold">{l.title}</span><span className="text-soft">{l.summary}{l.minutes ? ` ${plural(l.minutes, "minute")}.` : ""}</span></span></Link></li>;
-export const Found = ({ n, what }: { n: number; what: [string, string] }) => <p className="mb-4 font-semibold" role="status">{count(n)} {n === 1 ? what[0] : what[1]}</p>;
+export const Found = ({ n, what, more }: { n: number; what: [string, string]; more?: boolean }) => <p className="mb-4 font-semibold" role="status">{more && "More than "}{count(n)} {n === 1 ? what[0] : what[1]}</p>;
 export { CATEGORY };

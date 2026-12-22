@@ -17,7 +17,7 @@ from ..context import Ctx, Public, User
 from ..db import transaction
 from ..errors import ApiError, conflict, invalid, not_found
 from ..jobs import safe_address
-from ..search import OppFilters, listing
+from ..search import OppFilters, find
 from .common import In, Page, Short, Size, Url, entitlement
 
 router = APIRouter(tags=["integrations"])
@@ -148,10 +148,9 @@ async def api_key(request: Request, authorization: str | None, scope: str) -> di
 
 @partner.get("/opportunities")
 async def partner_opps(request: Request, ctx: Public, f: Annotated[OppFilters, Query()], page: Page = 1, size: Size = 50, x_api_key: Annotated[str | None, Header()] = None):
-    """Public listings only, always with the source and its credit line."""
+    """Public finds only, always with the source and its credit line."""
     await api_key(request, x_api_key, "opportunities:read")
-    sql, params = listing(f)
-    data = await ctx.db.page(sql, page, size, **params)
+    data = await find(ctx.db, f, page, size)
     data["credits"] = [r["attribution"] for r in await ctx.db.all("select distinct attribution from data_sources where name = any(%(n)s) and attribution is not null", n=list({r["source_name"] for r in data["items"]}))]
     return data
 

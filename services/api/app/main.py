@@ -15,6 +15,7 @@ from fastapi.exceptions import RequestValidationError
 from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import JSONResponse
 from starlette.exceptions import HTTPException
+from starlette.types import ASGIApp, Message, Receive, Scope, Send
 
 from . import ratelimit
 from .config import settings
@@ -65,7 +66,7 @@ async def lifespan(_: FastAPI) -> AsyncIterator[None]:
     await close_pool()
 
 
-app = FastAPI(title="Afrivexis API", version="1.0.0", description="Connecting Africa to Opportunity.", lifespan=lifespan, docs_url="/api/docs", redoc_url=None, openapi_url="/api/v1/openapi.json")
+app = FastAPI(title="Afrivexis API", version="1.0.0", description="Connecting Africa to Opportunity.", lifespan=lifespan, docs_url=None if settings().is_live else "/api/docs", redoc_url=None, openapi_url=None if settings().is_live else "/api/v1/openapi.json")
 
 
 async def _limit(request: Request) -> None:
@@ -139,12 +140,35 @@ async def envelope(request: Request, call_next):  # noqa: ANN001, ANN201
     if settings().is_live:
         h["strict-transport-security"] = "max-age=63072000; includeSubDomains"
     if "cache-control" not in h:
-        h["cache-control"] = "no-store" if request.headers.get("authorization") or request.method != "GET" else "public, max-age=30"
+        shared = request.method == "GET" and response.status_code == 200 and not request.headers.get("authorization")
+        h["cache-control"] = "public, max-age=30" if shared else "no-store"
+    h.add_vary_header("authorization")
     route = request.scope.get("route")
     log.info(json.dumps({"id": request.state.request_id, "method": request.method, "route": getattr(route, "path", "unmatched"), "status": response.status_code, "ms": round((time.monotonic() - started) * 1000)}))
     return response
 
 
+class BodyLimit:
+    """Counts what really arrives, because a sender can leave out or lie about the length."""
+
+    def __init__(self, inner: ASGIApp):
+        self.inner = inner
+
+    async def __call__(self, scope: Scope, receive: Receive, send: Send) -> None:
+        seen = 0
+
+        async def counted() -> Message:
+            nonlocal seen
+            m = await receive()
+            seen += len(m.get("body", b""))
+            if seen > MAX_BODY:
+                raise ApiError(413, "too_large", "This file is too large.")
+            return m
+
+        await self.inner(scope, counted if scope["type"] == "http" else receive, send)
+
+
+app.add_middleware(BodyLimit)
 app.add_middleware(CORSMiddleware, allow_origins=[o.strip() for o in settings().cors_origins.split(",") if o.strip()], allow_methods=["GET", "POST", "PUT", "PATCH", "DELETE"], allow_headers=["authorization", "content-type", "idempotency-key"], expose_headers=["x-request-id"], max_age=600)
 
 

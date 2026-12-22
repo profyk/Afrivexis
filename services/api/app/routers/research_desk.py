@@ -21,11 +21,12 @@ Status = Literal["draft", "under_review", "verified_active", "upcoming", "closed
 @router.get("/opportunities")
 async def queue(ctx: User, status: Status | None = None, category: CATEGORY | None = None, q: str | None = None, stale: bool = False, page: Page = 1, size: Size = 30):
     await ctx.require_staff("opps.edit")
-    return await ctx.db.page(
+    async with ctx.db.system() as db:  # the countries this person may work on are named in the query itself
+        return await db.page(
         """select o.id, o.ref, o.title, o.category, o.buyer_name, o.country_code, o.status, app.effective_status(o.status, o.closes_at) as shown_status, o.closes_at, o.captured_at, o.last_checked_at, s.name as source, o.created_by = %(u)s as mine,
              (select count(*) from user_reports r where r.target_type = 'opportunity' and r.target_id = o.id and r.status in ('open','investigating')) as reports, count(*) over() as total_
            from opportunities o join data_sources s on s.id = o.source_id
-           where app.staff_in('opps.edit', o.country_code) and (%(s)s::text is null or o.status = %(s)s) and (%(c)s::text is null or o.category = %(c)s)
+           where o.country_code in (select code from country_config where app.staff_in('opps.edit', code)) and (%(s)s::text is null or o.status = %(s)s) and (%(c)s::text is null or o.category = %(c)s)
              and (%(q)s::text is null or o.search @@ websearch_to_tsquery('english', %(q)s) or o.ref = upper(%(q)s))
              and (not %(st)s or (o.status in ('verified_active','upcoming') and coalesce(o.last_checked_at, o.captured_at) < now() - interval '14 days' and (o.closes_at is null or o.closes_at > now())))
            order by (o.status = 'under_review') desc, o.closes_at nulls last""", page, size, u=ctx.uid, s=status, c=category, q=q, st=stale)

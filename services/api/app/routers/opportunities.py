@@ -7,11 +7,12 @@ from fastapi import APIRouter, Query
 
 from ..context import Ctx, Public, User
 from ..errors import ApiError, conflict, invalid, not_found
+from ..kept import keep
 from ..matching import company_facts, matches, score
 from ..matching import details as match_details
 from ..notify import notify, notify_org
 from ..scam import caution, warnings
-from ..search import CARD, CATEGORY, OppFilters, listing
+from ..search import CARD, CATEGORY, FIRST_TO_CLOSE, OPEN, OppFilters, find
 from .common import In, Long, Page, Reason, Short, Size, Text, Url, entitlement, need_plan
 from .safety import report_made
 
@@ -23,24 +24,26 @@ Stage = Literal["proposed", "funded", "approved", "active", "completed"]
 @router.get("")
 async def search(ctx: Public, f: Annotated[OppFilters, Query()], page: Page = 1, size: Size = 20):
     await ctx.feature("opportunities")
-    sql, params = listing(f)
-    return await ctx.db.page(sql, page, size, **params)
+    return await find(ctx.db, f, page, size)
 
 
 @router.get("/stats")
 async def stats(ctx: Public, country: str | None = None):
     """Counts of what is really in the database, for the home page and market pulse."""
-    live = "o.status in ('verified_active','unverified_lead','upcoming') and (o.closes_at is null or o.closes_at > now()) and (%(c)s::text is null or o.country_code = %(c)s)"
-    db = ctx.db
-    return {
-        "open": await db.val(f"select count(*) from opportunities o where {live}", c=country),  # noqa: S608
-        "verified": await db.val(f"select count(*) from opportunities o where {live} and o.status = 'verified_active'", c=country),  # noqa: S608
-        "closing_7_days": await db.val(f"select count(*) from opportunities o where {live} and o.closes_at < now() + interval '7 days'", c=country),  # noqa: S608
-        "by_sector": await db.all(f"select coalesce(p.id, s.id) as id, coalesce(p.name, s.name) as name, count(distinct o.id) as count from opportunities o join opportunity_sectors os on os.opportunity_id = o.id join sectors s on s.id = os.sector_id left join sectors p on p.id = s.parent_id where {live} group by 1, 2 order by 3 desc", c=country),  # noqa: S608
-        "top_buyers": await db.all(f"select o.buyer_name as name, count(*) as count from opportunities o where {live} and o.category = 'procurement' group by 1 order by 2 desc, 1 limit 10", c=country),  # noqa: S608
-        "sources": await db.all("select s.name, s.url, s.known_gaps, s.last_success_at, s.attribution, s.licence_url from data_sources s where exists (select 1 from opportunities o where o.source_id = s.id and app.opp_public(o.status)) order by s.name"),
-        "as_of": datetime.now(UTC),
-    }
+    return await keep(("stats", country), lambda: _count(ctx, country))
+
+
+async def _count(ctx: Ctx, country: str | None) -> dict:
+    live = OPEN + " and (%(c)s::text is null or o.country_code = %(c)s)"
+    async with ctx.db.system() as db:  # counts of public records only
+        out = await db.one(f"""select count(*) as open, count(*) filter (where o.status = 'verified_active') as verified, count(*) filter (where o.closes_at < now() + interval '7 days') as closing_7_days from opportunities o where {live}""", c=country)  # noqa: S608
+        out |= {
+            "by_sector": await db.all(f"select coalesce(p.id, s.id) as id, coalesce(p.name, s.name) as name, count(distinct o.id) as count from opportunities o join opportunity_sectors os on os.opportunity_id = o.id join sectors s on s.id = os.sector_id left join sectors p on p.id = s.parent_id where {live} group by 1, 2 order by 3 desc", c=country),  # noqa: S608
+            "top_buyers": await db.all(f"select o.buyer_name as name, count(*) as count from opportunities o where {live} and o.category = 'procurement' group by 1 order by 2 desc, 1 limit 10", c=country),  # noqa: S608
+            "sources": await db.all("select s.name, s.url, s.known_gaps, s.last_success_at, s.attribution, s.licence_url from data_sources s where exists (select 1 from opportunities o where o.source_id = s.id and app.opp_public(o.status)) order by s.name"),
+            "as_of": datetime.now(UTC),
+        }
+    return out
 
 
 @router.get("/matches")
@@ -65,12 +68,16 @@ async def recommended(ctx: User):
     prof = await ctx.db.one("select country_code, labels from user_profiles where user_id = %(u)s", u=ctx.uid) or {}
     sectors = [r["sector_id"] for r in await ctx.db.all("select sector_id from user_sectors where user_id = %(u)s", u=ctx.uid)]
     work = bool({"job_seeker", "professional", "artisan", "student"} & set(prof.get("labels") or []))
-    rows = await ctx.db.all(
-        f"""select {CARD}, exists (select 1 from opportunity_sectors os join sectors x on x.id = os.sector_id where os.opportunity_id = o.id and (x.id = any(%(s)s) or x.parent_id = any(%(s)s))) as in_sector
-            from opportunities o join data_sources s on s.id = o.source_id where o.status in ('verified_active','unverified_lead','upcoming') and (o.closes_at is null or o.closes_at > now())
-              and (%(c)s::text is null or o.country_code = %(c)s) and (cardinality(%(s)s::uuid[]) = 0 or exists (select 1 from opportunity_sectors os join sectors x on x.id = os.sector_id where os.opportunity_id = o.id and (x.id = any(%(s)s) or x.parent_id = any(%(s)s))) or (%(w)s and o.category = 'work'))
-              and not exists (select 1 from saved_opportunities d where d.opportunity_id = o.id and d.user_id = %(u)s and d.organisation_id is null)
-            order by (o.category in ('funding','support_programme','work')) desc, o.closes_at nulls last limit 12""", s=sectors, c=prof.get("country_code"), w=work, u=ctx.uid)  # noqa: S608
+    rows: list[dict] = []
+    async with ctx.db.system() as db:  # public records only, minus what this person dismissed or saved
+        for kinds in (["funding", "support_programme", "work"], ["procurement", "trade", "community_project"]):  # money, help and work come first
+            if len(rows) < 12:
+                rows += await db.all(
+                    f"""select {CARD}, exists (select 1 from opportunity_sectors os join sectors x on x.id = os.sector_id where os.opportunity_id = o.id and (x.id = any(%(s)s) or x.parent_id = any(%(s)s))) as in_sector
+                        from opportunities o join data_sources s on s.id = o.source_id where {OPEN} and o.category = any(%(k)s)
+                          and (%(c)s::text is null or o.country_code = %(c)s) and (cardinality(%(s)s::uuid[]) = 0 or exists (select 1 from opportunity_sectors os join sectors x on x.id = os.sector_id where os.opportunity_id = o.id and (x.id = any(%(s)s) or x.parent_id = any(%(s)s))) or (%(w)s and o.category = 'work'))
+                          and not exists (select 1 from saved_opportunities d where d.opportunity_id = o.id and d.user_id = %(u)s and d.organisation_id is null)
+                        order by {FIRST_TO_CLOSE} limit %(n)s""", s=sectors, k=kinds, c=prof.get("country_code"), w=work, u=ctx.uid, n=12 - len(rows))  # noqa: S608
     for r in rows:
         r["why"] = [x for x in ["In one of your sectors" if r.pop("in_sector") else None, "In your country" if prof.get("country_code") == r["country_code"] else None] if x]
     return rows

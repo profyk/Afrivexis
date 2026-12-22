@@ -13,6 +13,7 @@ from ..errors import ApiError, conflict, forbidden, invalid, not_found
 from ..jobs import refresh_level
 from ..notify import notify_org
 from ..scam import caution, note, warnings
+from ..search import COUNTED
 from .common import In, Long, Page, Reason, Short, Size, Text, Url
 from .sectors import clean, filters
 
@@ -34,17 +35,17 @@ async def search(ctx: Public, q: str | None = None, country: str | None = None, 
     await ctx.feature("companies")
     extra, params = await filters(ctx.db, detail or [])
     async with ctx.db.system() as db:  # reads only the public view and public child rows
-        return await db.page(
-            f"""select {CARD}, c.sector_details, count(*) over() as total_ from app.public_companies c where
-              (%(q)s::text is null or to_tsvector('english', c.name || ' ' || coalesce(c.tagline,'') || ' ' || coalesce(c.description,'') || ' ' || coalesce((select string_agg(o.name || ' ' || coalesce(o.category,'') || ' ' || coalesce(o.description,''), ' ') from app.company_offerings o where o.organisation_id = c.id and o.is_public),''))
-                 @@ websearch_to_tsquery('english', %(q)s) or c.name ilike '%%' || %(q)s || '%%')
+        cond = f"""(%(q)s::text is null or c.id in (select organisation_id from app.company_profiles where search @@ websearch_to_tsquery('english', %(q)s) union select id from app.organisations where name ilike '%%' || %(q)s || '%%'))
               and (%(country)s::text is null or c.country_code = %(country)s or %(country)s = any(c.operating_countries)) and (%(region)s::uuid is null or c.region_id = %(region)s)
               and (%(sector)s::uuid is null or exists (select 1 from app.company_sectors x join app.sectors s on s.id = x.sector_id where x.organisation_id = c.id and %(sector)s in (s.id, s.parent_id)))
               and (%(ct)s::text is null or %(ct)s = any(c.company_types)) and (%(em)s::text is null or %(em)s = any(c.export_markets)) and c.verification_level >= %(lvl)s
               and (%(role)s::text is null or (%(role)s = 'buys' and c.buys) or (%(role)s = 'supplies' and c.supplies)) and (%(sz)s::text is null or c.size_range = %(sz)s) and (%(lb)s::text is null or %(lb)s = any(c.ownership_labels))
-              and (%(cert)s::text is null or exists (select 1 from app.company_certifications x where x.organisation_id = c.id and x.is_public and x.name ilike '%%' || %(cert)s || '%%' and (x.valid_until is null or x.valid_until >= current_date))) {extra}
-            order by c.verification_level desc, c.name""", page, size,  # noqa: S608
-            q=q.strip()[:200] if q and q.strip() else None, country=country, region=region_id, sector=sector_id, ct=company_type, em=export_market, lvl=min_level, role=role, sz=size_range, lb=label, cert=certification, **params)
+              and (%(cert)s::text is null or exists (select 1 from app.company_certifications x where x.organisation_id = c.id and x.is_public and x.name ilike '%%' || %(cert)s || '%%' and (x.valid_until is null or x.valid_until >= current_date))) {extra}"""  # noqa: S608
+        params |= {"q": q.strip()[:200] if q and q.strip() else None, "country": country, "region": region_id, "sector": sector_id, "ct": company_type, "em": export_market, "lvl": min_level, "role": role, "sz": size_range, "lb": label, "cert": certification}
+        total = await db.val(f"select count(*) from (select 1 from app.public_companies c where {cond} limit {COUNTED + 1}) x", **params)  # noqa: S608
+        start = (page - 1) * size
+        items = [] if start >= min(total, COUNTED) else await db.all(f"select {CARD}, c.sector_details from app.public_companies c where {cond} order by c.verification_level desc, c.name, c.id limit %(limit_)s offset %(offset_)s", limit_=size, offset_=start, **params)  # noqa: S608
+    return {"items": items, "total": min(total, COUNTED), "more": total > COUNTED, "page": page, "size": size}
 
 
 @router.get("/verification/levels")

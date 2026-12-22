@@ -33,7 +33,7 @@ export default async function Opportunities({ searchParams }: P) {
       <Pick name="status" label="Status" value={p.status} options={opts({ verified: "Checked by our team", closed: "Closed", all: "All" })} any="Open" />
       <Pick name="sort" label="Order" value={p.sort} options={opts({ newest: "Newest first", relevance: "Best match" })} any="Closing first" />
     </Filters>
-    <div className="flex flex-wrap items-start justify-between gap-3"><Found n={list.total} what={["listing", "listings"]} /><SaveSearch filters={f} /></div>
+    <div className="flex flex-wrap items-start justify-between gap-3"><Found n={list.total} more={list.more} what={["listing", "listings"]} /><SaveSearch filters={f} /></div>
     {list.items.length ? <ul className="rows">{list.items.map((o) => <OppRow key={o.id} o={o} regions={m.regions} />)}</ul> : <Empty title={t("opp.none")}><p>You can save this search and we will tell you when something new appears.</p></Empty>}
     <Pager page={list.page} size={list.size} total={list.total} href={(x) => `/opportunities${query({ ...f, page: x })}`} />
     {!!stats.sources?.length && <section className="mt-12 border-t border-line pt-6"><h2>Where these come from</h2><ul className="mt-3 space-y-2">{stats.sources.map((s: Row) => <li key={s.name}><a href={s.url} className="link" rel="noopener noreferrer" target="_blank">{s.name}</a>{s.attribution && <span className="text-soft"> {s.attribution}</span>}{s.known_gaps && <span className="block text-soft">{s.known_gaps}</span>}</li>)}</ul></section>}

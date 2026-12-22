@@ -42,7 +42,7 @@ async def plans(ctx: Public):
 
 PER_PART = 5000
 LISTED = {
-    "opportunities": "select '/opportunities/' || id as path, greatest(updated_at, last_checked_at) as changed, created_at as made, id::text as tie from opportunities where status in ('verified_active','unverified_lead','upcoming') and (closes_at is null or closes_at > now())",
+    "opportunities": "select '/opportunities/' || id as path, greatest(updated_at, last_checked_at) as changed, created_at as made, id as tie from opportunities where status in ('verified_active','unverified_lead','upcoming') and coalesce(closes_at, 'infinity') > now()",
     "companies": "select '/companies/' || slug as path, null::timestamptz as changed, slug as made, slug as tie from public_companies",
     "content": "select case kind when 'lesson' then '/learn/' when 'guide' then '/guides/' when 'help' then '/help/' when 'legal' then '/legal/' end || slug as path, published_at as changed, published_at as made, id::text as tie from articles where status = 'published' and access = 'public' and kind in ('lesson','guide','help','legal')",
 }
@@ -54,7 +54,8 @@ async def sitemap(ctx: Public):
     out = {}
     for kind, sql in LISTED.items():
         open_ = kind == "content" or await ctx.on(kind)
-        out[kind] = -(-(await ctx.db.val(f"select count(*) from ({sql}) x")) // PER_PART) if open_ else 0  # noqa: S608
+        async with ctx.db.system() as db:  # each list names its own public condition
+            out[kind] = -(-(await db.val(f"select count(*) from ({sql}) x")) // PER_PART) if open_ else 0  # noqa: S608
     return out
 
 
@@ -62,7 +63,8 @@ async def sitemap(ctx: Public):
 async def sitemap_part(kind: Literal["opportunities", "companies", "content"], ctx: Public, part: Annotated[int, Query(ge=1, le=10000)] = 1):
     if kind != "content":
         await ctx.feature(kind)
-    return await ctx.db.all(f"select path, changed from ({LISTED[kind]}) x order by made, tie limit {PER_PART} offset %(o)s", o=(part - 1) * PER_PART)  # noqa: S608
+    async with ctx.db.system() as db:
+        return await db.all(f"select path, changed from ({LISTED[kind]}) x order by made, tie limit {PER_PART} offset %(o)s", o=(part - 1) * PER_PART)  # noqa: S608
 
 
 @router.get("/pricing")
