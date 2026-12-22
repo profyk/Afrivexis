@@ -25,6 +25,8 @@ Give both the settings listed in `services/api/.env.example`. For live systems, 
 
 Root folder `apps/web`. Settings are in `apps/web/.env.example`. `WEB_SERVER_KEY` must be the same long random text as on Railway. On staging set `NEXT_PUBLIC_INDEX=off`, so search engines stay away. Turn off automatic releases in Vercel and Railway, because GitHub does them in the right order.
 
+The private test version is the exception. There, Railway and Vercel follow `main` themselves, with Railway's "Wait for CI" on. The last job in `checks.yml` updates the test database once every check has passed, and Railway waits for it. That job needs one secret, `DATABASE_URL`, in the GitHub environment `staging`, and does nothing without it. Don't also run the Release workflow for staging, or the same change goes out twice.
+
 ## 4. GitHub
 
 Create the environments `staging` and `production`. Add a required reviewer to production. In each one:

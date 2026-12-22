@@ -6,7 +6,7 @@ on:
   schedule: [{ cron: "0 4 * * 1" }] # new weaknesses in libraries appear even when our code stands still
   workflow_call:
 permissions: { contents: read }
-concurrency: { group: "checks-${{ github.workflow }}-${{ github.ref }}", cancel-in-progress: true }
+concurrency: { group: "checks-${{ github.workflow }}-${{ github.ref }}", cancel-in-progress: "${{ github.event_name == 'pull_request' }}" } # never stop a database update halfway
 env: { SUPABASE_TELEMETRY_DISABLED: "1", NEXT_TELEMETRY_DISABLED: "1", EXPO_NO_TELEMETRY: "1" }
 
 jobs:
@@ -102,3 +102,27 @@ jobs:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with: { fetch-depth: 0, persist-credentials: false }
       - run: docker run --rm -v "$PWD:/repo:ro" ghcr.io/gitleaks/gitleaks:v8.30.1 git /repo --redact --no-banner
+
+  test-database:
+    name: Update the test system's database
+    # Only after every check passed on main. Railway waits for this before it starts the new backend, so new code always finds its tables.
+    needs: [web-and-app, api, browser, secrets]
+    if: github.event_name == 'push' && github.ref == 'refs/heads/main' && github.workflow == 'Checks'
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    environment: staging
+    concurrency: { group: test-database, cancel-in-progress: false }
+    env: { DATABASE_URL: "${{ secrets.DATABASE_URL }}" }
+    steps:
+      - if: env.DATABASE_URL == ''
+        run: echo "::notice::Nothing to do yet. Add DATABASE_URL to the staging environment to keep the test database up to date."
+      - if: env.DATABASE_URL != ''
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with: { persist-credentials: false }
+      - if: env.DATABASE_URL != ''
+        uses: pnpm/action-setup@73e46992e05b19abd31f2f3c20e0e7370d762115 # v6.1.1
+      - if: env.DATABASE_URL != ''
+        uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with: { node-version: 22, cache: pnpm }
+      - if: env.DATABASE_URL != ''
+        run: pnpm install --frozen-lockfile && pnpm exec supabase db push --db-url "$DATABASE_URL" --yes
