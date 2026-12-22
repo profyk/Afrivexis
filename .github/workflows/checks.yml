@@ -1,0 +1,104 @@
+name: Checks
+# Every change is checked here before it can be released. Nothing in this file touches a live system.
+on:
+  push: { branches: [main, "build/**"] }
+  pull_request:
+  schedule: [{ cron: "0 4 * * 1" }] # new weaknesses in libraries appear even when our code stands still
+  workflow_call:
+permissions: { contents: read }
+concurrency: { group: "checks-${{ github.workflow }}-${{ github.ref }}", cancel-in-progress: true }
+env: { SUPABASE_TELEMETRY_DISABLED: "1", NEXT_TELEMETRY_DISABLED: "1", EXPO_NO_TELEMETRY: "1" }
+
+jobs:
+  web-and-app:
+    name: Website and app
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with: { persist-credentials: false }
+      - uses: pnpm/action-setup@73e46992e05b19abd31f2f3c20e0e7370d762115 # v6.1.1
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with: { node-version: 22, cache: pnpm }
+      - run: pnpm install --frozen-lockfile
+      - name: Known weaknesses in libraries
+        run: pnpm audit --prod --audit-level moderate
+      - name: Shared code
+        run: pnpm --filter @afrivexis/shared types && pnpm --filter @afrivexis/shared test
+      - name: Website types and lint
+        run: pnpm --filter @afrivexis/web types && pnpm --filter @afrivexis/web lint
+      - name: App types and lint
+        run: pnpm --filter @afrivexis/mobile types && pnpm --filter @afrivexis/mobile lint
+      - name: App bundles for Android and iPhone
+        run: pnpm --filter @afrivexis/mobile exec expo export --platform android --platform ios
+
+  api:
+    name: Backend and database
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with: { persist-credentials: false }
+      - uses: ./.github/actions/stack
+      - name: Page texts and their migration match
+        run: python3 scripts/content_to_sql.py && git diff --exit-code supabase/migrations
+      - name: Lint and known weaknesses
+        working-directory: services/api
+        run: uv run ruff check . && uv run pip-audit
+      - name: Tests, including who can see what
+        working-directory: services/api
+        run: uv run pytest -q
+      - name: The database can be rebuilt from nothing a second time
+        run: pnpm exec supabase db reset --local
+      - name: The production image starts
+        run: |
+          docker build -t afrivexis-api services/api
+          docker run -d --name api --network host -e PORT=8010 -e DATABASE_URL=postgresql://postgres:postgres@127.0.0.1:54322/postgres afrivexis-api
+          curl --fail --retry 10 --retry-delay 2 --retry-all-errors http://localhost:8010/readyz || { docker logs api; exit 1; }
+
+  browser:
+    name: Journeys in a real browser
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    env:
+      SUPABASE_JWT_SECRET: super-secret-jwt-token-with-at-least-32-characters-long # the public default of every local Supabase
+      WEB_SERVER_KEY: only-for-this-test-run
+      NEXT_PUBLIC_SITE_URL: http://localhost:3000
+      NEXT_PUBLIC_API_URL: http://localhost:8000
+      NEXT_PUBLIC_SUPABASE_URL: http://127.0.0.1:54321
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with: { persist-credentials: false }
+      - uses: ./.github/actions/stack
+      - name: Read the local keys
+        run: |
+          pnpm exec supabase status -o env > "$RUNNER_TEMP/keys"
+          echo "NEXT_PUBLIC_SUPABASE_KEY=$(grep '^PUBLISHABLE_KEY=' "$RUNNER_TEMP/keys" | cut -d'"' -f2)" >> "$GITHUB_ENV"
+          echo "SUPABASE_SECRET_KEY=$(grep '^SECRET_KEY=' "$RUNNER_TEMP/keys" | cut -d'"' -f2)" >> "$GITHUB_ENV"
+      - name: Demo records and backend
+        working-directory: services/api
+        run: |
+          uv run python -m scripts.demo
+          nohup uv run uvicorn app.main:app --port 8000 > "$RUNNER_TEMP/api.log" 2>&1 &
+      - name: Production build of the website
+        run: |
+          pnpm --filter @afrivexis/web build
+          nohup pnpm --filter @afrivexis/web start > "$RUNNER_TEMP/web.log" 2>&1 &
+          curl --fail --silent --output /dev/null --retry 15 --retry-delay 2 --retry-all-errors http://localhost:3000/
+      - run: pnpm --filter @afrivexis/web exec playwright install --with-deps chromium
+      - run: pnpm --filter @afrivexis/web e2e
+      - name: Logs of the servers
+        if: failure()
+        run: tail -n 80 "$RUNNER_TEMP/api.log" "$RUNNER_TEMP/web.log"
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        if: failure()
+        with: { name: browser-report, path: apps/web/playwright-report, retention-days: 7 }
+
+  secrets:
+    name: No passwords or keys in the code
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with: { fetch-depth: 0, persist-credentials: false }
+      - run: docker run --rm -v "$PWD:/repo:ro" ghcr.io/gitleaks/gitleaks:v8.30.1 git /repo --redact --no-banner
