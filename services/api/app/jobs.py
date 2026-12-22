@@ -22,8 +22,9 @@ from . import files
 from .config import settings
 from .context import write_audit
 from .db import Db, transaction
-from .importers import IMPORTERS, run_import
+from .importers import IMPORTERS, country_figures, run_import
 from .notify import notify, notify_org
+from .publishing import scheduled
 from .search import CARD, OppFilters, where
 
 log = logging.getLogger("afrivexis.jobs")
@@ -118,6 +119,16 @@ async def reminders() -> int:
         for e in await db.all("select e.id, e.title, r.user_id, e.starts_at from events e join event_registrations r on r.event_id = e.id and r.status = 'registered' where e.status = 'published' and e.starts_at between now() and now() + interval '24 hours'"):
             await notify(db, e["user_id"], "events", f"Tomorrow: {e['title']}", link=f"/events/{e['id']}", dedupe=f"event:{e['id']}:{e['starts_at'].isoformat()}")
             n += 1
+        for c in await db.all("select id, title, owner_user, coalesce(case when status = 'done' then renews_on end, due_on) as due from compliance_register where owner_user is not null and status <> 'not_applicable' and coalesce(case when status = 'done' then renews_on end, due_on) between current_date and current_date + case when status = 'done' then 30 else 7 end"):
+            await notify(db, c["owner_user"], "team", f"Compliance: {c['title']} is due on {c['due']:%d %B %Y}", link="/admin/compliance", dedupe=f"reg:{c['id']}:{c['due']}")
+            n += 1
+        for v in await db.all("select id, name, organisation_id, user_id, check_expires_on as due from investor_profiles where check_expires_on between current_date and current_date + 45 union all select c.id, c.title, c.organisation_id, null, c.check_expires_on from investment_cases c where c.check_expires_on between current_date and current_date + 45"):
+            title, body, key = f"The check on “{v['name']}” ends on {v['due']:%d %B %Y}", "Ask for a new check so your page stays visible.", f"dd:{v['id']}:{v['due']}"
+            if v["organisation_id"]:
+                await notify_org(db, v["organisation_id"], "investment.manage", "verification", title, body, "/investment", key)
+            else:
+                await notify(db, v["user_id"], "verification", title, body, "/investment", key)
+            n += 1
         for t in await db.all("select t.id, t.title, t.assigned_to, t.due_on, b.organisation_id, b.id as bid from bid_tasks t join bids b on b.id = t.bid_id where t.done_at is null and t.assigned_to is not null and t.due_on between current_date and current_date + 1 and b.stage in ('deciding','preparing')"):
             await notify(db, t["assigned_to"], "deadlines", f"Bid task due: {t['title']}", link=f"/orgs/{t['organisation_id']}/bids/{t['bid']}", dedupe=f"task:{t['id']}:{t['due_on']}")
             n += 1
@@ -188,7 +199,7 @@ async def privacy() -> int:
     async with transaction() as db:  # retention, see docs/SECURITY.md
         await db.val("select set_config('app.retention_job', 'on', true)")
         for sql in ("delete from audit_logs where created_at < now() - interval '5 years'", "delete from invitations where status <> 'open' and created_at < now() - interval '90 days'", "update invitations set status = 'expired' where status = 'open' and expires_at < now()",
-                    "delete from idempotency_keys where created_at < now() - interval '2 days'", "delete from email_outbox where status in ('sent','suppressed') and created_at < now() - interval '90 days'", "delete from webhook_deliveries where created_at < now() - interval '30 days'",
+                    "delete from idempotency_keys where created_at < now() - interval '2 days'", "delete from email_outbox where status in ('sent','suppressed') and created_at < now() - interval '90 days'", "delete from contact_messages where status in ('done','spam') and closed_at < now() - interval '24 months'", "delete from webhook_deliveries where created_at < now() - interval '30 days'",
                     "delete from notifications where created_at < now() - interval '12 months'", "delete from assistant_queries where created_at < now() - interval '12 months' and feedback is null",
                     "update support_access set status = 'ended' where status = 'approved' and ends_at < now()", "delete from auth.users u where email_confirmed_at is null and created_at < now() - interval '30 days' and not exists (select 1 from app.users a where a.id = u.id)"):
             await db.run(sql)
@@ -259,6 +270,6 @@ async def announce() -> int:
 
 
 JOBS: dict[str, tuple[int, Callable[[], Awaitable[int]]]] = {  # name -> (seconds between runs, job)
-    "emails": (15, emails), "close_expired": (60, close_expired), "alerts": (300, alerts), "announce": (60, announce), "webhooks": (20, webhooks),
-    "reminders": (3600, reminders), "expire_verification": (3600, expire_verification), "imports": (900, imports), "privacy": (3600, privacy),
+    "emails": (15, emails), "publish_scheduled": (30, scheduled), "close_expired": (60, close_expired), "alerts": (300, alerts), "announce": (60, announce), "webhooks": (20, webhooks),
+    "reminders": (3600, reminders), "expire_verification": (3600, expire_verification), "imports": (900, imports), "country_figures": (86400, country_figures.update), "privacy": (3600, privacy),
 }

@@ -1,0 +1,7 @@
+{"releases": [
+ {"ocid": "ocds-test-1", "id": "r1", "date": "2026-12-20T00:00:00Z", "tag": ["compiled"], "buyer": {"id": "1", "name": "Test Department"},
+  "tender": {"id": "1", "title": "TEST/2026/01", "status": "", "description": "Test entry: supply of   school desks", "mainProcurementCategory": "goods", "procurementMethodDetails": "Request for Bid(Open-Tender)", "value": {"amount": 0, "currency": "ZAR"},
+   "tenderPeriod": {"startDate": "2026-12-20T00:00:00Z", "endDate": "2099-01-15T11:00:00Z"}, "procuringEntity": {"id": "1", "name": "Test Department"}, "documents": [{"id": "d", "title": "Terms.pdf", "url": "https://example.org/terms.pdf", "datePublished": "2026-12-20T00:00:00Z"}]}},
+ {"ocid": "ocds-test-2", "id": "r2", "date": "2026-12-20T00:00:00Z", "tag": ["compiled"], "buyer": {"id": "2", "name": "Test Municipality"},
+  "tender": {"id": "2", "title": "TEST/2026/02", "status": "", "description": "Test entry: road repairs", "tenderPeriod": {"endDate": "2099-01-15T11:00:00Z"}, "documents": [{"id": "d", "title": "Cancellation notice.pdf", "url": "https://example.org/cancel.pdf"}]}}
+]}

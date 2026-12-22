@@ -13,6 +13,7 @@ do $$ begin
 end $$;
 grant app_user to current_user;
 grant usage on schema app to app_user;
+grant usage on schema extensions to app_user;
 revoke all on schema app from public;
 alter default privileges in schema app grant select, insert, update, delete on tables to app_user;
 alter default privileges in schema app grant usage on sequences to app_user;

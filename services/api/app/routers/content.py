@@ -7,6 +7,7 @@ from fastapi import APIRouter
 
 from ..context import Ctx, Public, User
 from ..errors import ApiError, conflict, forbidden, not_found
+from ..publishing import announce_legal, publish_article
 from .common import In, Long, Page, Reason, Short, Size, Url, entitlement
 
 router = APIRouter(prefix="/content", tags=["content"])
@@ -43,16 +44,15 @@ async def articles(ctx: Public, kind: Kind, country: str | None = None, sector_i
 
 @router.get("/{kind}/{slug}")
 async def article(kind: Kind, slug: str, ctx: Public, version: str | None = None):
-    a = await ctx.db.one("select * from articles where kind = %(k)s and slug = %(s)s and ((%(v)s::text is null and status = 'published') or (version = %(v)s and status in ('published','archived')))", k=kind, s=slug, v=version)
-    if not a and kind == "legal" and version:  # older legal versions stay readable
-        async with ctx.db.system() as db:
-            a = await db.one("select * from articles where kind = 'legal' and slug = %(s)s and version = %(v)s and status = 'archived'", s=slug, v=version)
+    a = await ctx.db.one("select * from articles where kind = %(k)s and slug = %(s)s and ((%(v)s::text is null and status = 'published') or (version = %(v)s and status in ('published','archived','scheduled')))", k=kind, s=slug, v=version)
     if not a:
         raise not_found("This page")
     a["sources"] = await ctx.db.all("select title, publisher, url, accessed_on from article_sources where article_id = %(a)s order by sort", a=a["id"])
     a["author"] = await ctx.db.val("select display_name from people where id = %(i)s", i=a["author_id"]) or "Afrivexis"
     a["reviewer"] = await ctx.db.val("select display_name from people where id = %(i)s", i=a["reviewer_id"])
     a["completed"] = bool(await ctx.db.val("select 1 from learning_progress where user_id = %(u)s and article_id = %(a)s", u=ctx.uid, a=a["id"])) if ctx.maybe_user else False
+    if kind == "legal":
+        a["versions"] = await ctx.db.all("select version, status, effective_on, change_summary from articles where kind = 'legal' and slug = %(s)s and status in ('published','archived','scheduled') and reviewer_id is not null order by effective_on desc nulls last, created_at desc", s=slug)
     a["locked"] = not await may_read(ctx, a["access"])
     if a["locked"]:
         a["body"] = ""
@@ -99,6 +99,10 @@ class ArticleIn(In):
     minutes: int | None = None
     sort: int = 0
     effective_on: date | None = None
+    change_summary: str | None = None
+    material_change: bool = False
+    seo_title: str | None = None
+    seo_description: str | None = None
     sources: list[SourceIn] = []
 
 
@@ -166,7 +170,7 @@ async def version(aid: UUID, body: NewVersion, ctx: User):
         raise not_found("This page")
     if await ctx.db.val("select 1 from articles where kind = %(k)s and slug = %(s)s and version = %(v)s", k=a["kind"], s=a["slug"], v=body.version):
         raise conflict("exists", "This version already exists.")
-    for k in ("id", "search", "created_at", "updated_at", "published_at", "reviewer_id", "last_reviewed_on"):
+    for k in ("id", "search", "created_at", "updated_at", "published_at", "reviewer_id", "last_reviewed_on", "publish_at", "change_summary", "material_change", "effective_on"):
         a.pop(k)
     row = await ctx.db.insert("articles", **{**a, "version": body.version, "status": "draft", "author_id": ctx.uid})
     await ctx.db.run("insert into article_sources (article_id, title, publisher, url, accessed_on, sort) select %(n)s, title, publisher, url, accessed_on, sort from article_sources where article_id = %(a)s", n=row["id"], a=aid)
@@ -176,6 +180,7 @@ async def version(aid: UUID, body: NewVersion, ctx: User):
 class MoveIn(In):
     status: Literal["in_review", "published", "archived", "draft"]
     note: Reason
+    publish_at: datetime | None = None
 
 
 @desk.post("/{aid}/status")
@@ -184,7 +189,7 @@ async def move(aid: UUID, body: MoveIn, ctx: User):
     a = await ctx.db.one("select * from articles where id = %(a)s", a=aid)
     if not a:
         raise not_found("This page")
-    vals: dict[str, Any] = {"status": body.status}
+    vals: dict[str, Any]
     if body.status == "published":
         await ctx.require_staff("legal.publish" if a["kind"] == "legal" else "content.publish")
         if a["author_id"] == ctx.uid:
@@ -194,11 +199,23 @@ async def move(aid: UUID, body: MoveIn, ctx: User):
         need = {"report": ["methodology", "limitations", "data_period", "confidence"], "guide": ["authority", "limitations"]}.get(a["kind"], [])
         if gaps := [n for n in need if not a[n]]:
             raise ApiError(409, "details_missing", "Fill in: " + ", ".join(g.replace("_", " ") for g in gaps) + ".")
-        await ctx.db.run("update articles set status = 'archived' where kind = %(k)s and slug = %(s)s and status = 'published'", k=a["kind"], s=a["slug"])
-        vals |= {"published_at": datetime.now(UTC), "reviewer_id": ctx.uid, "last_reviewed_on": date.today()}
-    await ctx.db.update("articles", {"id": aid}, vals, "id")
-    if body.status == "published" and a["kind"] == "legal" and a["slug"] in ("terms", "privacy"):
-        async with ctx.db.system() as db:
-            await db.run("update system_settings set value = jsonb_set(value, array[%(s)s], to_jsonb(%(v)s::text)) where key = 'legal_versions'", s=a["slug"], v=a["version"])
+        if a["kind"] == "legal" and a["slug"] in ("terms", "privacy") and not a["change_summary"] and await ctx.db.val("select 1 from articles where kind = 'legal' and slug = %(s)s and status = 'published'", s=a["slug"]):
+            raise ApiError(409, "details_missing", "Say in plain words what changed, so people can decide.")
+        later = bool(body.publish_at and body.publish_at > datetime.now(UTC))
+        vals = {"status": "scheduled" if later else "in_review", "publish_at": body.publish_at if later else None, "reviewer_id": ctx.uid, "last_reviewed_on": date.today()}
+        if later and a["kind"] == "legal":
+            vals["effective_on"] = body.publish_at.date()  # type: ignore[union-attr]
+        await ctx.db.update("articles", {"id": aid}, vals, "id")
+        if a["kind"] == "legal" and a["slug"] in ("terms", "privacy") and a["material_change"]:
+            await announce_legal(ctx.db, a, body.publish_at.date() if later else date.today())  # type: ignore[union-attr]
+        if not later:
+            await publish_article(ctx.db, a)
+        await ctx.audit("content.scheduled" if later else "content.published", target=("article", aid), changes={"kind": a["kind"], "slug": a["slug"], "version": a["version"], "at": body.publish_at}, reason=body.note)
+        return {"status": "scheduled" if later else "published"}
+    if a["status"] == "published" and body.status != "archived":
+        raise conflict("published", "Make a new version to change a published page.")
+    if a["status"] == "published" and a["kind"] == "legal":
+        raise conflict("legal_live", "A live legal document can only be replaced by a newer version.")
+    await ctx.db.update("articles", {"id": aid}, {"status": body.status, "publish_at": None}, "id")
     await ctx.audit(f"content.{body.status}", target=("article", aid), changes={"kind": a["kind"], "slug": a["slug"], "version": a["version"]}, reason=body.note)
     return {"ok": True}

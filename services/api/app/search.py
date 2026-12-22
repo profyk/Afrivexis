@@ -22,12 +22,13 @@ class OppFilters(BaseModel):
     buyer: str | None = None
     status: Literal["open", "verified", "closed", "all"] = "open"
     closing_within: int | None = None
+    group: Literal["youth", "women", "first_business", "township_rural", "disabled_people"] | None = None
     pay: Literal["paid", "unpaid", "training", "volunteer"] | None = None
     sort: Literal["closing", "newest", "relevance"] = "closing"
 
 
 CARD = """o.id, o.ref, o.category, o.type, o.title, o.buyer_name, o.country_code, o.region_id, o.location, o.procurement_class, o.published_on, o.closes_at, o.timezone,
-  app.effective_status(o.status, o.closes_at) as status, o.value_min, o.value_max, o.currency, o.details, o.last_checked_at, o.verified_at, o.first_published_at,
+  app.effective_status(o.status, o.closes_at) as status, o.value_min, o.value_max, o.currency, o.details, o.for_groups, o.last_checked_at, o.verified_at, o.first_published_at,
   left(o.description, 280) as excerpt, s.name as source_name, o.source_url,
   (select coalesce(array_agg(x.name order by x.name), '{}') from app.opportunity_sectors os join app.sectors x on x.id = os.sector_id where os.opportunity_id = o.id) as sectors"""
 
@@ -47,6 +48,9 @@ def where(f: OppFilters) -> tuple[str, dict[str, Any]]:
     if f.buyer:
         c.append("o.buyer_name ilike %(buyer)s")
         p["buyer"] = "%" + f.buyer.replace("%", "").replace("_", r"\_") + "%"
+    if f.group:
+        c.append("o.for_groups @> array[%(grp)s]")
+        p["grp"] = f.group
     if f.pay:
         c.append("o.details->>'pay' = %(pay)s")
         p["pay"] = f.pay

@@ -13,6 +13,7 @@ from ..context import Public, User, create_account
 from ..errors import ApiError, conflict, invalid, not_found
 from ..jobs import delete_account
 from ..notify import ALWAYS, CATEGORIES, notify
+from ..publishing import legal_to_accept
 from .common import In, Long, Page, Reason, Short, Size
 
 router = APIRouter(prefix="/me", tags=["me"])
@@ -71,12 +72,29 @@ async def me(ctx: Public):
     out["staff"] = {"active": ctx.staff, "two_step_needed": u["account_kind"] == "staff" and not ctx.staff, "roles": staff_roles,
                     "permissions": sorted({p for r in staff_roles for p in r["permissions"]})} if staff_roles else None
     out["unread"] = await db.val("select count(*) from notifications where user_id = %(u)s and read_at is null", u=u["id"])
+    out["legal_to_accept"] = await legal_to_accept(db, u["id"])
     out["deletion"] = await db.one("select id, due_at from data_requests where user_id = %(u)s and organisation_id is null and kind = 'deletion' and status = 'scheduled'", u=u["id"])
     if u["status"] == "suspended":
         async with db.system():
             out["suspension"] = await db.one("select id, reason_code, decision_note, created_at from admin_cases where user_id = %(u)s and kind = 'suspension' and status = 'open' order by created_at desc limit 1", u=u["id"])
             out["appeal"] = await db.one("select id, status, created_at from admin_cases where user_id = %(u)s and kind = 'appeal' order by created_at desc limit 1", u=u["id"])
     return out
+
+
+class AcceptIn(In):
+    document: Literal["terms", "privacy"]
+    version: Short
+
+
+@router.post("/accept")
+async def accept(body: AcceptIn, ctx: User):
+    """Records agreement to the version the person was shown, with the time."""
+    async with ctx.db.system() as db:
+        current = (await db.val("select value from system_settings where key = 'legal_versions'"))[body.document]
+    if body.version != current:
+        raise conflict("newer_version", "A newer version was published. Please read it first.")
+    await ctx.db.run("insert into user_consents (user_id, document, version, granted) values (%(u)s, %(d)s, %(v)s, true)", u=ctx.uid, d=body.document, v=current)
+    return {"legal_to_accept": await legal_to_accept(ctx.db, ctx.uid)}
 
 
 LABELS = Literal["entrepreneur", "youth_entrepreneur", "student", "professional", "job_seeker", "artisan", "informal_business", "sme", "supplier", "buyer", "exporter", "farmer", "investor", "mentor", "researcher", "ngo", "government"]

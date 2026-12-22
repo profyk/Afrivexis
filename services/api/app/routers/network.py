@@ -241,7 +241,7 @@ async def send(cid: UUID, body: MessageIn, ctx: User):
         if others and await db.val("select 1 from blocks where (user_id = any(%(o)s) and blocked_user = %(u)s) or (user_id = %(u)s and blocked_user = any(%(o)s))", o=others, u=ctx.uid):
             raise forbidden("You cannot message this person.")
         orgs = [p["organisation_id"] for p in parties if p["organisation_id"]]
-        if len(orgs) == 2 and not await db.val("select 1 from connections where status = 'accepted' and from_org = any(%(o)s) and to_org = any(%(o)s)", o=orgs):
+        if len(orgs) == 2 and not await db.val("select 1 from connections where status = 'accepted' and from_org = any(%(o)s) and to_org = any(%(o)s) union all select 1 from investment_interests where conversation_id = %(c)s and status = 'accepted'", o=orgs, c=cid):
             raise forbidden("You need an accepted connection to message this company.")
     row = await ctx.db.insert("messages", "id, created_at", conversation_id=cid, sender_id=ctx.uid, sender_org=sender_org, body=body.body)
     async with ctx.db.system() as db:

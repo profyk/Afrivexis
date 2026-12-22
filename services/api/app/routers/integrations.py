@@ -1,0 +1,189 @@
+"""API keys and webhooks for organisations, the partner API, inbound provider events and billing."""
+import base64
+import binascii
+import hashlib
+import hmac
+import json
+import secrets
+import time
+from datetime import UTC, datetime, timedelta
+from typing import Annotated, Any, Literal
+from uuid import UUID
+
+from fastapi import APIRouter, Header, Query, Request
+
+from ..config import Settings, settings
+from ..context import Ctx, Public, User
+from ..db import transaction
+from ..errors import ApiError, conflict, invalid, not_found
+from ..jobs import safe_address
+from ..search import OppFilters, listing
+from .common import In, Page, Short, Size, Url, entitlement
+
+router = APIRouter(tags=["integrations"])
+partner = APIRouter(prefix="/partner/v1", tags=["partner API"])
+inbound = APIRouter(prefix="/webhooks", include_in_schema=False)
+
+
+def CONNECTIONS(s: Settings) -> list[tuple[str, str, bool, str]]:  # noqa: N802
+    return [("Supabase", "Sign-in, database and private files", bool(s.supabase_url and s.supabase_secret_key), "SUPABASE_URL, SUPABASE_SECRET_KEY"), ("Resend", "Sending email", bool(s.resend_api_key), "RESEND_API_KEY"),
+            ("Resend events", "Learning about bounced email", bool(s.resend_webhook_secret), "RESEND_WEBHOOK_SECRET"), ("ClamAV", "Checking uploads for viruses", bool(s.clamav_host), "CLAMAV_HOST"),
+            ("Anthropic", "Written answers from the research assistant", bool(s.anthropic_api_key), "ANTHROPIC_API_KEY"), ("Sentry", "Error reports", bool(s.sentry_dsn), "SENTRY_DSN"), ("Redis", "Shared request limits when several servers run", bool(s.redis_url), "REDIS_URL")]
+
+
+async def _allowed(ctx: Ctx, org: UUID) -> None:
+    await ctx.feature("partner_api")
+    await ctx.require(org, "api.manage")
+    if not await entitlement(ctx.db, "api_access", org=org):
+        raise ApiError(402, "plan_limit", "API access comes with the Corporate and Institution plans.")
+
+
+class KeyIn(In):
+    name: Short
+    scopes: list[Literal["opportunities:read", "companies:read"]]
+    days: Annotated[int, Query(ge=1, le=365)] = 365
+
+
+@router.get("/organisations/{org}/integrations")
+async def integrations(org: UUID, ctx: User):
+    await ctx.require(org, "api.manage")
+    return {"available": bool(await entitlement(ctx.db, "api_access", org=org)), "keys": await ctx.db.all("select id, name, prefix, scopes, last_used_at, expires_at, revoked_at, created_at from api_keys where organisation_id = %(o)s order by created_at desc", o=org),
+            "webhooks": await ctx.db.all("select w.id, w.url, w.events, w.active, w.failures, w.created_at, (select json_agg(x) from (select event, status, response_code, last_error, created_at from webhook_deliveries d where d.endpoint_id = w.id order by created_at desc limit 10) x) as recent from webhook_endpoints w where w.organisation_id = %(o)s", o=org)}
+
+
+@router.post("/organisations/{org}/api-keys", status_code=201)
+async def add_key(org: UUID, body: KeyIn, ctx: User):
+    await _allowed(ctx, org)
+    ctx.require_recent_sign_in()
+    if not body.scopes or not 1 <= body.days <= 365:
+        raise invalid("scopes", "Choose what the key may read, for up to a year.")
+    key = "afx_" + secrets.token_urlsafe(32)
+    async with ctx.db.system() as db:
+        if await db.val("select count(*) from api_keys where organisation_id = %(o)s and revoked_at is null and expires_at > now()", o=org) >= 10:
+            raise conflict("too_many", "You can have up to 10 working keys.")
+        row = await db.insert("api_keys", organisation_id=org, name=body.name, prefix=key[:10], key_hash=hashlib.sha256(key.encode()).hexdigest(), scopes=list(set(body.scopes)), created_by=ctx.uid, expires_at=datetime.now(UTC) + timedelta(days=body.days))
+    await ctx.audit("api_key.created", org=org, target=("api_key", row["id"]), changes={"name": body.name, "scopes": body.scopes})
+    return {**row, "key": key, "note": "Copy this key now. It is not shown again."}
+
+
+@router.delete("/organisations/{org}/api-keys/{kid}")
+async def revoke_key(org: UUID, kid: UUID, ctx: User):
+    await ctx.require(org, "api.manage")
+    async with ctx.db.system() as db:
+        if not await db.run("update api_keys set revoked_at = now() where id = %(k)s and organisation_id = %(o)s and revoked_at is null", k=kid, o=org):
+            raise not_found("This key")
+    await ctx.audit("api_key.revoked", org=org, target=("api_key", kid))
+    return {"ok": True}
+
+
+class HookIn(In):
+    url: Url
+    events: list[Literal["opportunity.published", "opportunity.changed", "rfq.invited", "quotation.received"]]
+
+
+@router.post("/organisations/{org}/webhooks", status_code=201)
+async def add_hook(org: UUID, body: HookIn, ctx: User):
+    await _allowed(ctx, org)
+    try:
+        safe_address(body.url)
+    except (ValueError, OSError) as e:
+        raise invalid("url", "Use a public https address that is already online.") from e
+    if not body.events:
+        raise invalid("events", "Choose at least one event.")
+    secret = "whsec_" + secrets.token_urlsafe(32)
+    async with ctx.db.system() as db:
+        if await db.val("select count(*) from webhook_endpoints where organisation_id = %(o)s", o=org) >= 5:
+            raise conflict("too_many", "You can have up to 5 webhook addresses.")
+        row = await db.insert("webhook_endpoints", organisation_id=org, url=body.url, secret=secret, events=list(set(body.events)), created_by=ctx.uid)
+    await ctx.audit("webhook.created", org=org, target=("webhook", row["id"]), changes={"url": body.url})
+    return {**row, "secret": secret, "note": "Copy this signing secret now. It is not shown again."}
+
+
+@router.delete("/organisations/{org}/webhooks/{wid}")
+async def drop_hook(org: UUID, wid: UUID, ctx: User):
+    await ctx.require(org, "api.manage")
+    async with ctx.db.system() as db:
+        if not await db.run("delete from webhook_endpoints where id = %(w)s and organisation_id = %(o)s", w=wid, o=org):
+            raise not_found("This webhook")
+    await ctx.audit("webhook.deleted", org=org, target=("webhook", wid))
+    return {"ok": True}
+
+
+# ---------- Billing (view only until a payment provider is chosen) ----------
+@router.get("/organisations/{org}/billing")
+async def billing(org: UUID, ctx: User):
+    await ctx.require(org, "billing.read")
+    sub = await ctx.db.one("select plan_code, starts_at, ends_at, origin from subscriptions where organisation_id = %(o)s and status = 'active' and (ends_at is null or ends_at > now())", o=org)
+    code = sub["plan_code"] if sub else "business_free"
+    async with ctx.db.system() as db:
+        used = await db.one("select (select count(*) from organisation_members where organisation_id = %(o)s and status = 'active') as members, (select count(*) from bids where organisation_id = %(o)s and stage in ('deciding','preparing','ready')) as open_bids", o=org)
+    return {"plan": await ctx.db.one("select * from subscription_plans where code = %(c)s", c=code), "subscription": sub, "limits": await ctx.db.all("select key, value, label from plan_entitlements where plan_code = %(c)s order by label", c=code), "used": used,
+            "payments_open": bool(await ctx.db.val("select enabled from feature_flags where key = 'billing'"))}
+
+
+# ---------- Partner API ----------
+async def _key(request: Request, authorization: str | None, scope: str) -> None:
+    from .. import ratelimit
+    token = (authorization or "").removeprefix("Bearer ").strip()
+    async with transaction() as db:
+        k = await db.one("select k.id, k.organisation_id, k.scopes from api_keys k join organisations o on o.id = k.organisation_id and o.status = 'active' where k.key_hash = %(h)s and k.revoked_at is null and k.expires_at > now()", h=hashlib.sha256(token.encode()).hexdigest()) if token.startswith("afx_") else None
+        if not k:
+            raise ApiError(401, "bad_key", "This API key is missing, wrong or no longer valid.")
+        if scope not in k["scopes"]:
+            raise ApiError(403, "scope_missing", f"This key does not have the {scope} scope.")
+        await ratelimit.hit("partner", str(k["id"]), 120, 60)
+        if not await entitlement(db, "api_access", org=k["organisation_id"]):
+            raise ApiError(402, "plan_limit", "API access is not part of this organisation’s plan.")
+        await db.run("update api_keys set last_used_at = now() where id = %(k)s", k=k["id"])
+
+
+@partner.get("/opportunities")
+async def partner_opps(request: Request, ctx: Public, f: Annotated[OppFilters, Query()], page: Page = 1, size: Size = 50, x_api_key: Annotated[str | None, Header()] = None):
+    """Public listings only, always with the source and its credit line."""
+    await _key(request, x_api_key, "opportunities:read")
+    sql, params = listing(f)
+    data = await ctx.db.page(sql, page, size, **params)
+    data["credits"] = [r["attribution"] for r in await ctx.db.all("select distinct attribution from data_sources where name = any(%(n)s) and attribution is not null", n=list({r["source_name"] for r in data["items"]}))]
+    return data
+
+
+@partner.get("/companies")
+async def partner_companies(request: Request, ctx: Public, country: str | None = None, page: Page = 1, size: Size = 50, x_api_key: Annotated[str | None, Header()] = None):
+    await _key(request, x_api_key, "companies:read")
+    return await ctx.db.page("select *, count(*) over() as total_ from public_companies where (%(c)s::text is null or country_code = %(c)s) order by name", page, size, c=country)
+
+
+# ---------- Events from Resend ----------
+def check_svix(secret: str, headers: Any, body: bytes) -> str:
+    """Resend signs its events the Svix way: HMAC-SHA256 over id.timestamp.body."""
+    mid, stamp, sigs = headers.get("svix-id"), headers.get("svix-timestamp"), headers.get("svix-signature", "")
+    try:
+        if not mid or abs(time.time() - int(stamp)) > 300:
+            raise ValueError
+        key = base64.b64decode(secret.removeprefix("whsec_"))
+    except (ValueError, TypeError, binascii.Error) as e:
+        raise ApiError(401, "bad_signature", "The signature is not valid.") from e
+    want = base64.b64encode(hmac.new(key, f"{mid}.{stamp}.".encode() + body, hashlib.sha256).digest()).decode()
+    if not any(hmac.compare_digest(want, s.split(",", 1)[1]) for s in sigs.split() if s.startswith("v1,")):
+        raise ApiError(401, "bad_signature", "The signature is not valid.")
+    return mid
+
+
+@inbound.post("/resend")
+async def resend(request: Request) -> dict[str, Any]:
+    if not settings().resend_webhook_secret:
+        raise not_found("This page")
+    raw = await request.body()
+    mid = check_svix(settings().resend_webhook_secret, request.headers, raw)
+    event: dict[str, Any] = json.loads(raw)
+    async with transaction() as db:
+        if not await db.run("insert into webhook_events (provider, event_id, kind) values ('resend', %(i)s, %(k)s) on conflict do nothing", i=mid, k=event.get("type")):
+            return {"ok": True, "repeat": True}
+        data = event.get("data", {})
+        permanent = event.get("type") == "email.complained" or (event.get("type") == "email.bounced" and str((data.get("bounce") or {}).get("type", "Permanent")).lower() == "permanent")
+        if permanent:
+            for to in data.get("to", []):
+                await db.run("insert into email_suppressions (email, reason) values (lower(%(e)s), %(r)s) on conflict do nothing", e=to, r=event["type"])
+        elif event.get("type") == "email.failed":
+            await db.run("update email_outbox set status = 'failed', last_error = 'Provider reported a failure' where provider_id = %(p)s", p=data.get("email_id"))
+    return {"ok": True}

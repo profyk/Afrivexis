@@ -157,6 +157,7 @@ class OppIn(In):
     source_reference: str | None = None
     confidence: Literal["high", "medium", "low", "unknown"] = "unknown"
     accepts_applications: bool = False
+    for_groups: list[Literal["youth", "women", "first_business", "township_rural", "disabled_people"]] = []
     sectors: list[UUID] = []
     requirements: list[RequirementIn] = []
     documents: list[DocumentIn] = []

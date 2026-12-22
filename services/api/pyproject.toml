@@ -19,8 +19,10 @@ select = ["E", "F", "I", "B", "UP", "S", "ASYNC"]
 ignore = ["B008", "S101", "E501"]
 [tool.ruff.lint.per-file-ignores]
 "tests/*" = ["S"]
+"app/routers/impact.py" = ["S608"]
 [tool.pytest.ini_options]
 asyncio_mode = "auto"
 asyncio_default_fixture_loop_scope = "session"
 asyncio_default_test_loop_scope = "session"
 testpaths = ["tests"]
+pythonpath = ["."]

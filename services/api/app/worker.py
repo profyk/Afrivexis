@@ -22,7 +22,14 @@ async def run_job(name: str) -> None:
             return
         try:
             started = time.monotonic()
-            n = await JOBS[name][1]()
+            n, error = 0, None
+            try:
+                n = await JOBS[name][1]()
+            except Exception as e:
+                error = f"{type(e).__name__}: {e}"[:500]
+                raise
+            finally:
+                await conn.execute("insert into app.job_runs values (%s, now(), %s, %s, %s) on conflict (name) do update set last_run_at = now(), last_ok = excluded.last_ok, last_error = excluded.last_error, last_count = excluded.last_count", (name, error is None, error, n or 0))
             if n:
                 log.info("%s: %s in %.1fs", name, n, time.monotonic() - started)
         except Exception:
