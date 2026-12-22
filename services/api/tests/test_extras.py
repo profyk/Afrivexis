@@ -1,6 +1,7 @@
 import hashlib
 import hmac
 import json
+from uuid import uuid4
 
 import httpx
 import pytest
@@ -95,7 +96,7 @@ async def test_manufacturers_and_carriers_are_easy_to_find(anon):
     assert page["companies"]["total"] >= 1 and any(f["key"] == "cold_storage" for f in page["fields"]) and page["intro"]
     assert {"id", "featured", "intro"} <= set((await anon.get("/meta"))["sectors"][0])
     boss = await staff("super_admin")
-    f = await boss.post("/admin/sector-fields", {"sector_id": await sector_id("tourism"), "key": "rooms_total", "label": "Rooms", "kind": "number", "filterable": True})
+    f = await boss.post("/admin/sector-fields", {"sector_id": await sector_id("tourism"), "key": f"rooms_{uuid4().hex[:8]}", "label": "Rooms", "kind": "number", "filterable": True})
     await boss.put(f"/admin/sector-fields/{f['id']}", {"label": "Rooms", "active": False})
     assert (await p.call("POST", "/admin/sector-fields", {"sector_id": await sector_id("tourism"), "key": "abc", "label": "x", "kind": "text"})).status_code == 404
 

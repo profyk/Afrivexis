@@ -36,17 +36,20 @@ class AskIn(In):
 
 async def gather(ctx: Ctx, q: str) -> list[dict[str, Any]]:
     """Every query runs under the person's own row-level security, so nothing private to others can appear."""
-    tsq = "(select string_agg(lexeme, ' | ')::tsquery from unnest(to_tsvector('english', %(q)s)))"
+    words = "from unnest(to_tsvector('english', %(q)s))"
+    tsq = f"(select string_agg(quote_literal(lexeme), ' | ')::tsquery {words})"
+    # One shared everyday word is not evidence, so at least half of the words must appear.
+    enough = f"(select count(*) filter (where {{0}}.search @@ quote_literal(lexeme)::tsquery) * 2 >= count(*) {words})"
     out: list[dict[str, Any]] = []
     for o in await ctx.db.all(
         f"""select o.id, o.ref, o.title, o.buyer_name, o.country_code, o.category, o.type, o.description, o.eligibility, o.closes_at, o.timezone, app.effective_status(o.status, o.closes_at) as status, o.last_checked_at, o.captured_at, o.source_url, o.submission_method, s.name as source,
               (select string_agg((case when r.mandatory then '[required] ' else '' end) || r.description, E'\\n') from opportunity_requirements r where r.opportunity_id = o.id) as reqs
-            from opportunities o join data_sources s on s.id = o.source_id where app.opp_public(o.status) and o.search @@ {tsq}
+            from opportunities o join data_sources s on s.id = o.source_id where app.opp_public(o.status) and o.search @@ {tsq} and {enough.format('o')}
             order by (o.closes_at is null or o.closes_at > now()) desc, ts_rank(o.search, {tsq}) desc limit 8""", q=q):  # noqa: S608
         text = f"{o['ref']}: {o['title']}\nBuyer or provider: {o['buyer_name']}\nCountry: {o['country_code']}\nType: {o['category']} / {o['type']}\nStatus: {o['status']}\nCloses: {o['closes_at'] or 'not stated'} ({o['timezone']})\nLast checked by Afrivexis: {o['last_checked_at'] or 'not yet checked'}\nCaptured: {o['captured_at']}\nSource: {o['source']}\n\n{o['description']}\n\nEligibility: {o['eligibility'] or 'not stated'}\nRequirements: {o['reqs'] or 'not stated'}\nHow to submit: {o['submission_method'] or 'see the original notice'}"
         out.append({"type": "opportunity", "id": o["id"], "title": o["title"], "path": f"/opportunities/{o['id']}", "url": o["source_url"], "date": o["last_checked_at"] or o["captured_at"], "status": o["status"], "text": text})
     for a in await ctx.db.all(
-        f"select a.id, a.kind, a.slug, a.title, a.summary, a.body, a.access, a.data_period, a.limitations, a.last_reviewed_on, a.published_at, a.authority, (select url from article_sources where article_id = a.id order by sort limit 1) as url from articles a where a.status = 'published' and a.kind <> 'legal' and a.search @@ {tsq} order by ts_rank(a.search, {tsq}) desc limit 6", q=q):  # noqa: S608
+        f"select a.id, a.kind, a.slug, a.title, a.summary, a.body, a.access, a.data_period, a.limitations, a.last_reviewed_on, a.published_at, a.authority, (select url from article_sources where article_id = a.id order by sort limit 1) as url from articles a where a.status = 'published' and a.kind <> 'legal' and a.search @@ {tsq} and {enough.format('a')} order by ts_rank(a.search, {tsq}) desc limit 6", q=q):  # noqa: S608
         if await may_read(ctx, a["access"]):
             path = {"lesson": "learn", "guide": "guides", "report": "reports", "country": "countries", "sector": "sectors", "help": "help"}.get(a["kind"], "pages")
             out.append({"type": a["kind"], "id": a["id"], "title": a["title"], "path": f"/{path}/{a['slug']}", "url": a["url"], "date": a["last_reviewed_on"] or a["published_at"], "status": None,
