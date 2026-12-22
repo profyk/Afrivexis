@@ -9,7 +9,7 @@ Finding an opportunity, reading how to start a business and staying safe from sc
 | Plan | Price | Made for | Main reason to pay |
 |---|---|---|---|
 | Explorer | Free | Everyone | Search, lessons, the ten-step plan, 3 saved searches |
-| Free business | Free | A new business | A company page, 3 team members, 3 open bids, 2 open requests |
+| Business starter | Free | A new business | A company page, 3 team members, 3 open bids, 2 open requests |
 | Professional | R99 a month | One-person businesses | Instant alerts, readiness check, 25 saved searches |
 | Business | R399 a month | Small teams | Matching, 15 members, 20 open requests for quotation, 50 bids |
 | Corporate | From R2,500 a month | Large buyers and suppliers | API access, 100 members, enterprise reports |
