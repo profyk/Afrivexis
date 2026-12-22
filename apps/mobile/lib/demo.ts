@@ -1,0 +1,129 @@
+/**
+ * Stands in for the backend and for sign-in, so people can try the app without accounts, a server or a connection.
+ * The records in demo/data.json were read from the real backend, filled by services/api/scripts/demo.py.
+ * Changes live in memory and are gone when the app restarts. Nothing leaves the phone.
+ */
+import { ApiError, type ApiOptions, type Row } from "@afrivexis/shared";
+import file from "../demo/data.json";
+
+const DEMO_LOGIN = { email: "owner@demo.test", password: "demo-only-password" };
+export const demoLogin = () => state.wanted ? { ...DEMO_LOGIN, email: state.wanted.email } : DEMO_LOGIN;
+type User = { name: string; email: string; fresh: boolean };
+const DAY = 86400000, pages = file.pages as Record<string, Row>, owner = pages["/me"], newId = () => `demo-${Math.random().toString(36).slice(2)}`, now = () => new Date().toISOString();
+
+/** Dates move along with the calendar, so the made-up notices never all close. */
+const moved = Math.max(0, Math.floor((Date.now() - Date.parse(file.captured)) / DAY)) * DAY;
+const fresh = <T,>(x: T): T => JSON.parse(JSON.stringify(x), (k, v) => typeof v === "string" && moved && /^(closes_at|starts_at|ends_at|created_at|last_used|last_message_at|last_checked_at|captured_at|valid_until)$/.test(k) ? new Date(Date.parse(v) + moved).toISOString().slice(0, v.length === 10 ? 10 : undefined) : v);
+const at = (path: string): Row => { const p = pages[path]; if (!p) throw new ApiError(404, "not_found", "This is not part of the test version."); return fresh(p); };
+
+const state = { user: null as User | null, wanted: null as User | null, saved: [] as string[], searches: [] as Row[], steps: {} as Record<string, Row>, lessons: [] as string[], follows: [] as string[], events: [] as string[], read: [] as string[], sent: {} as Record<string, Row[]>, prefs: {} as Record<string, Row>, marketing: false, profile: {} as Row, sectors: null as string[] | null, deletion: null as Row | null, factor: null as { id: string; created_at: string; status: string } | null };
+function reset() { Object.assign(state, { saved: [], searches: [], steps: {}, lessons: [], follows: [], events: [], read: [], sent: {}, prefs: {}, marketing: false, profile: {}, sectors: null, deletion: null, factor: null }); }
+
+const all = () => at("/opportunities?size=50").items as Row[], companies = () => at("/companies?size=50").items as Row[], meta = pages["/meta"];
+const has = (q: string, ...texts: unknown[]) => q.toLowerCase().split(/\s+/).filter((w) => w.length > 1).every((w) => texts.join(" ").toLowerCase().includes(w));
+const paged = (items: Row[], q: URLSearchParams) => { const size = Number(q.get("size") ?? 20), page = Number(q.get("page") ?? 1); return { items: items.slice((page - 1) * size, page * size), total: items.length, page, size }; };
+const sector = (id: string | null) => meta.sectors.find((x: Row) => x.id === id)?.name;
+const notes = () => state.user?.fresh ? [] : (at("/me/notifications").items as Row[]).map((n) => state.read.includes(n.id) ? { ...n, read_at: now() } : n);
+
+function me(): Row {
+  const u = state.user;
+  if (!u) throw new ApiError(401, "sign_in", "Please sign in first.");
+  const { display_name = u.name, sectors, ...profile } = state.profile;
+  return { ...fresh(owner), display_name, email: u.email, profile: { ...owner.profile, ...profile }, sectors: sectors ?? owner.sectors, organisations: u.fresh ? [] : owner.organisations, unread: notes().filter((n) => !n.read_at).length, deletion: state.deletion };
+}
+function journey(): Row {
+  const j = at("/impact/journey");
+  j.steps = j.steps.map((x: Row) => ({ ...x, ...state.steps[x.id] }));
+  return { ...j, completed: j.steps.filter((x: Row) => x.completed_at).length };
+}
+function conversation(id: string) { const c = at(`/conversations/${id}`); return { ...c, messages: [...c.messages, ...(state.sent[id] ?? [])] }; }
+
+function read(path: string, q: URLSearchParams): unknown {
+  const [, a, b, c] = path.split("/");
+  if (path === "/me") return me();
+  if (path === "/opportunities") {
+    const text = q.get("q") ?? "", s = sector(q.get("sector_id"));
+    return paged(all().filter((o) => has(text, o.title, o.buyer_name, o.excerpt, o.location) && (!q.get("category") || o.category === q.get("category")) && (!s || o.sectors.includes(s)) && (!q.get("country") || o.country_code === q.get("country")) && (!q.get("region_id") || o.region_id === q.get("region_id")) && (!q.get("verified") || o.status === "verified_active")), q);
+  }
+  if (path === "/companies") {
+    const s = sector(q.get("sector_id"));
+    return paged(companies().filter((x) => has(q.get("q") ?? "", x.name, x.tagline, x.city, x.sectors) && (!s || x.sectors.includes(s)) && (!q.get("company_type") || x.company_types.includes(q.get("company_type")))), q);
+  }
+  if (path === "/opportunities/saved") return all().filter((o) => state.saved.includes(o.id)).map((o) => ({ ...o, saved_id: o.id }));
+  if (path === "/opportunities/searches") return state.searches;
+  if (path === "/impact/journey") return journey();
+  if (path === "/me/notifications") return paged(notes(), q);
+  if (path === "/me/preferences") { const p = at(path); return { ...p, marketing: state.marketing, categories: p.categories.map((x: Row) => ({ ...x, ...state.prefs[x.category] })) }; }
+  if (path === "/events") return paged(at(path).items.map((e: Row) => ({ ...e, registered: state.events.includes(e.id) })), q);
+  if (path === "/content") return paged(at("/content?kind=lesson").items.map((x: Row) => ({ ...x, completed: state.lessons.includes(x.id) })), new URLSearchParams("size=50"));
+  if (a === "content" && b === "lesson") { const x = at(path); return { ...x, completed: state.lessons.includes(x.id) }; }
+  if (a === "companies") { const x = at(path); return { ...x, following: state.follows.includes(x.id) }; }
+  if (path === "/conversations") return state.user?.fresh ? paged([], q) : paged(at(path).items.map((x: Row) => { const last = state.sent[x.id]?.at(-1); return last ? { ...x, unread: 0, last_message: last.body, last_mine: true, last_message_at: last.created_at } : x; }), q);
+  if (a === "conversations" && !c) return conversation(b);
+  return at(path === "/opportunities/matches" ? `${path}?org=${q.get("org")}` : path);
+}
+
+function write(method: string, path: string, body: Row): unknown {
+  const [, a, b, c, d] = path.split("/"), on = method !== "DELETE", put = (list: string[], id: string) => { const i = list.indexOf(id); if (on && i < 0) list.push(id); if (!on && i >= 0) list.splice(i, 1); return { ok: true }; };
+  const user = me();
+  if (path === "/me") { Object.assign(state.profile, body); return me(); }
+  if (path === "/me/delete") return state.deletion = { after: new Date(Date.now() + 30 * DAY).toISOString() };
+  if (path === "/me/delete/cancel") { state.deletion = null; return { ok: true }; }
+  if (path === "/me/notifications/read") { state.read.push(...(body.ids ?? notes().map((n) => n.id))); return { ok: true }; }
+  if (path === "/me/preferences") { if ("marketing" in body) state.marketing = body.marketing; for (const x of body.categories ?? []) state.prefs[x.category] = x; return { ok: true }; }
+  if (path === "/opportunities/searches") { const s = { ...body, id: newId() }; state.searches.push(s); return s; }
+  if (a === "opportunities" && b === "searches") { state.searches = on ? state.searches.map((x) => x.id === c ? { ...x, ...body } : x) : state.searches.filter((x) => x.id !== c); return { ok: true }; }
+  if (a === "opportunities" && c === "save") return put(state.saved, b);
+  if (a === "companies" && c === "follow") return put(state.follows, b);
+  if (a === "events" && c === "registration") return put(state.events, b);
+  if (a === "content" && d === "done") return put(state.lessons, c);
+  if (a === "impact" && b === "journey") {
+    const x = journey().steps.find((s: Row) => s.id === c) as Row, finished = body.tasks_done.length === x.tasks.length;
+    return state.steps[c] = { notes: body.notes ?? x.notes, tasks_done: body.tasks_done, completed_at: finished ? x.completed_at ?? now() : null };
+  }
+  if (a === "conversations" && c === "messages") { (state.sent[b] ??= []).push({ id: newId(), body: body.body, created_at: now(), warnings: [], sender: user.display_name, mine: true }); return { ok: true }; }
+  if (path === "/assistant/ask") {
+    const words = String(body.question).toLowerCase().match(/[a-z]{4,}/g) ?? [], score = (text: string) => words.filter((w) => text.toLowerCase().includes(w.replace(/s$/, ""))).length;
+    const sources = [...all().map((o) => ({ title: o.title, path: `/opportunities/${o.id}`, n: score(`${o.title} ${o.excerpt} ${o.sectors}`) })), ...at("/content?kind=lesson").items.map((x: Row) => ({ title: x.title, path: `/learn/${x.slug}`, n: score(`${x.title} ${x.summary} ${x.topic}`) }))].filter((x) => x.n).sort((x, y) => y.n - x.n).slice(0, 5);
+    return { id: newId(), parts: [], sources, message: sources.length ? "These records match your question. Open them to read more." : "Nothing published here matches your question yet." };
+  }
+  return { ok: true }; // reports, blocks and feedback have nothing to show afterwards
+}
+
+export async function demoApi(path: string, { method = "GET", body, signal }: ApiOptions = {}): Promise<unknown> {
+  await new Promise((done) => setTimeout(done, 150));
+  if (signal?.aborted) throw new Error("Stopped");
+  const [p, q] = path.split("?");
+  // Screens compare results by identity, so every answer is a new copy.
+  return JSON.parse(JSON.stringify(method === "GET" ? read(p, new URLSearchParams(q)) : write(method, p, (body ?? {}) as Row)));
+}
+
+const listeners = new Set<(event: string, session: unknown) => void>(), session = () => state.user ? { access_token: "demo" } : null, tell = (event: string) => listeners.forEach((f) => f(event, session()));
+const ok = (data: unknown = {}) => ({ data, error: null }), wrong = (message: string) => ({ data: null, error: { message } });
+export const demoSupabase = {
+  auth: {
+    getSession: async () => ok({ session: session() }), refreshSession: async () => ok(),
+    onAuthStateChange(f: (event: string, session: unknown) => void) { listeners.add(f); setTimeout(() => f("INITIAL_SESSION", session()), 0); return { data: { subscription: { unsubscribe: () => listeners.delete(f) } } }; },
+    async signInWithPassword({ email }: { email: string }) {
+      if (state.user) return ok(); // "confirm it is you"
+      const w = state.wanted; reset();
+      state.user = w && w.email.toLowerCase() === email.toLowerCase() ? w : { name: owner.display_name, email: DEMO_LOGIN.email, fresh: false };
+      tell("SIGNED_IN"); return ok();
+    },
+    async signUp({ email, options }: { email: string; options: { data: Row } }) { state.wanted = { name: options.data.display_name, email, fresh: true }; return ok(); },
+    async signOut() { state.user = null; tell("SIGNED_OUT"); return ok(); },
+    startAutoRefresh() {}, stopAutoRefresh() {},
+    mfa: {
+      listFactors: async () => ok({ totp: state.factor ? [state.factor] : [], all: state.factor ? [state.factor] : [] }),
+      getAuthenticatorAssuranceLevel: async () => ok({ currentLevel: "aal1", nextLevel: "aal1" }),
+      enroll: async () => ok({ id: "demo-factor", totp: { secret: "DEMODEMODEMODEMO", uri: "otpauth://totp/Afrivexis:demo?secret=DEMODEMODEMODEMO&issuer=Afrivexis" } }),
+      async challengeAndVerify({ code }: { code: string }) { if (!/^\d{6}$/.test(code)) return wrong("code"); state.factor ??= { id: "demo-factor", created_at: now(), status: "verified" }; return ok(); },
+      async unenroll() { state.factor = null; return ok(); },
+    },
+  },
+};
+
+/** Says in the app why something did not open. */
+let speak: (text: string) => void = () => {};
+export const onDemoNote = (f: (text: string) => void) => { speak = f; };
+export const demoNote = (text: string) => speak(text);

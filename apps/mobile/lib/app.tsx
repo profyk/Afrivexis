@@ -1,10 +1,10 @@
 import AsyncStorage from "@react-native-async-storage/async-storage";
 import { getLocales } from "expo-localization";
-import { router } from "expo-router";
-import { createContext, useCallback, useContext, useEffect, useMemo, useState, type ReactNode } from "react";
+import { router, useFocusEffect } from "expo-router";
+import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import { ApiError, BUILT_IN, makeApi, translator, type Api, type ApiOptions, type Row, type T } from "@afrivexis/shared";
 import { API } from "./env";
-import { supabase } from "./supabase";
+import { demo, supabase } from "./supabase";
 
 type Ctx = { api: Api; me: Row | null; signedIn: boolean | null; meta: Row; t: T; lang: string; setLang: (c: string) => void; reloadMe: () => Promise<void>; say: (text: string, bad?: boolean) => void; toast: { text: string; bad?: boolean } | null; asking: ((ok: boolean) => void) | null; answered: (ok: boolean) => void };
 const Context = createContext<Ctx | null>(null);
@@ -15,7 +15,7 @@ export function AppProvider({ children }: { children: ReactNode }) {
   const [me, setMe] = useState<Row | null>(null), [signedIn, setSignedIn] = useState<boolean | null>(null), [meta, setMeta] = useState<Row>(EMPTY);
   const [toast, setToast] = useState<Ctx["toast"]>(null), [asking, setAsking] = useState<Ctx["asking"]>(null), [lang, setLangState] = useState("en"), [fixes, setFixes] = useState<Record<string, string>>({});
   const api = useMemo(() => {
-    const plain = makeApi(API, async () => (await supabase.auth.getSession()).data.session?.access_token ?? null);
+    const plain = demo ? demo.demoApi as Api : makeApi(API, async () => (await supabase.auth.getSession()).data.session?.access_token ?? null);
     // Sensitive actions ask for the password or code again, then carry on by themselves.
     return (async (path: string, options?: ApiOptions) => {
       try { return await plain(path, options); } catch (e) {
@@ -26,6 +26,7 @@ export function AppProvider({ children }: { children: ReactNode }) {
     }) as Api;
   }, []);
   const say = useCallback((text: string, bad?: boolean) => setToast({ text, bad }), []);
+  useEffect(() => demo?.onDemoNote(say), [say]);
   const answered = useCallback((ok: boolean) => { asking?.(ok); setAsking(null); }, [asking]);
   const loadMeta = useCallback(async () => {
     try { const m = await api("/meta"); setMeta(m); AsyncStorage.setItem("meta", JSON.stringify(m)); } catch { const old = await AsyncStorage.getItem("meta"); if (old) setMeta(JSON.parse(old)); }
@@ -52,10 +53,11 @@ export function AppProvider({ children }: { children: ReactNode }) {
   return <Context.Provider value={value}>{children}</Context.Provider>;
 }
 
-/** Loads one address. Pages already seen still open without a connection, and say that they are saved copies. */
-export function useLoad<T = Row>(path: string | null, keep = false) {
+/** Loads one address, and again when someone comes back to the screen, because another screen may have changed it. Pages already seen still open without a connection, and say that they are saved copies. */
+export function useLoad<T = Row>(path: string | null, keep = false, onReturn = true) {
   const { api, signedIn } = useApp();
-  const [s, set] = useState<{ path: string | null; data?: T; error?: ApiError; old?: boolean; run?: string }>({ path: null }), [turn, setTurn] = useState(0), run = `${path} ${turn} ${signedIn}`;
+  const [s, set] = useState<{ path: string | null; data?: T; error?: ApiError; old?: boolean; run?: string }>({ path: null }), [turn, setTurn] = useState(0), [visit, setVisit] = useState(0), left = useRef(false), run = `${path} ${turn} ${signedIn}`;
+  useFocusEffect(useCallback(() => { if (left.current && onReturn) setVisit((x) => x + 1); left.current = false; return () => { left.current = true; }; }, [onReturn]));
   useEffect(() => {
     if (!path || signedIn === null) return;
     const c = new AbortController();
@@ -65,7 +67,7 @@ export function useLoad<T = Row>(path: string | null, keep = false) {
       set((o) => saved ? { path, data: JSON.parse(saved), old: true, run } : { path, data: o.path === path ? o.data : undefined, error, run });
     });
     return () => c.abort();
-  }, [api, path, signedIn, run, keep]);
+  }, [api, path, signedIn, run, keep, visit]);
   const reload = useCallback(() => setTurn((x) => x + 1), []), here = s.path === path, busy = !!path && s.run !== run;
   return { data: here ? s.data : undefined, error: here ? s.error : undefined, old: here && !!s.old, busy, reload };
 }

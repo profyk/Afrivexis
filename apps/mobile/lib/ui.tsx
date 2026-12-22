@@ -2,11 +2,11 @@ import * as WebBrowser from "expo-web-browser";
 import { router, Stack, type Href } from "expo-router";
 import { useEffect, useState, type ReactNode } from "react";
 import { ActivityIndicator, Alert, FlatList, KeyboardAvoidingView, Linking, Modal, Platform, Pressable, RefreshControl, ScrollView, Share, StyleSheet, Text, TextInput, View, type TextStyle } from "react-native";
-import { useSafeAreaInsets } from "react-native-safe-area-context";
+import { SafeAreaInsetsContext, useSafeAreaInsets } from "react-native-safe-area-context";
 import { blocks, clean, daysLeft, missing, STATUS, words, type Field, type Option, type Row, type Tone } from "@afrivexis/shared";
 import { SITE } from "./env";
 import { useAct, useApp, useLoad } from "./app";
-import { supabase } from "./supabase";
+import { demo, supabase } from "./supabase";
 
 export const C = { ink: "#0a1a3f", navy: "#06225a", blue: "#0b4fb3", sky: "#e9f0fb", mist: "#f4f7fc", line: "#d3dcec", soft: "#4d5b78", gold: "#e0a11b", bad: "#a81f2d", white: "#ffffff" };
 const TONE: Record<Tone, [string, string]> = { good: ["#0f6b46", "#e3f4ec"], warn: ["#7a4b00", "#fdf1d6"], bad: ["#a81f2d", "#fdeaec"], info: ["#0b4fb3", "#e9f0fb"], plain: ["#4d5b78", "#f4f7fc"], gold: ["#7a4b00", "#fdf3dc"] };
@@ -21,7 +21,8 @@ export const Badge = ({ tone = "plain", children }: { tone?: Tone; children: Rea
 export const Status = ({ value }: { value: string }) => <Badge tone={STATUS[value]?.tone}>{STATUS[value]?.label ?? words(value)}</Badge>;
 export const Closing = ({ at }: { at?: string | null }) => { const d = daysLeft(at); return <Badge tone={!d ? "plain" : d.past ? "plain" : d.soon ? "warn" : "info"}>{d?.text ?? "No closing date given"}</Badge>; };
 export const Note = ({ title, children, tone = "info" }: { title?: string; children?: ReactNode; tone?: Tone }) => <View style={{ backgroundColor: TONE[tone][1], borderRadius: 10, padding: 14, gap: 4 }}>{title && <P bold>{title}</P>}{typeof children === "string" ? <P>{children}</P> : children}</View>;
-export const open = (url: string) => /^https?:/.test(url) ? WebBrowser.openBrowserAsync(url) : /^(mailto|tel|sms):/.test(url) ? Linking.openURL(url) : Promise.resolve();
+export const open = (url: string) => demo && (Platform.OS === "web" || url.startsWith(SITE) || url.includes("demo.test")) ? demo.demoNote(url.startsWith(SITE) ? "This page is on the website, which is not part of this test version." : url.includes("demo.test") ? "A real notice opens its official page here. This one is made up." : `The installed app opens ${new URL(url).hostname} here.`)
+  : /^https?:/.test(url) ? WebBrowser.openBrowserAsync(url) : /^(mailto|tel|sms):/.test(url) ? Linking.openURL(url) : Promise.resolve();
 export const web = (path: string) => open(SITE + path);
 /** Links from the API are website paths. Those with a screen here open here, the rest open the website. */
 export function go(path: string) {
@@ -39,12 +40,12 @@ export function Btn({ children, onPress, kind = "line", busy, small }: { childre
   return <Pressable accessibilityRole="button" accessibilityState={{ disabled: busy, busy }} disabled={busy} onPress={onPress} hitSlop={small ? 6 : 0} style={({ pressed }) => ({ backgroundColor: bg, borderColor: border, borderWidth: 1, borderRadius: 8, minHeight: small ? 38 : 48, paddingHorizontal: small ? 12 : 18, alignItems: "center", justifyContent: "center", alignSelf: small ? "flex-start" : "stretch", opacity: busy ? 0.6 : pressed ? 0.8 : 1 })}><Text style={{ color: fg, fontWeight: "600", fontSize: small ? 15 : 16, textAlign: "center" }}>{busy ? "Working…" : children}</Text></Pressable>;
 }
 export function Act({ run, done, children, kind, small, confirm }: { run: () => Promise<unknown>; done?: string; children: ReactNode; kind?: Kind; small?: boolean; confirm?: { title: string; text?: string; yes: string } }) {
-  const { act, busy } = useAct(), start = () => act(run, done);
-  return <Btn kind={kind} small={small} busy={busy} onPress={() => !confirm ? start() : Platform.OS === "web" ? globalThis.confirm(confirm.title) && start() : Alert.alert(confirm.title, confirm.text, [{ text: "Cancel", style: "cancel" }, { text: confirm.yes, style: "destructive", onPress: start }])}>{children}</Btn>;
+  const { act, busy } = useAct(), [asking, setAsking] = useState(false), start = () => act(run, done);
+  return <><Btn kind={kind} small={small} busy={busy} onPress={() => !confirm ? start() : Platform.OS === "web" ? setAsking(true) : Alert.alert(confirm.title, confirm.text, [{ text: "Cancel", style: "cancel" }, { text: confirm.yes, style: "destructive", onPress: start }])}>{children}</Btn>{confirm && <Sheet open={asking} onClose={() => setAsking(false)} title={confirm.title}>{confirm.text && <P>{confirm.text}</P>}<Btn kind="bad" onPress={() => { setAsking(false); void start(); }}>{confirm.yes}</Btn><Btn onPress={() => setAsking(false)}>Cancel</Btn></Sheet>}</>;
 }
 export const Tap = ({ onPress, children, label }: { onPress: () => void; children: ReactNode; label?: string }) => <Pressable accessibilityRole="link" accessibilityLabel={label} onPress={onPress} style={({ pressed }) => [s.item, pressed && { backgroundColor: C.mist }]}>{children}</Pressable>;
 export const LinkText = ({ to, children }: { to: string; children: ReactNode }) => <Text accessibilityRole="link" style={s.link} onPress={() => go(to)}>{children}</Text>;
-export const share = (title: string, path: string) => Share.share({ message: `${title}\n${SITE}${path}` });
+export const share = (title: string, path: string) => demo && Platform.OS === "web" ? demo.demoNote("The installed app opens your phone’s share menu here.") : Share.share({ message: demo ? title : `${title}\n${SITE}${path}` });
 export const Facts = ({ items }: { items: [string, ReactNode][] }) => <View>{items.filter(([, v]) => v !== null && v !== undefined && v !== "" && v !== false).map(([k, v]) => <View key={k} style={[s.item, { gap: 0 }]}><P soft>{k}</P>{typeof v === "string" || typeof v === "number" ? <P>{v}</P> : v}</View>)}</View>;
 
 type Loaded<X> = ReturnType<typeof useLoad<X>>;
@@ -54,13 +55,19 @@ export function From<X>({ from, children }: { from: Loaded<X>; children: (d: X) 
   if (from.error) return <View style={{ gap: 12, paddingVertical: 24 }}><P>{from.error.message}</P><Btn onPress={from.reload}>{t("act.try_again")}</Btn></View>;
   return <View accessibilityLabel="Loading" style={{ paddingVertical: 40 }}><ActivityIndicator color={C.navy} /></View>;
 }
+/** The bar on every screen of the test version, so nobody takes its records for real ones. It covers the top edge, so the screens below need no space for it. */
+export function DemoFrame({ children }: { children: ReactNode }) {
+  const e = useSafeAreaInsets();
+  if (!demo) return children;
+  return <><View style={{ backgroundColor: C.gold, paddingTop: e.top + 5, paddingBottom: 5, paddingHorizontal: 12 }}><Text style={{ color: C.ink, fontSize: 13, fontWeight: "600", textAlign: "center" }}>Test version. Everything here is made up.</Text></View><SafeAreaInsetsContext.Provider value={{ ...e, top: 0 }}>{children}</SafeAreaInsetsContext.Provider></>;
+}
 export function Screen({ title, children, from, bottom }: { title: string; children: ReactNode; from?: { reload: () => void; busy: boolean }; bottom?: ReactNode }) {
   const e = useSafeAreaInsets();
   return <KeyboardAvoidingView style={{ flex: 1, backgroundColor: C.white }} behavior={Platform.OS === "ios" ? "padding" : undefined} keyboardVerticalOffset={90}><Stack.Screen options={{ title }} /><ScrollView keyboardShouldPersistTaps="handled" contentContainerStyle={[s.page, { paddingBottom: 32 + e.bottom, width: "100%", maxWidth: 720, alignSelf: "center" }]} refreshControl={from && <RefreshControl refreshing={from.busy} onRefresh={from.reload} />}>{children}</ScrollView>{bottom}</KeyboardAvoidingView>;
 }
 /** A long list that loads the next page when someone nears the end. */
 export function Pages({ path, row, empty, head, keep }: { path: string; row: (x: Row) => ReactNode; empty: string; head?: ReactNode; keep?: boolean }) {
-  const { api } = useApp(), first = useLoad<Row>(path, keep), [more, setMore] = useState<{ from?: Row; items: Row[]; page: number; busy?: boolean }>({ items: [], page: 1 });
+  const { api } = useApp(), [more, setMore] = useState<{ from?: Row; items: Row[]; page: number; busy?: boolean }>({ items: [], page: 1 }), first = useLoad<Row>(path, keep, more.page === 1); // a long list keeps its place
   const extra = more.from === first.data ? more : { items: [] as Row[], page: 1, busy: false }, all: Row[] = [...(first.data?.items ?? []), ...extra.items];
   const next = async () => {
     const d = first.data; if (!d || extra.busy || extra.page * d.size >= d.total) return;

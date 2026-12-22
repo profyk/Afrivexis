@@ -9,6 +9,16 @@
 
 Backend tests need the local Supabase. They erase what they find, so they only run against a database on your own computer. Set `TEST_DATABASE_URL` to a second local database to keep your demo records.
 
+## The test version of the app
+
+`EXPO_PUBLIC_DEMO=1` builds the phone app with made-up records inside it. It needs no account, server or connection, keeps changes in memory only, and says on every screen that nothing is real. Normal builds leave this code and its records out.
+
+- **Android file:** the [App test version](../.github/workflows/app-test-version.yml) workflow makes `Afrivexis-Test.apk`. It installs beside the real app under its own name.
+- **One web page:** see the first lines of `apps/mobile/demo/one-page.mjs`.
+- **Records:** `apps/mobile/demo/data.json` holds answers of the real backend after `scripts.demo`. When the API changes, read them again.
+
+It shows whether the screens are clear and work on a phone. It does **not** test real sign-in, email, search, permissions or speed.
+
 ## The tests that matter most
 
 - `test_staff_matrix.py` tries every staff role on every desk.
