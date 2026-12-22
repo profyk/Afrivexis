@@ -1,0 +1,209 @@
+"""Who is asking, and what they may do. Every router receives a Ctx."""
+from __future__ import annotations
+
+import json
+import time
+import uuid
+from collections.abc import AsyncIterator
+from typing import Annotated, Any
+from uuid import UUID
+
+import jwt
+from fastapi import Depends, Request
+
+from . import ratelimit
+from .config import settings
+from .db import Db, transaction
+from .errors import ApiError, forbidden, not_found
+
+_jwks: jwt.PyJWKClient | None = None
+
+
+def decode_token(token: str) -> dict[str, Any]:
+    """Checks a Supabase access token: signature, expiry, issuer and audience."""
+    global _jwks
+    s = settings()
+    try:
+        alg = jwt.get_unverified_header(token).get("alg")
+        if alg == "HS256":
+            if not s.supabase_jwt_secret:
+                raise jwt.InvalidTokenError("shared-secret tokens are not accepted")
+            key: Any = s.supabase_jwt_secret
+        elif alg in ("ES256", "RS256"):
+            _jwks = _jwks or jwt.PyJWKClient(f"{s.supabase_url}/auth/v1/.well-known/jwks.json", cache_keys=True, lifespan=600)
+            key = _jwks.get_signing_key_from_jwt(token).key
+        else:
+            raise jwt.InvalidTokenError("unexpected algorithm")
+        return jwt.decode(
+            token, key, algorithms=[alg], audience="authenticated", issuer=f"{s.supabase_url}/auth/v1", options={"require": ["exp", "sub"]}
+        )
+    except jwt.PyJWTError as e:
+        raise ApiError(401, "sign_in_required", "Please sign in again.") from e
+
+
+class Ctx:
+    def __init__(self, db: Db, request: Request, claims: dict[str, Any] | None, user: dict[str, Any] | None):
+        self.db, self.request, self.claims, self.maybe_user = db, request, claims, user
+        self.request_id: str = request.state.request_id
+        self.staff = bool(
+            user and user["account_kind"] == "staff" and user["status"] == "active" and (not settings().require_staff_mfa or (claims or {}).get("aal") == "aal2")
+        )
+
+    @property
+    def user(self) -> dict[str, Any]:
+        if not self.maybe_user:
+            raise ApiError(401, "sign_in_required", "Please sign in.")
+        return self.maybe_user
+
+    @property
+    def uid(self) -> UUID:
+        return self.user["id"]
+
+    async def can(self, org: UUID, perm: str) -> bool:
+        return bool(await self.db.val("select app.can(%(o)s, %(p)s)", o=org, p=perm))
+
+    async def require(self, org: UUID | None, perm: str) -> None:
+        """Outsiders get "not found"; members without the right role get "not allowed"."""
+        if org is None or not await self.can(org, perm):
+            if org is not None and await self.db.val("select app.is_member(%(o)s)", o=org):
+                raise forbidden()
+            raise not_found("This organisation")
+
+    async def staff_can(self, perm: str) -> bool:
+        return self.staff and bool(await self.db.val("select app.staff_can(%(p)s)", p=perm))
+
+    async def require_staff(self, *perms: str) -> None:
+        for p in perms:
+            if await self.staff_can(p):
+                return
+        if self.maybe_user and self.maybe_user["account_kind"] == "staff":
+            if not self.staff:
+                raise ApiError(403, "two_step_required", "Complete two-step sign-in to use staff tools.")
+            async with transaction() as db:  # its own transaction, so the refusal is kept
+                await write_audit(db, self.maybe_user, None, "staff.refused", request_id=self.request_id, changes={"needed": list(perms)}, result="refused")
+            raise forbidden()
+        raise not_found("This page")
+
+    def require_recent_sign_in(self) -> None:
+        stamps = [a.get("timestamp", 0) for a in (self.claims or {}).get("amr", []) if isinstance(a, dict)]
+        if not stamps or time.time() - max(stamps) > settings().reauth_minutes * 60:
+            raise ApiError(403, "confirm_sign_in", "For your safety, please confirm your password or code again.")
+
+    async def audit(
+        self, action: str, *, org: UUID | None = None, target: tuple[str, Any] | None = None, changes: dict[str, Any] | None = None, reason: str | None = None
+    ) -> None:
+        await write_audit(self.db, self.user, org, action, target=target, changes=changes, reason=reason, request_id=self.request_id)
+
+    async def limit(self, name: str, count: int, seconds: int) -> None:
+        who = str(self.maybe_user["id"]) if self.maybe_user else client_ip(self.request)
+        await ratelimit.hit(name, who, count, seconds)
+
+    async def feature(self, key: str) -> None:
+        if not await self.db.val("select enabled from feature_flags where key = %(k)s", k=key):
+            raise ApiError(404, "not_available", "This feature is not switched on yet.")
+
+
+async def write_audit(
+    db: Db,
+    user: dict[str, Any] | None,
+    org: UUID | None,
+    action: str,
+    *,
+    target: tuple[str, Any] | None = None,
+    changes: dict[str, Any] | None = None,
+    reason: str | None = None,
+    request_id: str | None = None,
+    result: str = "ok",
+) -> None:
+    kind = "system" if not user else user["account_kind"]
+    await db.run(
+        """insert into app.audit_logs (actor_id, actor_kind, organisation_id, action, target_type, target_id, changes, reason, result, request_id)
+           values (%(a)s, %(k)s, %(o)s, %(act)s, %(tt)s, %(ti)s, %(c)s::text::jsonb, %(r)s, %(res)s, %(rid)s)""",
+        a=user["id"] if user else None,
+        k=kind,
+        o=org,
+        act=action,
+        tt=target[0] if target else None,
+        ti=str(target[1]) if target else None,
+        c=json.dumps(changes, default=str) if changes else None,
+        r=reason,
+        res=result,
+        rid=request_id,
+    )
+
+
+def client_ip(request: Request) -> str:
+    if settings().trust_proxy and (fwd := request.headers.get("x-forwarded-for")):
+        return fwd.split(",")[-1].strip()
+    return request.client.host if request.client else "unknown"
+
+
+USER_SQL = """select u.*, a.email as auth_email, a.email_confirmed_at from auth.users a left join app.users u on u.id = a.id where a.id = %(id)s"""
+
+
+async def create_account(db: Db, uid: UUID, email: str, name: str, country: str | None, marketing: bool, versions: dict[str, str]) -> None:
+    await db.run(
+        "insert into users (id, email, display_name, adult_confirmed_at) values (%(i)s, %(e)s, %(n)s, now()) on conflict (id) do nothing", i=uid, e=email, n=name[:120]
+    )
+    await db.run(
+        "insert into user_profiles (user_id, country_code) values (%(i)s, (select code from country_config where code = %(c)s)) on conflict do nothing", i=uid, c=country
+    )
+    for doc, version, granted in [("adult", "18+", True), ("terms", versions["terms"], True), ("privacy", versions["privacy"], True), ("marketing", "1", marketing)]:
+        await db.run("insert into user_consents (user_id, document, version, granted) values (%(u)s, %(d)s, %(v)s, %(g)s)", u=uid, d=doc, v=version, g=granted)
+    await write_audit(db, {"id": uid, "account_kind": "customer"}, None, "account.registered", target=("user", uid))
+
+
+async def _load_user(db: Db, claims: dict[str, Any]) -> dict[str, Any] | None:
+    uid = UUID(claims["sub"])
+    row = await db.one(USER_SQL, id=uid)
+    if not row or not row["email_confirmed_at"]:
+        raise ApiError(403, "email_not_confirmed", "Please confirm your email address first.")
+    if row["id"] is None:
+        # First visit after confirming the email. The sign-up form stored these answers.
+        meta = await db.val("select raw_user_meta_data from auth.users where id = %(i)s", i=uid) or {}
+        versions = await db.val("select value from system_settings where key = 'legal_versions'")
+        if meta.get("adult") is True and meta.get("accepted_terms") == versions["terms"] and str(meta.get("display_name", "")).strip():
+            await create_account(db, uid, row["auth_email"], str(meta["display_name"]).strip(), meta.get("country"), meta.get("marketing") is True, versions)
+            row = await db.one(USER_SQL, id=uid)
+        else:
+            return None
+    assert row
+    if row["status"] == "deleted":
+        raise ApiError(401, "sign_in_required", "This account has been deleted.")
+    if row["email"] != row["auth_email"]:
+        await db.run("update users set email = %(e)s where id = %(i)s", e=row["auth_email"], i=uid)
+        await write_audit(db, row, None, "account.email_changed", target=("user", uid))
+        row["email"] = row["auth_email"]
+    if not row["last_seen_at"] or time.time() - row["last_seen_at"].timestamp() > 600:
+        await db.run("update users set last_seen_at = now() where id = %(i)s", i=uid)
+    return row
+
+
+async def _context(request: Request) -> AsyncIterator[Ctx]:
+    header = request.headers.get("authorization", "")
+    claims = decode_token(header[7:]) if header.lower().startswith("bearer ") else None
+    async with transaction() as db:
+        user = await _load_user(db, claims) if claims else None
+        ctx = Ctx(db, request, claims, user)
+        await db.become_user(str(user["id"]) if user else None, ctx.staff)
+        yield ctx
+
+
+# scope="function" commits before the response is sent, so a failed commit is never reported as success.
+_Any = Annotated[Ctx, Depends(_context, scope="function")]
+
+
+async def _signed_in(ctx: _Any) -> Ctx:
+    if ctx.claims and not ctx.maybe_user:
+        raise ApiError(403, "finish_sign_up", "Please finish signing up.")
+    if ctx.user["status"] != "active":
+        raise ApiError(403, "account_suspended", "Your account is suspended. You can read the reason and appeal from your account page.")
+    return ctx
+
+
+Public = _Any
+User = Annotated[Ctx, Depends(_signed_in, scope="function")]
+
+
+def new_request_id() -> str:
+    return uuid.uuid4().hex[:16]

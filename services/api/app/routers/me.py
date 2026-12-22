@@ -1,0 +1,288 @@
+"""A person's own account: profile, consents, notices, privacy controls."""
+import hashlib
+import json
+import secrets
+from datetime import UTC, datetime, timedelta
+from typing import Literal
+from uuid import UUID
+
+from fastapi import APIRouter
+from fastapi.responses import JSONResponse
+
+from ..context import Public, User, create_account
+from ..errors import ApiError, conflict, invalid, not_found
+from ..jobs import delete_account
+from ..notify import ALWAYS, CATEGORIES, notify
+from .common import In, Long, Page, Reason, Short, Size
+
+router = APIRouter(prefix="/me", tags=["me"])
+
+
+class CompleteSignUp(In):
+    display_name: Short
+    country: str | None = None
+    adult: bool
+    accept_terms: bool
+    marketing: bool = False
+
+
+@router.post("/complete")
+async def complete(body: CompleteSignUp, ctx: Public):
+    if not ctx.claims:
+        raise ApiError(401, "sign_in_required", "Please sign in.")
+    if ctx.maybe_user:
+        return {"ok": True}
+    if not body.adult:
+        raise invalid("adult", "Afrivexis is for people aged 18 and over.")
+    if not body.accept_terms:
+        raise invalid("accept_terms", "Please accept the terms and privacy notice to continue.")
+    uid = UUID(ctx.claims["sub"])
+    async with ctx.db.system() as db:
+        email = await db.val("select email from auth.users where id = %(i)s", i=uid)
+        versions = await db.val("select value from system_settings where key = 'legal_versions'")
+        await create_account(db, uid, email, body.display_name, body.country, body.marketing, versions)
+    return {"ok": True}
+
+
+@router.get("")
+async def me(ctx: Public):
+    u = ctx.user
+    db = ctx.db
+    out = {k: u[k] for k in ("id", "email", "display_name", "account_kind", "status", "onboarded_at", "created_at")}
+    out["profile"] = await db.one("select headline, bio, country_code, region_id, phone, languages, labels, interests, is_public from user_profiles where user_id = %(u)s", u=u["id"])
+    out["sectors"] = [r["sector_id"] for r in await db.all("select sector_id from user_sectors where user_id = %(u)s", u=u["id"])]
+    async with db.system():
+        out["organisations"] = await db.all(
+            """select o.id, o.name, o.kind, o.status, o.buys, o.supplies, o.country_code, o.verification_level, o.institution_status,
+                 array_agg(distinct r.role_code) as roles, array_agg(distinct rp.permission_code) as permissions
+               from organisation_members m join organisations o on o.id = m.organisation_id join member_roles r on r.membership_id = m.id
+               join role_permissions rp on rp.role_code = r.role_code
+               where m.user_id = %(u)s and m.status = 'active' and o.status <> 'closed' group by o.id order by o.name""", u=u["id"])
+        out["invitations"] = await db.all(
+            """select i.id, o.name as organisation, i.role_codes, i.expires_at, p.display_name as invited_by from invitations i
+               join organisations o on o.id = i.organisation_id join users p on p.id = i.invited_by
+               where lower(i.email) = lower(%(e)s) and i.status = 'open' and i.expires_at > now()""", e=u["email"])
+        out["cohort_invitations"] = await db.all(
+            """select cm.id, c.name as cohort, p.name as programme, o.name as organisation from cohort_members cm join cohorts c on c.id = cm.cohort_id
+               join programmes p on p.id = c.programme_id join organisations o on o.id = p.organisation_id where cm.user_id = %(u)s and cm.status = 'invited'""", u=u["id"])
+        staff_roles = await db.all(
+            """select s.role_code, s.office_id, o.name as office, array_agg(rp.permission_code) as permissions from staff_roles s left join offices o on o.id = s.office_id
+               join role_permissions rp on rp.role_code = s.role_code where s.user_id = %(u)s and s.ended_at is null group by s.id, o.name""", u=u["id"]) if u["account_kind"] == "staff" else []
+    out["staff"] = {"active": ctx.staff, "two_step_needed": u["account_kind"] == "staff" and not ctx.staff, "roles": staff_roles,
+                    "permissions": sorted({p for r in staff_roles for p in r["permissions"]})} if staff_roles else None
+    out["unread"] = await db.val("select count(*) from notifications where user_id = %(u)s and read_at is null", u=u["id"])
+    out["deletion"] = await db.one("select id, due_at from data_requests where user_id = %(u)s and organisation_id is null and kind = 'deletion' and status = 'scheduled'", u=u["id"])
+    if u["status"] == "suspended":
+        async with db.system():
+            out["suspension"] = await db.one("select id, reason_code, decision_note, created_at from admin_cases where user_id = %(u)s and kind = 'suspension' and status = 'open' order by created_at desc limit 1", u=u["id"])
+            out["appeal"] = await db.one("select id, status, created_at from admin_cases where user_id = %(u)s and kind = 'appeal' order by created_at desc limit 1", u=u["id"])
+    return out
+
+
+LABELS = Literal["entrepreneur", "youth_entrepreneur", "student", "professional", "job_seeker", "artisan", "informal_business", "sme", "supplier", "buyer", "exporter", "farmer", "investor", "mentor", "researcher", "ngo", "government"]
+
+
+class ProfileIn(In):
+    display_name: Short | None = None
+    headline: str | None = None
+    bio: Long | None = None
+    country_code: str | None = None
+    region_id: UUID | None = None
+    phone: str | None = None
+    languages: list[Short] | None = None
+    labels: list[LABELS] | None = None
+    interests: list[Short] | None = None
+    is_public: bool | None = None
+    sectors: list[UUID] | None = None
+    onboarded: bool | None = None
+
+
+@router.patch("")
+async def edit(body: ProfileIn, ctx: User):
+    vals = body.given("display_name", "sectors", "onboarded")
+    for k in ("languages", "labels", "interests", "is_public"):
+        if k in vals and vals[k] is None:
+            vals.pop(k)
+    if vals:
+        await ctx.db.update("user_profiles", {"user_id": ctx.uid}, vals)
+    if body.display_name:
+        await ctx.db.run("update users set display_name = %(n)s where id = %(u)s", n=body.display_name, u=ctx.uid)
+    if body.onboarded:
+        await ctx.db.run("update users set onboarded_at = coalesce(onboarded_at, now()) where id = %(u)s", u=ctx.uid)
+    if body.sectors is not None:
+        await ctx.db.run("delete from user_sectors where user_id = %(u)s", u=ctx.uid)
+        await ctx.db.run("insert into user_sectors select %(u)s, id from sectors where id = any(%(s)s)", u=ctx.uid, s=body.sectors)
+    return await me(ctx)
+
+
+# ---------- Notices ----------
+@router.get("/notifications")
+async def notifications(ctx: User, page: Page = 1, size: Size = 20, unread: bool = False):
+    return await ctx.db.page(
+        f"select id, category, title, body, link, read_at, created_at, count(*) over() as total_ from notifications where user_id = %(u)s {'and read_at is null' if unread else ''} order by created_at desc", page, size, u=ctx.uid)  # noqa: S608
+
+
+class ReadIn(In):
+    ids: list[UUID] | None = None
+
+
+@router.post("/notifications/read")
+async def mark_read(body: ReadIn, ctx: User):
+    await ctx.db.run("update notifications set read_at = now() where user_id = %(u)s and read_at is null and (%(i)s::uuid[] is null or id = any(%(i)s))", u=ctx.uid, i=body.ids)
+    return {"ok": True}
+
+
+@router.get("/preferences")
+async def preferences(ctx: User):
+    saved = {r["category"]: r for r in await ctx.db.all("select category, in_app, email from notification_preferences where user_id = %(u)s", u=ctx.uid)}
+    marketing = await ctx.db.val("select granted from user_consents where user_id = %(u)s and document = 'marketing' order by id desc limit 1", u=ctx.uid)
+    return {"categories": [{"category": c, "label": label, "locked": c in ALWAYS, "in_app": saved.get(c, {}).get("in_app", True), "email": saved.get(c, {}).get("email", True)} for c, label in CATEGORIES.items()],
+            "marketing": bool(marketing)}
+
+
+class PrefIn(In):
+    category: str
+    in_app: bool
+    email: bool
+
+
+class PrefsIn(In):
+    categories: list[PrefIn] = []
+    marketing: bool | None = None
+
+
+@router.put("/preferences")
+async def set_preferences(body: PrefsIn, ctx: User):
+    for p in body.categories:
+        if p.category in CATEGORIES and p.category not in ALWAYS:
+            await ctx.db.run(
+                """insert into notification_preferences (user_id, category, in_app, email) values (%(u)s, %(c)s, %(i)s, %(e)s)
+                   on conflict (user_id, category) do update set in_app = excluded.in_app, email = excluded.email""", u=ctx.uid, c=p.category, i=p.in_app, e=p.email)
+    if body.marketing is not None:
+        await ctx.db.run("insert into user_consents (user_id, document, version, granted) values (%(u)s, 'marketing', '1', %(g)s)", u=ctx.uid, g=body.marketing)
+    return await preferences(ctx)
+
+
+# ---------- Calendar feed ----------
+@router.post("/calendar")
+async def calendar_link(ctx: User):
+    """Makes a private address for a phone or desktop calendar. Making a new one stops the old one."""
+    token = secrets.token_urlsafe(32)
+    async with ctx.db.system() as db:
+        await db.run("insert into calendar_feeds (user_id, token_hash) values (%(u)s, %(h)s) on conflict (user_id) do update set token_hash = excluded.token_hash, created_at = now()",
+                     u=ctx.uid, h=hashlib.sha256(token.encode()).hexdigest())
+    return {"path": f"/api/v1/calendar/{token}.ics"}
+
+
+@router.delete("/calendar")
+async def stop_calendar(ctx: User):
+    async with ctx.db.system() as db:
+        await db.run("delete from calendar_feeds where user_id = %(u)s", u=ctx.uid)
+    return {"ok": True}
+
+
+# ---------- Devices ----------
+@router.get("/sessions")
+async def sessions(ctx: Public):
+    current = (ctx.claims or {}).get("session_id")
+    async with ctx.db.system() as db:
+        rows = await db.all("select id, created_at, coalesce(refreshed_at at time zone 'utc', updated_at, created_at) as last_used, user_agent from auth.sessions where user_id = %(u)s order by 3 desc", u=ctx.uid)
+    return [{**r, "current": str(r["id"]) == current} for r in rows]
+
+
+@router.delete("/sessions/{sid}")
+async def end_session(sid: UUID, ctx: Public):
+    async with ctx.db.system() as db:
+        if not await db.run("delete from auth.sessions where id = %(i)s and user_id = %(u)s", i=sid, u=ctx.uid):
+            raise not_found("This device")
+    await ctx.audit("account.session_ended", target=("session", sid))
+    return {"ok": True}
+
+
+# ---------- Privacy ----------
+class AppealIn(In):
+    details: Reason
+
+
+@router.post("/appeal")
+async def appeal(body: AppealIn, ctx: Public):
+    if ctx.user["status"] != "suspended":
+        raise conflict("not_suspended", "Your account is not suspended.")
+    async with ctx.db.system() as db:
+        case = await db.one("select id from admin_cases where user_id = %(u)s and kind = 'suspension' and status = 'open' order by created_at desc limit 1", u=ctx.uid)
+        if await db.val("select 1 from admin_cases where parent_id = %(c)s and kind = 'appeal'", c=case["id"] if case else None):
+            raise conflict("already_appealed", "You have already appealed this decision.")
+        row = await db.insert("admin_cases", kind="appeal", user_id=ctx.uid, parent_id=case["id"] if case else None, details=body.details, opened_by=ctx.uid)
+    await ctx.audit("account.appealed", target=("case", row["id"]))
+    return row
+
+
+EXPORT = {
+    "account": "select id, email, display_name, status, created_at from users where id = %(u)s",
+    "profile": "select * from user_profiles where user_id = %(u)s",
+    "consents": "select document, version, granted, created_at from user_consents where user_id = %(u)s order by id",
+    "memberships": "select o.name, m.status, m.started_at, m.ended_at from organisation_members m join organisations o on o.id = m.organisation_id where m.user_id = %(u)s",
+    "saved_opportunities": "select o.ref, o.title, s.stage, s.notes, s.created_at from saved_opportunities s join opportunities o on o.id = s.opportunity_id where s.user_id = %(u)s and s.organisation_id is null",
+    "saved_searches": "select name, filters, frequency from saved_searches where user_id = %(u)s and organisation_id is null",
+    "applications": "select o.title, a.message, a.status, a.created_at from applications a join opportunities o on o.id = a.opportunity_id where a.user_id = %(u)s",
+    "skills_profile": "select * from skills_profiles where user_id = %(u)s",
+    "skills_entries": "select * from skills_entries where user_id = %(u)s",
+    "business_ideas": "select * from business_ideas where user_id = %(u)s",
+    "journey": "select s.title, j.tasks_done, j.notes, j.completed_at from journey_progress j join journey_steps s on s.id = j.step_id where j.user_id = %(u)s",
+    "lessons_completed": "select a.title, l.completed_at from learning_progress l join articles a on a.id = l.article_id where l.user_id = %(u)s",
+    "messages_sent": "select body, created_at from messages where sender_id = %(u)s order by created_at",
+    "group_posts": "select body, created_at from group_posts where user_id = %(u)s",
+    "events": "select e.title, r.status from event_registrations r join events e on e.id = r.event_id where r.user_id = %(u)s",
+    "assistant_questions": "select question, answer, created_at from assistant_queries where user_id = %(u)s",
+    "staff_access_to_your_details": "select action, reason, created_at from audit_logs where target_type = 'user' and target_id = %(u)s::text and action = 'staff.contact_revealed'",
+}
+
+
+@router.post("/export")
+async def export(ctx: Public):
+    ctx.require_recent_sign_in()
+    await ctx.limit("export", 5, 3600)
+    async with ctx.db.system() as db:
+        data = {name: await db.all(sql, u=ctx.uid) for name, sql in EXPORT.items()}
+        await db.run("insert into data_requests (user_id, kind, status, completed_at) values (%(u)s, 'export', 'done', now())", u=ctx.uid)
+    await ctx.audit("account.exported", target=("user", ctx.uid))
+    return JSONResponse(json.loads(json.dumps({"made_at": datetime.now(UTC), **data}, default=str)), headers={"content-disposition": 'attachment; filename="afrivexis-my-data.json"', "cache-control": "no-store"})
+
+
+class DeleteIn(In):
+    when: Literal["now", "in_30_days"]
+
+
+@router.post("/delete")
+async def delete(body: DeleteIn, ctx: Public):
+    ctx.require_recent_sign_in()
+    async with ctx.db.system() as db:
+        sole = await db.all(
+            """select o.name from organisation_members m join organisations o on o.id = m.organisation_id and o.status in ('active','suspended')
+               join member_roles r on r.membership_id = m.id and r.role_code = 'owner' where m.user_id = %(u)s and m.status = 'active'
+               and not exists (select 1 from organisation_members m2 join member_roles r2 on r2.membership_id = m2.id and r2.role_code = 'owner'
+                 where m2.organisation_id = m.organisation_id and m2.status = 'active' and m2.user_id <> m.user_id)""", u=ctx.uid)
+        if sole:
+            raise conflict("last_owner", "You are the only Owner of " + ", ".join(r["name"] for r in sole) + ". Appoint another Owner or close it first.")
+        if ctx.user["account_kind"] == "staff":
+            raise conflict("staff_account", "Ask a Super Admin to end your staff roles first.")
+        if body.when == "now":
+            await ctx.audit("account.deleted", target=("user", ctx.uid))
+            await delete_account(db, ctx.uid)
+            return {"status": "deleted"}
+        due = datetime.now(UTC) + timedelta(days=30)
+        if not await db.val("select 1 from data_requests where user_id = %(u)s and organisation_id is null and kind = 'deletion' and status = 'scheduled'", u=ctx.uid):
+            await db.insert("data_requests", user_id=ctx.uid, kind="deletion", due_at=due)
+    await ctx.audit("account.deletion_scheduled", target=("user", ctx.uid))
+    await notify(ctx.db, ctx.uid, "account", "Your account will be deleted in 30 days", "You can cancel this from your account page until then.", "/account/privacy")
+    return {"status": "scheduled", "due_at": due}
+
+
+@router.post("/delete/cancel")
+async def cancel_delete(ctx: Public):
+    if not await ctx.db.run("update data_requests set status = 'cancelled' where user_id = %(u)s and organisation_id is null and kind = 'deletion' and status = 'scheduled'", u=ctx.uid):
+        raise not_found("A scheduled deletion")
+    await ctx.audit("account.deletion_cancelled", target=("user", ctx.uid))
+    return {"ok": True}
+
+
