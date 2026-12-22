@@ -13,6 +13,7 @@ from ..context import Ctx, User
 from ..errors import ApiError, conflict, forbidden, invalid, not_found
 from ..jobs import queue_webhooks
 from ..notify import notify_org
+from ..scam import warnings
 from .common import In, Page, Reason, Short, Size, Text, entitlement
 
 router = APIRouter(tags=["requests for quotation"])
@@ -29,7 +30,9 @@ class RfqIn(In):
     description: Text
     visibility: Literal["public", "invited"] = "invited"
     country_code: str
+    delivery: Literal["supplier_delivers", "buyer_collects", "separate_transport"] = "supplier_delivers"
     delivery_location: str | None = None
+    collect_from: str | None = None
     delivery_terms: str | None = None
     quality_requirements: str | None = None
     currency: Annotated[str, Field(pattern="^[A-Z]{3}$")]
@@ -99,6 +102,22 @@ async def create(org: UUID, body: RfqIn, ctx: User, idempotency_key: Annotated[s
     await _children(ctx, row["id"], body)
     await ctx.audit("rfq.created", org=org, target=("rfq", row["id"]))
     return await remember(ctx, idempotency_key, row)
+
+
+@router.post("/rfqs/{rid}/transport", status_code=201)
+async def transport(rid: UUID, ctx: User):
+    """Starts a second request to transport companies for the same goods. The buyer checks it before sending."""
+    r = await _rfq(ctx, rid, buyer=True, lock=True)
+    if r["status"] in ("cancelled", "no_award"):
+        raise conflict("not_open", "This request is no longer open.")
+    if old := await ctx.db.one("select id, ref, status from rfqs where goods_rfq_id = %(r)s and status <> 'cancelled'", r=rid):
+        return old
+    row = await ctx.db.insert("rfqs", "id, ref, status", organisation_id=r["organisation_id"], created_by=ctx.uid, goods_rfq_id=rid, title=f"Transport for: {r['title']}"[:200], country_code=r["country_code"], currency=r["currency"], closes_at=r["closes_at"], visibility=r["visibility"],
+        description=f"Collect the goods listed below and deliver them.\nCollect from: {r['collect_from'] or 'to be confirmed'}\nDeliver to: {r['delivery_location'] or 'to be confirmed'}\nAdd the weight, size and collection date before you send this request.", collect_from=r["collect_from"], delivery_location=r["delivery_location"])
+    await ctx.db.run("insert into rfq_items (rfq_id, description, quantity, unit, sort) select %(n)s, description, quantity, unit, sort from rfq_items where rfq_id = %(r)s", n=row["id"], r=rid)
+    await ctx.db.run("insert into rfq_sectors select %(n)s, id from sectors where code = 'logistics'", n=row["id"])
+    await ctx.audit("rfq.transport_started", org=r["organisation_id"], target=("rfq", row["id"]))
+    return row
 
 
 @router.put("/rfqs/{rid}")
@@ -266,6 +285,11 @@ async def get(rid: UUID, ctx: User, org: UUID | None = None):
         r["sectors"] = await db.all("select s.id, s.name from rfq_sectors x join sectors s on s.id = x.sector_id where x.rfq_id = %(r)s", r=rid)
     r["items"] = await ctx.db.all("select id, description, quantity, unit from rfq_items where rfq_id = %(r)s order by sort", r=rid)
     r["is_buyer"] = is_buyer
+    r["warnings"] = [] if is_buyer else await warnings(ctx.db, r["title"], r["description"])
+    goods = r.pop("goods_rfq_id")
+    if is_buyer:
+        r["goods_request"] = await ctx.db.one("select id, ref, title from rfqs where id = %(g)s", g=goods)
+        r["transport_request"] = await ctx.db.one("select id, ref, title, status from rfqs where goods_rfq_id = %(r)s order by created_at desc limit 1", r=rid)
     if is_buyer:
         r["questions"] = await ctx.db.all("select id, question, answer, answered_at, shared, created_at from clarifications where rfq_id = %(r)s order by created_at", r=rid)
         async with ctx.db.system() as db:

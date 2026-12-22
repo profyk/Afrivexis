@@ -50,7 +50,7 @@ async def me(ctx: Public):
     u = ctx.user
     db = ctx.db
     out = {k: u[k] for k in ("id", "email", "display_name", "account_kind", "status", "onboarded_at", "created_at")}
-    out["profile"] = await db.one("select headline, bio, country_code, region_id, phone, languages, labels, interests, is_public from user_profiles where user_id = %(u)s", u=u["id"])
+    out["profile"] = await db.one("select headline, bio, country_code, region_id, phone, languages, labels, interests, is_public, ui_language, low_data from user_profiles where user_id = %(u)s", u=u["id"])
     out["sectors"] = [r["sector_id"] for r in await db.all("select sector_id from user_sectors where user_id = %(u)s", u=u["id"])]
     async with db.system():
         out["organisations"] = await db.all(
@@ -110,6 +110,8 @@ class ProfileIn(In):
     languages: list[Short] | None = None
     labels: list[LABELS] | None = None
     interests: list[Short] | None = None
+    ui_language: str | None = None
+    low_data: bool | None = None
     is_public: bool | None = None
     sectors: list[UUID] | None = None
     onboarded: bool | None = None
@@ -118,9 +120,11 @@ class ProfileIn(In):
 @router.patch("")
 async def edit(body: ProfileIn, ctx: User):
     vals = body.given("display_name", "sectors", "onboarded")
-    for k in ("languages", "labels", "interests", "is_public"):
+    for k in ("languages", "labels", "interests", "is_public", "ui_language", "low_data"):
         if k in vals and vals[k] is None:
             vals.pop(k)
+    if "ui_language" in vals and not await ctx.db.val("select 1 from ui_languages where code = %(c)s and status <> 'off'", c=vals["ui_language"]):
+        raise invalid("ui_language", "This language is not available.")
     if vals:
         await ctx.db.update("user_profiles", {"user_id": ctx.uid}, vals)
     if body.display_name:
@@ -152,9 +156,9 @@ async def mark_read(body: ReadIn, ctx: User):
 
 @router.get("/preferences")
 async def preferences(ctx: User):
-    saved = {r["category"]: r for r in await ctx.db.all("select category, in_app, email from notification_preferences where user_id = %(u)s", u=ctx.uid)}
+    saved = {r["category"]: r for r in await ctx.db.all("select category, in_app, email, whatsapp from notification_preferences where user_id = %(u)s", u=ctx.uid)}
     marketing = await ctx.db.val("select granted from user_consents where user_id = %(u)s and document = 'marketing' order by id desc limit 1", u=ctx.uid)
-    return {"categories": [{"category": c, "label": label, "locked": c in ALWAYS, "in_app": saved.get(c, {}).get("in_app", True), "email": saved.get(c, {}).get("email", True)} for c, label in CATEGORIES.items()],
+    return {"categories": [{"category": c, "label": label, "locked": c in ALWAYS, "in_app": saved.get(c, {}).get("in_app", True), "email": saved.get(c, {}).get("email", True), "whatsapp": saved.get(c, {}).get("whatsapp", False)} for c, label in CATEGORIES.items()],
             "marketing": bool(marketing)}
 
 
@@ -162,6 +166,7 @@ class PrefIn(In):
     category: str
     in_app: bool
     email: bool
+    whatsapp: bool = False
 
 
 class PrefsIn(In):
@@ -174,8 +179,8 @@ async def set_preferences(body: PrefsIn, ctx: User):
     for p in body.categories:
         if p.category in CATEGORIES and p.category not in ALWAYS:
             await ctx.db.run(
-                """insert into notification_preferences (user_id, category, in_app, email) values (%(u)s, %(c)s, %(i)s, %(e)s)
-                   on conflict (user_id, category) do update set in_app = excluded.in_app, email = excluded.email""", u=ctx.uid, c=p.category, i=p.in_app, e=p.email)
+                """insert into notification_preferences (user_id, category, in_app, email, whatsapp) values (%(u)s, %(c)s, %(i)s, %(e)s, %(w)s)
+                   on conflict (user_id, category) do update set in_app = excluded.in_app, email = excluded.email, whatsapp = excluded.whatsapp""", u=ctx.uid, c=p.category, i=p.in_app, e=p.email, w=p.whatsapp)
     if body.marketing is not None:
         await ctx.db.run("insert into user_consents (user_id, document, version, granted) values (%(u)s, 'marketing', '1', %(g)s)", u=ctx.uid, g=body.marketing)
     return await preferences(ctx)

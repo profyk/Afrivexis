@@ -350,20 +350,23 @@ async def sectors(ctx: User):
 @router.get("/flags")
 async def flags(ctx: User):
     await ctx.require_staff("flags.manage")
-    return await ctx.db.all("select key, enabled, description, updated_at from feature_flags order by key")
+    return await ctx.db.all("select key, enabled, staff_preview, area, description, before_on, updated_at from feature_flags order by area, key")
 
 
 class FlagIn(In):
     enabled: bool
+    staff_preview: bool = False
     reason: Reason
 
 
 @router.put("/flags/{key}")
 async def flag(key: str, body: FlagIn, ctx: User):
     await ctx.require_staff("flags.manage")
-    if not await ctx.db.update("feature_flags", {"key": key}, {"enabled": body.enabled, "updated_by": ctx.uid}, "key"):
+    if key == "whatsapp" and (body.enabled or body.staff_preview) and not settings().whatsapp_ready:
+        raise conflict("not_set_up", "Add the WhatsApp settings to the server first.")
+    if not await ctx.db.update("feature_flags", {"key": key}, {"enabled": body.enabled, "staff_preview": body.staff_preview, "updated_by": ctx.uid}, "key"):
         raise not_found("This feature")
-    await ctx.audit("feature.switched", target=("feature", key), changes={"enabled": body.enabled}, reason=body.reason)
+    await ctx.audit("feature.switched", target=("feature", key), changes={"enabled": body.enabled, "staff_preview": body.staff_preview}, reason=body.reason)
     return {"ok": True}
 
 

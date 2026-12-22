@@ -15,9 +15,10 @@ async def meta(ctx: Public):
     return {
         "countries": await db.all("select code, name, currency, timezone, languages, authorities, status, coverage_note from country_config order by status = 'active' desc, name"),
         "regions": await db.all("select id, country_code, code, name from country_regions order by name"),
-        "sectors": await db.all("select id, code, name, parent_id from sectors where status = 'active' order by parent_id nulls first, sort"),
+        "sectors": await db.all("select id, code, name, parent_id, featured, intro from sectors where status = 'active' order by parent_id nulls first, sort"),
+        "sector_fields": await db.all("select id, sector_id, key, label, help, kind, unit, options, filterable from sector_fields where active order by sort"),
         "org_roles": await db.all("select code, name, description from roles where scope = 'organisation' order by sort"),
-        "features": {r["key"]: r["enabled"] for r in await db.all("select key, enabled from feature_flags")},
+        "features": {r["key"]: r["enabled"] or (r["staff_preview"] and ctx.staff) for r in await db.all("select key, enabled, staff_preview from feature_flags")},
         "legal_versions": await _legal(ctx),
         "notification_categories": CATEGORIES,
         "uploads": {"enabled": s.uploads_enabled, "max_mb": s.max_upload_mb},

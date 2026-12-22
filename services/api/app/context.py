@@ -98,8 +98,13 @@ class Ctx:
         who = str(self.maybe_user["id"]) if self.maybe_user else client_ip(self.request)
         await ratelimit.hit(name, who, count, seconds)
 
+    async def on(self, key: str) -> bool:
+        """On for everyone, or in staff preview for signed-in staff."""
+        f = await self.db.one("select enabled, staff_preview from feature_flags where key = %(k)s", k=key)
+        return bool(f and (f["enabled"] or (f["staff_preview"] and self.staff)))
+
     async def feature(self, key: str) -> None:
-        if not await self.db.val("select enabled from feature_flags where key = %(k)s", k=key):
+        if not await self.on(key):
             raise ApiError(404, "not_available", "This feature is not switched on yet.")
 
 

@@ -25,7 +25,7 @@ ALWAYS = {"account"}
 
 async def notify(db: Db, user_id: UUID, category: str, title: str, body: str = "", link: str | None = None, dedupe: str | None = None, email: bool = True) -> None:
     async with db.system():
-        pref = await db.one("select in_app, email from notification_preferences where user_id = %(u)s and category = %(c)s", u=user_id, c=category)
+        pref = await db.one("select in_app, email, whatsapp from notification_preferences where user_id = %(u)s and category = %(c)s", u=user_id, c=category)
         in_app = pref["in_app"] if pref and category not in ALWAYS else True
         by_email = email and (pref["email"] if pref and category not in ALWAYS else True)
         if dedupe or in_app:
@@ -37,6 +37,9 @@ async def notify(db: Db, user_id: UUID, category: str, title: str, body: str = "
             )
             if not new:
                 return
+        if pref and pref["whatsapp"] and category not in ALWAYS:  # only when the person ticked it and linked a number
+            await db.run("""insert into whatsapp_outbox (user_id, category, title, path) select user_id, %(c)s, %(t)s, %(l)s from whatsapp_links w where user_id = %(u)s and linked_at is not null and paused_at is null
+                and exists (select 1 from feature_flags where key = 'whatsapp' and enabled)""", u=user_id, c=category, t=title, l=link or "/account/notifications")
         if by_email:
             await db.run(
                 """insert into email_outbox (user_id, to_email, category, subject, body_text, link)

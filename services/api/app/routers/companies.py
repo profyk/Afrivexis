@@ -1,9 +1,10 @@
 """Company pages, the directory, private files and verification."""
 from datetime import UTC, date, datetime, timedelta
-from typing import Any, Literal
+from typing import Annotated, Any, Literal
 from uuid import UUID
 
-from fastapi import APIRouter, Form, UploadFile
+from fastapi import APIRouter, Form, Query, UploadFile
+from psycopg.types.json import Jsonb
 
 from .. import files
 from ..config import settings
@@ -11,7 +12,9 @@ from ..context import Ctx, Public, User
 from ..errors import ApiError, conflict, forbidden, invalid, not_found
 from ..jobs import refresh_level
 from ..notify import notify_org
+from ..scam import caution, note, warnings
 from .common import In, Long, Page, Reason, Short, Size, Text, Url
+from .sectors import clean, filters
 
 router = APIRouter(tags=["companies"])
 LEVELS = [
@@ -27,20 +30,21 @@ CARD = "c.id, c.slug, c.name, c.kind, c.institution_type, c.institution_status, 
 
 @router.get("/companies")
 async def search(ctx: Public, q: str | None = None, country: str | None = None, region_id: UUID | None = None, sector_id: UUID | None = None, company_type: str | None = None, certification: str | None = None,
-                 export_market: str | None = None, min_level: int = 0, role: Literal["buys", "supplies"] | None = None, size_range: str | None = None, label: str | None = None, page: Page = 1, size: Size = 20):
+                 export_market: str | None = None, min_level: int = 0, role: Literal["buys", "supplies"] | None = None, size_range: str | None = None, label: str | None = None, detail: Annotated[list[str] | None, Query()] = None, page: Page = 1, size: Size = 20):
     await ctx.feature("companies")
+    extra, params = await filters(ctx.db, detail or [])
     async with ctx.db.system() as db:  # reads only the public view and public child rows
         return await db.page(
-            f"""select {CARD}, count(*) over() as total_ from app.public_companies c where
+            f"""select {CARD}, c.sector_details, count(*) over() as total_ from app.public_companies c where
               (%(q)s::text is null or to_tsvector('english', c.name || ' ' || coalesce(c.tagline,'') || ' ' || coalesce(c.description,'') || ' ' || coalesce((select string_agg(o.name || ' ' || coalesce(o.category,'') || ' ' || coalesce(o.description,''), ' ') from app.company_offerings o where o.organisation_id = c.id and o.is_public),''))
                  @@ websearch_to_tsquery('english', %(q)s) or c.name ilike '%%' || %(q)s || '%%')
               and (%(country)s::text is null or c.country_code = %(country)s or %(country)s = any(c.operating_countries)) and (%(region)s::uuid is null or c.region_id = %(region)s)
               and (%(sector)s::uuid is null or exists (select 1 from app.company_sectors x join app.sectors s on s.id = x.sector_id where x.organisation_id = c.id and %(sector)s in (s.id, s.parent_id)))
               and (%(ct)s::text is null or %(ct)s = any(c.company_types)) and (%(em)s::text is null or %(em)s = any(c.export_markets)) and c.verification_level >= %(lvl)s
               and (%(role)s::text is null or (%(role)s = 'buys' and c.buys) or (%(role)s = 'supplies' and c.supplies)) and (%(sz)s::text is null or c.size_range = %(sz)s) and (%(lb)s::text is null or %(lb)s = any(c.ownership_labels))
-              and (%(cert)s::text is null or exists (select 1 from app.company_certifications x where x.organisation_id = c.id and x.is_public and x.name ilike '%%' || %(cert)s || '%%' and (x.valid_until is null or x.valid_until >= current_date)))
+              and (%(cert)s::text is null or exists (select 1 from app.company_certifications x where x.organisation_id = c.id and x.is_public and x.name ilike '%%' || %(cert)s || '%%' and (x.valid_until is null or x.valid_until >= current_date))) {extra}
             order by c.verification_level desc, c.name""", page, size,  # noqa: S608
-            q=q.strip()[:200] if q and q.strip() else None, country=country, region=region_id, sector=sector_id, ct=company_type, em=export_market, lvl=min_level, role=role, sz=size_range, lb=label, cert=certification)
+            q=q.strip()[:200] if q and q.strip() else None, country=country, region=region_id, sector=sector_id, ct=company_type, em=export_market, lvl=min_level, role=role, sz=size_range, lb=label, cert=certification, **params)
 
 
 @router.get("/verification/levels")
@@ -69,6 +73,8 @@ async def company(slug: str, ctx: Public):
         c["checks"] = await _public_checks(db, o)
         c["level"] = LEVELS[c["verification_level"]]
         c["disclaimer"] = DISCLAIMER
+        c["caution"] = await caution(db, o)
+        c["warnings"] = await warnings(db, c["tagline"], c["description"])
         if ctx.maybe_user:
             c["following"] = bool(await db.val("select 1 from follows where user_id = %(u)s and organisation_id = %(o)s", u=ctx.uid, o=o))
     return c
@@ -115,6 +121,7 @@ class CompanyIn(In):
     ownership_labels: list[Literal["women_owned", "youth_owned", "township", "rural", "cooperative", "disability_owned"]] | None = None
     visibility: dict[FIELDS, bool] | None = None
     sectors: list[UUID] | None = None
+    sector_details: dict[str, Any] | None = None
 
 
 def completeness(c: dict[str, Any]) -> dict[str, Any]:
@@ -140,7 +147,7 @@ async def own(org: UUID, ctx: User):
 @router.patch("/organisations/{org}/company")
 async def edit(org: UUID, body: CompanyIn, ctx: User):
     await ctx.require(org, "company.edit")
-    vals = body.given("sectors")
+    vals = body.given("sectors", "sector_details")
     for k in ("company_types", "languages", "operating_countries", "export_markets", "ownership_labels", "visibility"):
         if k in vals and vals[k] is None:
             vals.pop(k)
@@ -153,6 +160,9 @@ async def edit(org: UUID, body: CompanyIn, ctx: User):
     if body.sectors is not None:
         await ctx.db.run("delete from company_sectors where organisation_id = %(o)s", o=org)
         await ctx.db.run("insert into company_sectors select %(o)s, id from sectors where id = any(%(s)s)", o=org, s=body.sectors)
+    if body.sector_details is not None:
+        await ctx.db.update("company_profiles", {"organisation_id": org}, {"sector_details": Jsonb(await clean(ctx.db, org, body.sector_details))}, "slug")
+    await note(ctx.db, "company", org, [body.tagline, body.description], org=org)
     await ctx.audit("company.edited", org=org, changes={"fields": sorted(body.model_fields_set)})
     return await own(org, ctx)
 

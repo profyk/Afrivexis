@@ -24,6 +24,16 @@ class Settings(BaseSettings):
     resend_webhook_secret: str = ""
     email_from: str = "Afrivexis <no-reply@afrivexis.com>"
 
+    # WhatsApp Business Platform (Meta Cloud API). All must be set before the switch in the admin panel can go on.
+    whatsapp_token: str = ""
+    whatsapp_phone_id: str = ""
+    whatsapp_number: str = ""  # digits only with country code, for the wa.me link
+    whatsapp_app_secret: str = ""
+    whatsapp_verify_token: str = ""
+    whatsapp_api_version: str = ""  # for example v24.0; use the version shown in the Meta dashboard
+    whatsapp_template: str = "afrivexis_alert"
+    whatsapp_template_language: str = "en"
+
     anthropic_api_key: str = ""
     assistant_model: str = "claude-opus-5-6"
 
@@ -39,6 +49,10 @@ class Settings(BaseSettings):
     @property
     def is_live(self) -> bool:
         return self.environment in ("staging", "production")
+
+    @property
+    def whatsapp_ready(self) -> bool:
+        return all((self.whatsapp_token, self.whatsapp_phone_id, self.whatsapp_number, self.whatsapp_app_secret, self.whatsapp_verify_token, self.whatsapp_api_version))
 
     @property
     def uploads_enabled(self) -> bool:

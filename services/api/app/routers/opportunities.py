@@ -10,8 +10,10 @@ from ..errors import ApiError, conflict, invalid, not_found
 from ..matching import company_facts, matches, score
 from ..matching import details as match_details
 from ..notify import notify, notify_org
+from ..scam import caution, warnings
 from ..search import CARD, CATEGORY, OppFilters, listing
 from .common import In, Long, Page, Reason, Short, Size, Text, Url, entitlement
+from .safety import report_made
 
 router = APIRouter(prefix="/opportunities", tags=["opportunities"])
 Pay = Literal["paid", "unpaid", "training", "volunteer"]
@@ -228,6 +230,8 @@ async def get(oid: str, ctx: Public):
     for private in ("search", "created_by", "verified_by"):
         o.pop(private, None)
     i = o["id"]
+    o["warnings"] = await warnings(db, o["title"], o["description"])
+    o["caution"] = await caution(db, o["submitted_by_org"]) if o["submitted_by_org"] else None
     o["sectors"] = await db.all("select s.id, s.name, s.code from opportunity_sectors os join sectors s on s.id = os.sector_id where opportunity_id = %(i)s", i=i)
     o["requirements"] = await db.all("select kind, description, mandatory from opportunity_requirements where opportunity_id = %(i)s order by sort", i=i)
     o["documents"] = await db.all("select title, url, published_at from opportunity_documents where opportunity_id = %(i)s order by title", i=i)
@@ -347,6 +351,7 @@ class ReportIn(In):
 async def report(body: ReportIn, ctx: User):
     await ctx.limit("report", 20, 86400)
     row = await ctx.db.insert("user_reports", reporter_id=ctx.uid, **body.model_dump())
+    await report_made(ctx, row["id"], body.target_type, body.target_id, body.reason)
     await ctx.audit("report.made", target=(body.target_type, body.target_id))
     return row
 

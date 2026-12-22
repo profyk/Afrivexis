@@ -8,6 +8,7 @@ from fastapi import APIRouter
 from ..context import Ctx, Public, User
 from ..errors import conflict, forbidden, invalid, not_found
 from ..notify import notify, notify_org
+from ..scam import note, warnings
 from .common import In, Page, Short, Size, Text, Url
 
 router = APIRouter(tags=["network"])
@@ -216,6 +217,7 @@ async def conversation(cid: UUID, ctx: User, before: datetime | None = None):
     async with ctx.db.system() as db:
         names = {r["id"]: r["display_name"] for r in await db.all("select id, display_name from users where id = any(%(i)s)", i=[r["sender_id"] for r in rows])}
     for r in rows:
+        r["warnings"] = [] if r["sender_id"] == ctx.uid else await warnings(ctx.db, r["body"])
         r["sender"], r["mine"] = names.get(r["sender_id"], "Deleted account"), r["sender_id"] == ctx.uid
     await ctx.db.run("insert into conversation_reads values (%(c)s, %(u)s) on conflict (conversation_id, user_id) do update set read_at = now()", c=cid, u=ctx.uid)
     return {**c, "parties": await _names(ctx, cid), "messages": rows[::-1]}
@@ -244,6 +246,7 @@ async def send(cid: UUID, body: MessageIn, ctx: User):
         if len(orgs) == 2 and not await db.val("select 1 from connections where status = 'accepted' and from_org = any(%(o)s) and to_org = any(%(o)s) union all select 1 from investment_interests where conversation_id = %(c)s and status = 'accepted'", o=orgs, c=cid):
             raise forbidden("You need an accepted connection to message this company.")
     row = await ctx.db.insert("messages", "id, created_at", conversation_id=cid, sender_id=ctx.uid, sender_org=sender_org, body=body.body)
+    await note(ctx.db, "message", row["id"], [body.body], org=sender_org, user=ctx.uid)
     async with ctx.db.system() as db:
         await db.run("update conversations set last_message_at = now() where id = %(c)s", c=cid)
     stamp = f"msg:{cid}:{row['created_at']:%Y%m%d%H}"  # at most one notice an hour for each conversation

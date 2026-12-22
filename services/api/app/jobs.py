@@ -18,7 +18,7 @@ from uuid import UUID
 
 import httpx
 
-from . import files
+from . import files, whatsapp
 from .config import settings
 from .context import write_audit
 from .db import Db, transaction
@@ -132,6 +132,10 @@ async def reminders() -> int:
         for t in await db.all("select t.id, t.title, t.assigned_to, t.due_on, b.organisation_id, b.id as bid from bid_tasks t join bids b on b.id = t.bid_id where t.done_at is null and t.assigned_to is not null and t.due_on between current_date and current_date + 1 and b.stage in ('deciding','preparing')"):
             await notify(db, t["assigned_to"], "deadlines", f"Bid task due: {t['title']}", link=f"/orgs/{t['organisation_id']}/bids/{t['bid']}", dedupe=f"task:{t['id']}:{t['due_on']}")
             n += 1
+        for b in await db.all("""select b.id, b.organisation_id, b.lead_user, o.title from bids b join opportunities o on o.id = b.opportunity_id where b.stage = 'won' and b.lead_user is not null and b.updated_at between now() - interval '60 days' and now() - interval '14 days'
+            and not exists (select 1 from results r where r.organisation_id = b.organisation_id and r.opportunity_id = b.opportunity_id) and exists (select 1 from feature_flags where key = 'results' and enabled)"""):
+            await notify(db, b["lead_user"], "team", f"How did it go? {b['title'][:120]}", "Record the contract value and any jobs. You choose whether it counts in our public totals.", f"/orgs/{b['organisation_id']}/results", f"result:{b['id']}", email=False)
+            n += 1
     return n
 
 
@@ -164,7 +168,7 @@ async def delete_account(db: Db, uid: UUID) -> None:
     paths = [r["path"] for r in await db.all("delete from files where user_id = %(u)s returning path", u=uid)]
     await db.run("update organisation_members set status = 'ended', ended_at = now() where user_id = %(u)s and status = 'active'", u=uid)
     for sql in ("delete from user_profiles where user_id = %(u)s", "delete from user_sectors where user_id = %(u)s", "delete from notifications where user_id = %(u)s", "delete from notification_preferences where user_id = %(u)s",
-                "delete from saved_opportunities where user_id = %(u)s and organisation_id is null", "delete from saved_searches where user_id = %(u)s and organisation_id is null", "delete from applications where user_id = %(u)s",
+                "delete from whatsapp_links where user_id = %(u)s", "delete from whatsapp_outbox where user_id = %(u)s", "delete from results where user_id = %(u)s", "delete from safety_signals where user_id = %(u)s", "delete from saved_opportunities where user_id = %(u)s and organisation_id is null", "delete from saved_searches where user_id = %(u)s and organisation_id is null", "delete from applications where user_id = %(u)s",
                 "delete from skills_profiles where user_id = %(u)s", "delete from skills_entries where user_id = %(u)s", "delete from business_ideas where user_id = %(u)s", "delete from journey_progress where user_id = %(u)s", "delete from learning_progress where user_id = %(u)s",
                 "delete from mentor_profiles where user_id = %(u)s", "delete from follows where user_id = %(u)s", "delete from blocks where user_id = %(u)s or blocked_user = %(u)s", "delete from calendar_feeds where user_id = %(u)s",
                 "delete from person_connections where %(u)s in (from_user, to_user)", "delete from assistant_queries where user_id = %(u)s", "delete from event_registrations where user_id = %(u)s", "delete from group_members where user_id = %(u)s",
@@ -191,7 +195,7 @@ async def privacy() -> int:
         async with transaction() as db:
             paths = [r["path"] for r in await db.all("delete from files where organisation_id = %(o)s returning path", o=o["id"])]
             await db.run("update organisations set status = 'closed', name = 'Closed organisation', registration_number = null, official_url = null where id = %(o)s", o=o["id"])
-            for t in ("company_profiles", "company_offerings", "company_certifications", "company_references", "company_sectors", "compliance_items", "bids", "webhook_endpoints", "api_keys", "invitations", "saved_searches"):
+            for t in ("company_profiles", "company_offerings", "company_certifications", "company_references", "company_sectors", "compliance_items", "results", "bids", "webhook_endpoints", "api_keys", "invitations", "saved_searches"):
                 await db.run(f"delete from {t} where organisation_id = %(o)s", o=o["id"])  # noqa: S608
             await write_audit(db, None, o["id"], "organisation.closed", target=("organisation", o["id"]))
             await files.remove(paths)
@@ -199,7 +203,7 @@ async def privacy() -> int:
     async with transaction() as db:  # retention, see docs/SECURITY.md
         await db.val("select set_config('app.retention_job', 'on', true)")
         for sql in ("delete from audit_logs where created_at < now() - interval '5 years'", "delete from invitations where status <> 'open' and created_at < now() - interval '90 days'", "update invitations set status = 'expired' where status = 'open' and expires_at < now()",
-                    "delete from idempotency_keys where created_at < now() - interval '2 days'", "delete from email_outbox where status in ('sent','suppressed') and created_at < now() - interval '90 days'", "delete from contact_messages where status in ('done','spam') and closed_at < now() - interval '24 months'", "delete from webhook_deliveries where created_at < now() - interval '30 days'",
+                    "delete from idempotency_keys where created_at < now() - interval '2 days'", "delete from email_outbox where status in ('sent','suppressed') and created_at < now() - interval '90 days'", "delete from contact_messages where status in ('done','spam') and closed_at < now() - interval '24 months'", "delete from whatsapp_outbox where created_at < now() - interval '90 days'", "delete from safety_signals where created_at < now() - interval '12 months'", "delete from webhook_deliveries where created_at < now() - interval '30 days'",
                     "delete from notifications where created_at < now() - interval '12 months'", "delete from assistant_queries where created_at < now() - interval '12 months' and feedback is null",
                     "update support_access set status = 'ended' where status = 'approved' and ends_at < now()", "delete from auth.users u where email_confirmed_at is null and created_at < now() - interval '30 days' and not exists (select 1 from app.users a where a.id = u.id)"):
             await db.run(sql)
@@ -270,6 +274,6 @@ async def announce() -> int:
 
 
 JOBS: dict[str, tuple[int, Callable[[], Awaitable[int]]]] = {  # name -> (seconds between runs, job)
-    "emails": (15, emails), "publish_scheduled": (30, scheduled), "close_expired": (60, close_expired), "alerts": (300, alerts), "announce": (60, announce), "webhooks": (20, webhooks),
+    "emails": (15, emails), "whatsapp": (15, whatsapp.send_due), "publish_scheduled": (30, scheduled), "close_expired": (60, close_expired), "alerts": (300, alerts), "announce": (60, announce), "webhooks": (20, webhooks),
     "reminders": (3600, reminders), "expire_verification": (3600, expire_verification), "imports": (900, imports), "country_figures": (86400, country_figures.update), "privacy": (3600, privacy),
 }
