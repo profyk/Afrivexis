@@ -1,13 +1,15 @@
 import { createServerClient } from "@supabase/ssr";
 import { NextResponse, type NextRequest } from "next/server";
-import { API, SUPABASE_KEY, SUPABASE_URL } from "@/lib/env";
+import { API, CONNECTED, SUPABASE_KEY, SUPABASE_URL } from "@/lib/env";
 
 const PRIVATE = /^\/(account|orgs|messages|admin|saved|notifications|welcome|rfqs\/|impact\/(journey|ideas|skills|results)|investment\/mine|people)/;
+/** Pages that only work with the backend but would otherwise open with a form that cannot be sent. */
+const NEEDS_BACKEND = /^\/(sign-in|sign-up|reset-password|delete-account|invitations|auth|assistant|contact|learn|groups|legal|impact)(\/|$)/;
 const redirects: { at: number; map: Record<string, string> } = { at: 0, map: {} };
 
 /** Redirects that staff add in the admin panel, refreshed each minute. */
 async function redirectFor(path: string) {
-  if (Date.now() - redirects.at > 60_000) {
+  if (CONNECTED && Date.now() - redirects.at > 60_000) {
     redirects.at = Date.now();
     try {
       const r = await fetch(`${process.env.API_URL ?? API}/api/v1/site`, { headers: process.env.WEB_SERVER_KEY ? { "x-web-server-key": process.env.WEB_SERVER_KEY } : {}, signal: AbortSignal.timeout(2000) });
@@ -19,6 +21,7 @@ async function redirectFor(path: string) {
 
 export async function proxy(request: NextRequest) {
   const { pathname, search } = request.nextUrl;
+  if (!CONNECTED && (PRIVATE.test(pathname) || NEEDS_BACKEND.test(pathname))) return NextResponse.redirect(new URL("/soon", request.url));
   const to = await redirectFor(pathname);
   if (to) return NextResponse.redirect(new URL(to, request.url), 308);
 

@@ -3,7 +3,7 @@ import Link from "next/link";
 import { categoryLook, count, daysLeft, sectorIcon, type Look, type PageOf, type Row } from "@afrivexis/shared";
 import { Icon, Tile } from "@/components/icon";
 import { CATEGORY } from "@/components/lists";
-import { SITE } from "@/lib/env";
+import { CONNECTED, SITE } from "@/lib/env";
 import { maybe, meta, NONE, site, words } from "@/lib/server";
 
 export const metadata: Metadata = { alternates: { canonical: "/" } };
@@ -27,11 +27,11 @@ export default async function Home() {
       <figure className="skip-low max-lg:mt-6"><img src="/brand/africa.svg" alt="" width={612} height={638} className="mx-auto h-auto w-full max-w-44 sm:max-w-72 lg:max-w-[27rem]" /><figcaption className="mt-3 text-center text-[.95rem] text-[#dbe4f5]"><span aria-hidden="true" className="mr-2 inline-block size-3 rounded-[3px] bg-gold" />In gold: South Africa, where we start</figcaption></figure>
     </div><div aria-hidden="true" className="weave" /></section>
 
-    <nav aria-label="Kinds of opportunity" className="wrap relative z-10 -mt-20"><ul className="grid grid-cols-2 gap-3 md:grid-cols-3 lg:gap-4">{Object.entries(CATEGORY).map(([k, l]) => <li key={k} className="card card-link flex flex-col gap-3 sm:flex-row sm:items-center sm:gap-4 lg:p-5"><Tile big {...categoryLook(k)} /><span><Link href={`/opportunities?category=${k}`} className="cover font-head block font-semibold leading-snug">{l}</Link><span className="tabular-nums text-soft">{count(open[k] ?? 0)} open</span></span></li>)}</ul></nav>
+    <nav aria-label="Kinds of opportunity" className="wrap relative z-10 -mt-20"><ul className="grid grid-cols-2 gap-3 md:grid-cols-3 lg:gap-4">{Object.entries(CATEGORY).map(([k, l]) => <li key={k} className="card card-link flex flex-col gap-3 sm:flex-row sm:items-center sm:gap-4 lg:p-5"><Tile big {...categoryLook(k)} /><span><Link href={`/opportunities?category=${k}`} className="cover font-head block font-semibold leading-snug">{l}</Link>{CONNECTED && <span className="tabular-nums text-soft">{count(open[k] ?? 0)} open</span>}</span></li>)}</ul></nav>
 
-    <section className="wrap py-14"><div className="flex flex-wrap items-baseline justify-between gap-x-4 gap-y-1"><h2>Closing soon</h2><Link className="link" href="/opportunities">See all open listings</Link></div>
+    {CONNECTED ? <section className="wrap py-14"><div className="flex flex-wrap items-baseline justify-between gap-x-4 gap-y-1"><h2>Closing soon</h2><Link className="link" href="/opportunities">See all open listings</Link></div>
       {soon.items.length ? <ul className="mt-5 grid gap-3 lg:grid-cols-2 lg:gap-4">{soon.items.map((o) => <li key={o.id} className="card card-link flex items-center gap-4 !p-3.5"><Left at={o.closes_at} /><span className="min-w-0"><Link href={`/opportunities/${o.id}`} className="cover block font-semibold">{o.title}</Link><span className="block text-soft">{o.buyer_name}</span></span></li>)}</ul> : <p className="mt-4 text-soft">No open listings yet. New ones appear here as soon as they are checked.</p>}
-    </section>
+    </section> : <div className="h-14" />}
 
     <section className="bg-mist py-14"><div className="wrap"><h2>Who it is for</h2><ul className="mt-5 grid gap-3 sm:grid-cols-2 lg:grid-cols-3 lg:gap-4">{(f["home.audiences"] ?? []).map((a: Row) => <li key={a.url} className="card card-link flex gap-4 lg:p-5"><Tile {...audience(a.url)} /><span><Link href={a.url} className="cover font-head block font-semibold">{a.title}</Link><span className="mt-1 block text-soft">{a.text}</span></span></li>)}</ul></div></section>
 

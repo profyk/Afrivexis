@@ -8,7 +8,7 @@ import { Header } from "@/components/header";
 import { LegalGate } from "@/components/legal-gate";
 import { Notices } from "@/components/notices";
 import { ServiceWorker } from "@/components/service-worker";
-import { SITE } from "@/lib/env";
+import { CONNECTED, INDEX, SITE } from "@/lib/env";
 import { choices, meta, site, words } from "@/lib/server";
 import "./globals.css";
 
@@ -18,7 +18,7 @@ export async function generateMetadata(): Promise<Metadata> {
   const { fields: f } = await site();
   const title = f["seo.title"] || "Afrivexis: Connecting Africa to Opportunity", description = f["seo.description"] || "Tenders, funding, buyers and suppliers in Africa.";
   return { metadataBase: new URL(SITE), title: { default: title, template: "%s | Afrivexis" }, description, applicationName: "Afrivexis", manifest: "/manifest.webmanifest", icons: { icon: [{ url: "/favicon.ico" }, { url: "/icon-192.png", sizes: "192x192" }], apple: "/apple-icon.png" },
-    openGraph: { siteName: "Afrivexis", type: "website", locale: "en_ZA", title, description, images: [{ url: "/brand/share.png", width: 1200, height: 630, alt: "Afrivexis. Connecting Africa to Opportunity" }] }, twitter: { card: "summary_large_image" }, robots: process.env.NEXT_PUBLIC_INDEX === "off" ? { index: false, follow: false } : undefined };
+    openGraph: { siteName: "Afrivexis", type: "website", locale: "en_ZA", title, description, images: [{ url: "/brand/share.png", width: 1200, height: 630, alt: "Afrivexis. Connecting Africa to Opportunity" }] }, twitter: { card: "summary_large_image" }, robots: INDEX ? undefined : { index: false, follow: false } };
 }
 export const viewport: Viewport = { themeColor: "#06225a", width: "device-width", initialScale: 1 };
 
@@ -29,6 +29,7 @@ export default async function Layout({ children }: { children: ReactNode }) {
     <a href="#main" className="sr-only focus:not-sr-only focus:absolute focus:left-3 focus:top-3 focus:z-50 focus:bg-white focus:p-3">Skip to the main content</a>
     <AppProvider meta={m} lang={lang} fixes={fixes} low={low}>
       <Header />
+      {!CONNECTED && <p className="bg-sun px-4 py-1.5 text-center text-[.925rem]">Early preview. Search, sign-in and live information are not switched on yet.</p>}
       <Notices items={s.notices} />
       {draft && lang !== "en" && <p className="bg-sun px-4 py-1.5 text-center text-[.925rem]">{t("lang.draft")}</p>}
       <main id="main" className="grow"><LegalGate>{children}</LegalGate></main>
