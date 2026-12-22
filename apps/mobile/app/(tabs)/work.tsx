@@ -1,0 +1,12 @@
+import { router } from "expo-router";
+import { View } from "react-native";
+import { plural, words, type Row } from "@afrivexis/shared";
+import { useApp } from "@/lib/app";
+import { Badge, Btn, H2, P, s, Screen, SignInFirst, Tap, web } from "@/lib/ui";
+import { InviteBar } from "@/lib/invites";
+export default function Work() {
+  const { me, signedIn, meta } = useApp();
+  if (signedIn === false) return <Screen title="My work"><SignInFirst why="Save opportunities, follow your plan and work with your team." /></Screen>;
+  return <Screen title="My work"><InviteBar /><View><Tap onPress={() => router.push("/account/saved")}><P bold>Saved opportunities and alerts</P></Tap>{meta.features.impact && <Tap onPress={() => router.push("/journey")}><P bold>My business plan in ten steps</P></Tap>}{meta.features.assistant && <Tap onPress={() => router.push("/assistant")}><P bold>Ask the research assistant</P></Tap>}{meta.features.events && <Tap onPress={() => router.push("/events")}><P bold>Events</P></Tap>}</View>
+    <H2>My organisations</H2>{me?.organisations.length ? <View>{me.organisations.map((o: Row) => <Tap key={o.id} onPress={() => router.push(`/orgs/${o.id}`)}><P bold>{o.name}</P><P soft>{o.roles.map(words).join(", ")}</P><View style={s.row}>{o.verification_level > 0 && <Badge tone="gold">{`Verified, level ${o.verification_level}`}</Badge>}{o.institution_status === "pending" && <Badge tone="warn">Institution not confirmed</Badge>}</View></Tap>)}</View> : <P soft>Add your business to get matches, answer buyers and prepare for tenders.</P>}<Btn onPress={() => void web("/orgs/new")}>Add an organisation on the website</Btn>{!!me?.organisations.length && <P soft>{`You belong to ${plural(me.organisations.length, "organisation")}.`}</P>}</Screen>;
+}

@@ -1,0 +1,13 @@
+import { router } from "expo-router";
+import { useEffect, useState } from "react";
+import { supabase } from "@/lib/supabase";
+import { Btn, Form, H1, P, Screen, web } from "@/lib/ui";
+import { ApiError } from "@afrivexis/shared";
+export default function SignIn() {
+  const [factor, setFactor] = useState<string | null>(null), a = supabase.auth;
+  const second = async () => { const { data } = await supabase.auth.mfa.getAuthenticatorAssuranceLevel(); return data?.nextLevel === "aal2" && data.currentLevel !== "aal2" ? (await supabase.auth.mfa.listFactors()).data?.totp[0]?.id ?? null : null; };
+  useEffect(() => { void second().then(setFactor); }, []);
+  const fail = (m: string) => { throw new ApiError(400, "sign_in", m); }, home = () => router.dismissTo("/");
+  return <Screen title="Sign in"><H1>{factor ? "Enter your code" : "Welcome back"}</H1>{factor ? <Form key="code" fields={[{ name: "code", label: "Six-digit code", kind: "number", required: true, help: "Open your authenticator app." }]} submit="Confirm" send={async (v) => { const { error } = await a.mfa.challengeAndVerify({ factorId: factor, code: String(v.code).padStart(6, "0") }); if (error) fail("That code did not work. Use the newest one."); home(); }} />
+    : <><Form key="password" fields={[{ name: "email", label: "Email", kind: "email", required: true }, { name: "password", label: "Password", kind: "password", required: true }]} submit="Sign in" send={async (v) => { const { error } = await a.signInWithPassword({ email: v.email.trim(), password: v.password }); if (error) fail(/confirm/i.test(error.message) ? "Confirm your email first. Look for our message in your inbox." : /credentials/i.test(error.message) ? "The email or password is not right." : "We could not sign you in. Please try again."); const f = await second(); if (f) setFactor(f); else home(); }} /><Btn onPress={() => void web("/reset-password")}>I forgot my password</Btn><Btn onPress={() => router.replace("/sign-up")}>Join free</Btn></>}<P soft>Afrivexis never asks for your password by phone, message or email.</P></Screen>;
+}

@@ -377,8 +377,9 @@ staff = APIRouter(prefix="/research/verification", tags=["research desk"])
 @staff.get("")
 async def queue(ctx: User, status: str | None = None):
     await ctx.require_staff("verify.decide")
-    return await ctx.db.all(
-        """select c.id, c.level, c.status, c.created_at, c.appeal_of is not null as is_appeal, c.assigned_to, c.assigned_to = %(u)s as mine, p.display_name as assignee, o.id as organisation_id, o.name, o.kind, o.country_code, o.registration_number
+    async with ctx.db.system() as db:  # reviewers see the names of organisations that asked, not every organisation
+        return await db.all(
+            """select c.id, c.level, c.status, c.created_at, c.appeal_of is not null as is_appeal, c.assigned_to, c.assigned_to = %(u)s as mine, p.display_name as assignee, o.id as organisation_id, o.name, o.kind, o.country_code, o.registration_number
            from verification_cases c join lateral (select id, name, kind, country_code, registration_number from organisations where id = c.organisation_id) o on true left join people p on p.id = c.assigned_to
            where (%(s)s::text is null and c.status in ('submitted','in_review','info_requested')) or c.status = %(s)s order by c.created_at""", u=ctx.uid, s=status)
 
@@ -402,7 +403,8 @@ async def take(cid: UUID, ctx: User):
 @staff.get("/{cid}")
 async def one(cid: UUID, ctx: User):
     await ctx.require_staff("verify.decide")
-    c = await ctx.db.one("select c.*, o.name, o.kind, o.country_code, o.registration_number, o.official_url from verification_cases c join lateral (select * from organisations where id = c.organisation_id) o on true where c.id = %(c)s", c=cid)
+    async with ctx.db.system() as db:
+        c = await db.one("select c.*, o.name, o.kind, o.country_code, o.registration_number, o.official_url from verification_cases c join organisations o on o.id = c.organisation_id where c.id = %(c)s", c=cid)
     if not c:
         raise not_found("This request")
     c["checks"] = await ctx.db.all("select * from verification_checks where case_id = %(c)s order by checked_at", c=cid)

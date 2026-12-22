@@ -10,7 +10,7 @@ async function redirectFor(path: string) {
   if (Date.now() - redirects.at > 60_000) {
     redirects.at = Date.now();
     try {
-      const r = await fetch(`${process.env.API_URL ?? API}/api/v1/site`, { signal: AbortSignal.timeout(2000) });
+      const r = await fetch(`${process.env.API_URL ?? API}/api/v1/site`, { headers: process.env.WEB_SERVER_KEY ? { "x-web-server-key": process.env.WEB_SERVER_KEY } : {}, signal: AbortSignal.timeout(2000) });
       if (r.ok) redirects.map = (await r.json()).redirects ?? {};
     } catch { /* keep the last known list */ }
   }

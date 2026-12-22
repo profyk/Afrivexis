@@ -1,0 +1,49 @@
+import { createHmac } from "node:crypto";
+import { mkdirSync, readFileSync, writeFileSync, existsSync } from "node:fs";
+import { expect, type Browser, type Page } from "@playwright/test";
+
+export const PASSWORD = "demo-only-password-2026", MAIL = process.env.MAIL_URL ?? "http://127.0.0.1:54324";
+export const unique = () => Math.random().toString(36).slice(2, 8);
+const base32 = (s: string) => Buffer.from([...s.replace(/=+$/, "")].map((c) => "ABCDEFGHIJKLMNOPQRSTUVWXYZ234567".indexOf(c).toString(2).padStart(5, "0")).join("").match(/.{8}/g)!.map((x) => parseInt(x, 2)));
+/** The six digits an authenticator app would show now. */
+export function code(secret: string) {
+  const c = Buffer.alloc(8); c.writeBigUInt64BE(BigInt(Math.floor(Date.now() / 30000)));
+  const h = createHmac("sha1", base32(secret)).update(c).digest();
+  return String((h.readUInt32BE(h[19] & 15) & 0x7fffffff) % 1e6).padStart(6, "0");
+}
+/** The newest link sent to this address. */
+export async function link(to: string): Promise<string> {
+  let url = "";
+  await expect.poll(async () => {
+    const found = await (await fetch(`${MAIL}/api/v1/search?query=${encodeURIComponent(`to:${to}`)}`)).json();
+    if (!found.messages?.length) return "";
+    const m = await (await fetch(`${MAIL}/api/v1/message/${found.messages[0].ID}`)).json();
+    return url = (/href="([^"]*token_hash[^"]*)"/.exec(m.HTML)?.[1] ?? "").replace(/&amp;/g, "&");
+  }, { timeout: 15_000 }).not.toBe("");
+  return url;
+}
+export async function signIn(page: Page, email: string, secret?: string) {
+  await page.goto("/sign-in");
+  await page.getByLabel("Email").fill(email); await page.getByLabel("Password").fill(PASSWORD);
+  await page.getByRole("main").getByRole("button", { name: "Sign in" }).click();
+  if (secret) { await page.getByLabel("Six-digit code").fill(code(secret)); await page.getByRole("button", { name: "Confirm" }).click(); }
+  await page.waitForURL("**/account");
+}
+const file = (who: string) => `e2e/.people/${who}.json`;
+/** A page where this demo person is already signed in. */
+export const as = async (browser: Browser, who: string) => (await browser.newContext({ storageState: file(who) })).newPage();
+/** Signs a demo person in once for the whole run. Staff turn on two-step sign-in the first time. */
+export async function remember(browser: Browser, who: string, staff: boolean) {
+  mkdirSync("e2e/.people", { recursive: true });
+  const key = `${process.env.TOTP_DIR ?? "e2e/.people"}/totp_${who}`;
+  const page = await (await browser.newContext()).newPage();
+  await signIn(page, `${who}@demo.test`, staff && existsSync(key) ? readFileSync(key, "utf8").trim() : undefined);
+  if (staff && !existsSync(key)) {
+    await page.goto("/account/security"); await page.getByRole("button", { name: "Set up two-step sign-in" }).click();
+    const secret = (await page.locator("code").first().textContent())!.trim();
+    await page.getByLabel(/code/i).last().fill(code(secret)); await page.getByRole("button", { name: "Turn on" }).click();
+    await expect(page.getByRole("button", { name: "Turn off" })).toBeVisible(); writeFileSync(key, secret);
+  }
+  await page.context().storageState({ path: file(who) });
+}
+export const dialog = (page: Page) => page.getByRole("dialog");

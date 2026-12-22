@@ -1,6 +1,8 @@
 """The Afrivexis API."""
 from __future__ import annotations
 
+import hashlib
+import hmac
 import json
 import logging
 import time
@@ -66,6 +68,16 @@ async def lifespan(_: FastAPI) -> AsyncIterator[None]:
 app = FastAPI(title="Afrivexis API", version="1.0.0", description="Connecting Africa to Opportunity.", lifespan=lifespan, docs_url="/api/docs", redoc_url=None, openapi_url="/api/v1/openapi.json")
 
 
+async def _limit(request: Request) -> None:
+    """Phone networks put thousands of people behind one address, so that limit is wide and each signed-in session has its own."""
+    s = settings()
+    if s.web_server_key and hmac.compare_digest(request.headers.get("x-web-server-key", ""), s.web_server_key):
+        return  # our own website, asking for public pages it keeps for a minute
+    await ratelimit.hit("address", client_ip(request), s.requests_per_address, 60)
+    if token := request.headers.get("authorization"):
+        await ratelimit.hit("session", hashlib.sha256(token.encode()).hexdigest()[:32], s.requests_per_session, 60)
+
+
 def _error(request: Request, status: int, code: str, message: str, fields: dict[str, str] | None = None) -> JSONResponse:
     return JSONResponse({"error": {"code": code, "message": message, "fields": fields, "request_id": getattr(request.state, "request_id", None)}}, status)
 
@@ -115,7 +127,7 @@ async def envelope(request: Request, call_next):  # noqa: ANN001, ANN201
     else:
         try:
             if request.url.path.startswith("/api/"):
-                await ratelimit.hit("all", client_ip(request), 600, 60)
+                await _limit(request)
             response = await call_next(request)
         except ApiError as e:
             response = _error(request, e.status, e.code, e.message)

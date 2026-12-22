@@ -8,7 +8,7 @@ import { API } from "./env";
 const call = makeApi(process.env.API_URL ?? API, async () => null);
 
 /** Public data only, shared by every visitor and at most a minute old. */
-export const get = cache(async <T = Row>(path: string): Promise<T> => call<T>(path, { init: { next: { revalidate: 60 } } as RequestInit }));
+export const get = cache(async <T = Row>(path: string): Promise<T> => call<T>(path, { headers: process.env.WEB_SERVER_KEY ? { "x-web-server-key": process.env.WEB_SERVER_KEY } : {}, init: { next: { revalidate: 60 } } as RequestInit }));
 
 /** The page's main record. Shows the "not found" page when it does not exist or its feature is off. */
 export async function need<T = Row>(path: string): Promise<T> {

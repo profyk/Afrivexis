@@ -13,7 +13,7 @@ export default async function Home() {
   return <>
     <section className="on-navy bg-navy text-white"><div className="wrap grid gap-10 py-12 lg:grid-cols-[1.1fr_.9fr] lg:py-16">
       <div><h1 className="max-w-xl text-white">{f["home.title"]}</h1><p className="mt-4 max-w-xl text-[1.1rem] text-[#dbe4f5]">{f["home.intro"]}</p>
-        <form action="/opportunities" role="search" className="mt-7 flex max-w-xl gap-2 rounded-[10px] bg-white p-2"><label htmlFor="q" className="sr-only">{t("home.search")}</label><input id="q" name="q" type="search" placeholder={t("home.search")} className="min-w-0 grow rounded-[8px] px-3 text-ink placeholder:text-soft" /><button className="btn btn-gold">{t("act.search")}</button></form>
+        <form action="/opportunities" role="search" className="mt-7 flex max-w-xl gap-2 rounded-[10px] bg-white p-2"><label htmlFor="q" className="sr-only">{t("home.search")}</label><input id="q" name="q" type="search" placeholder={t("home.search")} className="w-0 min-w-0 grow rounded-[8px] px-3 text-ink placeholder:text-soft" /><button className="btn btn-gold">{t("act.search")}</button></form>
         <p className="mt-5"><Link href="/start" className="font-semibold text-gold underline underline-offset-4">{t("home.new")}</Link></p></div>
       <nav aria-label="Kinds of opportunity" className="self-end"><ul className="divide-y divide-white/20 border-y border-white/20">{Object.entries(CATEGORY).map(([k, l]) => <li key={k}><Link href={`/opportunities?category=${k}`} className="flex items-baseline justify-between gap-4 py-2.5 hover:text-gold"><span className="font-medium">{l}</span><span className="tabular-nums text-[#dbe4f5]">{count(open[k] ?? 0)} open</span></Link></li>)}</ul></nav>
     </div></section>
