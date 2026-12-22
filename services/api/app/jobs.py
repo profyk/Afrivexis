@@ -84,7 +84,7 @@ async def alerts() -> int:
     made = 0
     async with transaction() as db:
         due = await db.all("""select s.*, u.status as user_status from saved_searches s join users u on u.id = s.user_id where u.status = 'active' and
-            ((s.frequency = 'instant') or (s.frequency = 'daily' and s.last_run_at < now() - interval '23 hours') or (s.frequency = 'weekly' and s.last_run_at < now() - interval '167 hours'))""")
+            ((s.frequency = 'instant' and app.instant_alerts(s.user_id, s.organisation_id)) or (s.frequency in ('daily','instant') and s.last_run_at < now() - interval '23 hours') or (s.frequency = 'weekly' and s.last_run_at < now() - interval '167 hours'))""")
     for s in due:
         async with transaction() as db:
             now = await db.val("select now()")

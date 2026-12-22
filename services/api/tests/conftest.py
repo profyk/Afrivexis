@@ -20,7 +20,7 @@ from app.config import settings
 from app.db import close_pool, open_pool, transaction
 from app.main import app
 
-KEEP = {"country_config", "country_regions", "sectors", "permissions", "roles", "role_permissions", "journey_steps", "metric_definitions", "subscription_plans", "plan_entitlements", "feature_flags", "groups", "sector_fields", "readiness_items", "ui_languages",
+KEEP = {"country_config", "country_regions", "sectors", "permissions", "roles", "role_permissions", "journey_steps", "metric_definitions", "subscription_plans", "plan_entitlements", "service_fees", "feature_flags", "groups", "sector_fields", "readiness_items", "ui_languages",
         "data_sources", "system_settings", "site_fields", "site_changes", "legal_documents", "diligence_templates", "compliance_register", "articles", "article_sources"}
 
 

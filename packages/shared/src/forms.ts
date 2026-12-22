@@ -1,11 +1,11 @@
-import { CATEGORY, COMPANY_TYPE, CURRENCIES, GROUPS, INSTITUTION, ORG_KIND, OWNERSHIP, PAPER, PAY, RESULT, STAGE, TOPIC, INVESTOR, opts, type Option } from "./labels";
+import { CATEGORY, COMPANY_TYPE, CURRENCIES, GROUPS, INSTITUTION, ORG_KIND, OWNERSHIP, PAPER, PAY, RESULT, STAGE, TOPIC, TYPES, INVESTOR, opts, type Option } from "./labels";
 import type { Row } from "./api";
 
 /** One description of a form, drawn by the website and the phone app. */
 export type Field = {
   name: string; label: string; help?: string; required?: boolean; max?: number;
   kind?: "text" | "long" | "email" | "url" | "tel" | "number" | "money" | "date" | "moment" | "select" | "many" | "check" | "password" | "list" | "country" | "region" | "sector" | "sectors" | "countries" | "rows";
-  options?: Option[]; of?: Field[]; addLabel?: string; when?: (v: Row) => boolean; placeholder?: string; group?: string;
+  options?: Option[]; optionsFor?: (v: Row) => Option[]; of?: Field[]; addLabel?: string; when?: (v: Row) => boolean; placeholder?: string; group?: string;
 };
 const s = (name: string, label: string, options: Record<string, string>, extra: Partial<Field> = {}): Field => ({ name, label, kind: "select", options: opts(options), ...extra });
 const m = (name: string, label: string, options: Record<string, string>, extra: Partial<Field> = {}): Field => ({ name, label, kind: "many", options: opts(options), ...extra });
@@ -22,7 +22,7 @@ export const organisationForm: Field[] = [
 ];
 export const opportunityForm: Field[] = [
   s("category", "What are you sharing?", CATEGORY, { required: true, group: "The notice" }),
-  { name: "type", label: "Type", kind: "select", required: true },
+  { name: "type", label: "Type", kind: "select", required: true, optionsFor: (v) => opts(TYPES[v.category] ?? {}), when: (v) => !!v.category },
   { name: "title", label: "Title", required: true, max: 200, help: "Say what is needed, in plain words." },
   { name: "description", label: "Description", kind: "long" }, { name: "buyer_name", label: "Organisation offering it", required: true },
   { name: "country_code", label: "Country", kind: "country", required: true }, { name: "region_id", label: "Province or region", kind: "region" }, { name: "location", label: "Place" },
@@ -88,6 +88,18 @@ export const investorKind = s("kind", "What are you?", INVESTOR, { required: tru
 export const caseForm: Field[] = [
   { name: "title", label: "What you want to do", required: true, group: "Your case" }, { name: "summary", label: "Your business in a few lines", kind: "long", required: true }, { name: "use_of_funds", label: "What the money will pay for", kind: "long", required: true }, { name: "progress", label: "Progress so far", kind: "long" }, { name: "team", label: "The team", kind: "long" }, { name: "risks", label: "What could go wrong", kind: "long", required: true, help: "Honest risks build trust." },
   m("instruments", "What you are looking for", INSTRUMENT, { required: true }), s("stage", "Stage", BUSINESS_STAGE, { required: true }), { name: "amount_min", label: "Amount needed", kind: "money", required: true }, { name: "amount_max", label: "Up to", kind: "money" }, currency, { name: "figures_private", label: "Show figures only after we accept a contact", kind: "check" },
+];
+
+export const ORG_ROLE = { owner: "Owner: full control", admin: "Administrator: runs the workspace and team", procurement: "Procurement: asks for and compares quotations", sales: "Sales: company page and quotations", finance: "Finance: plan and sent quotations", programme_manager: "Programme manager: programmes, campaigns and events", readonly: "Read-only" };
+export const EVENT_KIND = { webinar: "Webinar", workshop: "Workshop", roundtable: "Roundtable", trade_event: "Trade event", trade_mission: "Trade mission", matchmaking: "Matchmaking", meeting: "Meeting" };
+export const eventForm: Field[] = [
+  { name: "title", label: "Title", required: true }, s("kind", "Kind", EVENT_KIND, { required: true }), { name: "description", label: "What happens", kind: "long", required: true },
+  { name: "starts_at", label: "Starts", kind: "moment", required: true }, { name: "ends_at", label: "Ends", kind: "moment", required: true }, { name: "country_code", label: "Country", kind: "country" }, { name: "location", label: "Place", help: "Leave empty for an online event." },
+  { name: "join_url", label: "Online link", kind: "url", help: "Only people who registered see it." }, { name: "capacity", label: "Number of places", kind: "number" }, { name: "sponsor_name", label: "Sponsor, if any" },
+];
+export const programmeForm: Field[] = [
+  { name: "name", label: "Name", required: true }, { name: "description", label: "What it offers and who it is for", kind: "long", required: true }, { name: "sponsor_name", label: "Paid for by" }, s("status", "Status", { draft: "Draft", active: "Active", completed: "Completed", cancelled: "Cancelled" }, { required: true }),
+  { name: "starts_on", label: "Starts", kind: "date" }, { name: "ends_on", label: "Ends", kind: "date" }, { name: "is_public", label: "Show this programme to everyone", kind: "check" },
 ];
 
 /** Keeps the fields a form owns, turns blanks into nulls and numbers into numbers. */

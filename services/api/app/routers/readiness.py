@@ -8,7 +8,7 @@ from fastapi import APIRouter
 from ..context import Public, User
 from ..errors import not_found
 from ..matching import KINDS, details
-from .common import In, Reason, Short, Url
+from .common import In, Reason, Short, Url, need_plan
 
 router = APIRouter(tags=["readiness"])
 NOTE = "This compares the documents you recorded with a usual list. It does not confirm that you qualify. Each notice sets its own rules, so read it in full."
@@ -34,6 +34,7 @@ async def usual(ctx: Public, country: str = "ZA"):
 async def check(org: UUID, ctx: User, opportunity_id: UUID | None = None):
     await ctx.feature("readiness")
     await ctx.require(org, "docs.read")
+    await need_plan(ctx, "readiness", "The readiness check comes with the Professional and Business plans.", org=org)
     o = await ctx.db.one("select country_code from organisations where id = %(o)s", o=org)
     opp, reqs, sectors = None, [], set()
     today = date.today()

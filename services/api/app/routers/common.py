@@ -4,6 +4,7 @@ from fastapi import Query
 from pydantic import BaseModel, ConfigDict, StringConstraints
 
 from ..db import Db
+from ..errors import ApiError
 
 Page = Annotated[int, Query(ge=1, le=1000)]
 Size = Annotated[int, Query(ge=1, le=100)]
@@ -30,3 +31,15 @@ async def entitlement(db: Db, key: str, *, org: Any = None, user: Any = None) ->
                  where s.status = 'active' and (s.ends_at is null or s.ends_at > now()) and (s.organisation_id = %(o)s or s.user_id = %(u)s) limit 1),
                (select value from plan_entitlements where plan_code = %(free)s and key = %(k)s), 0)""",
             k=key, o=org, u=user, free="business_free" if org else "explorer") or 0)
+
+
+async def included(ctx: Any, key: str, *, org: Any = None) -> bool:
+    """Whether a paid extra is open. Everyone has the extras until paid plans go on sale. A person's own plan also covers their one-person business."""
+    if not await ctx.on("billing"):
+        return True
+    return bool((org and await entitlement(ctx.db, key, org=org)) or await entitlement(ctx.db, key, user=ctx.uid))
+
+
+async def need_plan(ctx: Any, key: str, text: str, *, org: Any = None) -> None:
+    if not await included(ctx, key, org=org):
+        raise ApiError(402, "plan_limit", text)

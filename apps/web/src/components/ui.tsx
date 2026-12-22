@@ -1,10 +1,10 @@
 import Link from "next/link";
 import type { ReactNode } from "react";
-import { daysLeft, STATUS, type Tone } from "@afrivexis/shared";
+import { daysLeft, STATUS, type Tone , words } from "@afrivexis/shared";
 
 const TONE: Record<Tone, string> = { good: "bg-goodbg text-good", warn: "bg-warnbg text-warn", bad: "bg-badbg text-bad", info: "bg-sky text-navy", plain: "bg-mist text-soft ring-1 ring-line", gold: "bg-sun text-bronze" };
 export const Badge = ({ tone = "plain", children, title }: { tone?: Tone; children: ReactNode; title?: string }) => <span className={`badge ${TONE[tone]}`} title={title}>{children}</span>;
-export function Status({ value }: { value: string }) { const s = STATUS[value]; return <Badge tone={s?.tone ?? "plain"} title={s?.means}>{s?.label ?? value.replace(/_/g, " ")}</Badge>; }
+export function Status({ value }: { value: string }) { const s = STATUS[value]; return <Badge tone={s?.tone ?? "plain"} title={s?.means}>{s?.label ?? words(value)}</Badge>; }
 export function Closing({ at }: { at?: string | null }) { const d = daysLeft(at); return d ? <Badge tone={d.past ? "plain" : d.soon ? "warn" : "info"}>{d.text}</Badge> : <Badge>No closing date given</Badge>; }
 
 export function PageHead({ title, intro, children, back }: { title: string; intro?: ReactNode; children?: ReactNode; back?: { href: string; label: string } }) {

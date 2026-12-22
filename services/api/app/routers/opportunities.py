@@ -12,7 +12,7 @@ from ..matching import details as match_details
 from ..notify import notify, notify_org
 from ..scam import caution, warnings
 from ..search import CARD, CATEGORY, OppFilters, listing
-from .common import In, Long, Page, Reason, Short, Size, Text, Url, entitlement
+from .common import In, Long, Page, Reason, Short, Size, Text, Url, entitlement, need_plan
 from .safety import report_made
 
 router = APIRouter(prefix="/opportunities", tags=["opportunities"])
@@ -46,6 +46,7 @@ async def stats(ctx: Public, country: str | None = None):
 @router.get("/matches")
 async def my_matches(org: UUID, ctx: User):
     await ctx.require(org, "org.read")
+    await need_plan(ctx, "matching", "Matches come with the Business plan.", org=org)
     return {"items": await matches(ctx.db, org), "note": "A match score is a fit with your profile, not a chance of winning."}
 
 
@@ -96,6 +97,8 @@ async def add_search(body: SearchIn, ctx: User):
     used = await ctx.db.val("select count(*) from saved_searches where (%(o)s::uuid is null and organisation_id is null and user_id = %(u)s) or organisation_id = %(o)s", o=org, u=ctx.uid)
     if used >= await entitlement(ctx.db, "saved_searches", org=org, user=None if org else ctx.uid):
         raise ApiError(402, "plan_limit", "You have used all the saved searches in your plan. Remove one to add another.")
+    if body.frequency == "instant":
+        await need_plan(ctx, "instant_alerts", "Instant alerts come with the Professional and Business plans. Daily alerts are free.", org=org)
     return await ctx.db.insert("saved_searches", user_id=ctx.uid, organisation_id=org, name=body.name, filters=body.filters.model_dump(mode="json", exclude_none=True), frequency=body.frequency)
 
 
@@ -106,6 +109,9 @@ class SearchEdit(In):
 
 @router.patch("/searches/{sid}")
 async def edit_search(sid: UUID, body: SearchEdit, ctx: User):
+    if body.frequency == "instant":
+        org = await ctx.db.val("select organisation_id from saved_searches where id = %(i)s", i=sid)
+        await need_plan(ctx, "instant_alerts", "Instant alerts come with the Professional and Business plans. Daily alerts are free.", org=org)
     row = await ctx.db.update("saved_searches", {"id": sid}, body.model_dump(exclude_none=True), "id, name, filters, frequency")
     if not row:
         raise not_found("This saved search")

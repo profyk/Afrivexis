@@ -6,6 +6,7 @@ from uuid import UUID
 
 import httpx
 from fastapi import APIRouter
+from pydantic import Field
 
 from ..config import settings
 from ..context import Ctx, User
@@ -364,6 +365,10 @@ async def flag(key: str, body: FlagIn, ctx: User):
     await ctx.require_staff("flags.manage")
     if key == "whatsapp" and (body.enabled or body.staff_preview) and not settings().whatsapp_ready:
         raise conflict("not_set_up", "Add the WhatsApp settings to the server first.")
+    if key == "billing" and body.enabled:
+        async with ctx.db.system() as db:
+            if (await db.val("select value ->> 'vat' from system_settings where key = 'pricing'")) == "undecided":
+                raise conflict("vat_undecided", "Decide first whether prices include VAT, on the plans page.")
     if not await ctx.db.update("feature_flags", {"key": key}, {"enabled": body.enabled, "staff_preview": body.staff_preview, "updated_by": ctx.uid}, "key"):
         raise not_found("This feature")
     await ctx.audit("feature.switched", target=("feature", key), changes={"enabled": body.enabled, "staff_preview": body.staff_preview}, reason=body.reason)
@@ -374,7 +379,8 @@ class PlanIn(In):
     name: Short
     description: Short
     price_minor: int | None = None
-    currency: str = "USD"
+    currency: str = Field("ZAR", pattern="^[A-Z]{3}$")
+    price_from: bool = False
     billing_interval: Literal["month", "year", "custom"] = "month"
     indicative: bool = True
     entitlements: dict[str, int] = {}
@@ -391,6 +397,47 @@ async def plan(code: str, body: PlanIn, ctx: User):
         for k, v in body.entitlements.items():
             await db.run("update plan_entitlements set value = %(v)s where plan_code = %(c)s and key = %(k)s", v=max(v, 0), c=code, k=k)
     await ctx.audit("plan.updated", target=("plan", code), changes=body.model_dump())
+    return {"ok": True}
+
+
+class PricingRules(In):
+    yearly_months_free: int = Field(ge=0, le=6)
+    founding_limit: int = Field(ge=0, le=100000)
+    vat: Literal["undecided", "included", "excluded", "not_registered"]
+
+
+@router.get("/pricing")
+async def pricing_rules(ctx: User):
+    await ctx.require_staff("plans.manage")
+    async with ctx.db.system() as db:
+        return {"rules": await db.val("select value from system_settings where key = 'pricing'"), "founding_taken": await db.val("select count(*) from subscriptions where founding_number is not null"), "services": await db.all("select * from service_fees order by name")}
+
+
+@router.put("/pricing")
+async def set_pricing_rules(body: PricingRules, ctx: User):
+    await ctx.require_staff("plans.manage")
+    async with ctx.db.system() as db:
+        await db.run("update system_settings set value = %(v)s, updated_by = %(u)s, updated_at = now() where key = 'pricing'", v=body.model_dump(), u=ctx.uid)
+    await ctx.audit("pricing.updated", target=("setting", "pricing"), changes=body.model_dump())
+    return {"ok": True}
+
+
+class FeeIn(In):
+    name: Short
+    description: Short
+    price_minor: int | None = Field(None, ge=0)
+    currency: str = Field("ZAR", pattern="^[A-Z]{3}$")
+    is_public: bool = False
+
+
+@router.put("/services/{code}")
+async def service_fee(code: str, body: FeeIn, ctx: User):
+    await ctx.require_staff("plans.manage")
+    if body.is_public and body.price_minor is None:
+        raise invalid("price_minor", "Set a price before you show this to the public.")
+    if not await ctx.db.update("service_fees", {"code": code}, body.model_dump(), "code"):
+        raise not_found("This service")
+    await ctx.audit("service_fee.updated", target=("service", code), changes=body.model_dump())
     return {"ok": True}
 
 

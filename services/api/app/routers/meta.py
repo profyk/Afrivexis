@@ -38,6 +38,16 @@ async def plans(ctx: Public):
            from subscription_plans p left join plan_entitlements e on e.plan_code = p.code group by p.code order by p.sort""")
 
 
+@router.get("/pricing")
+async def pricing(ctx: Public):
+    """The plans with the rules around them: free months on a yearly plan, the founding places left and one-off services."""
+    async with ctx.db.system() as db:
+        rules = await db.val("select value from system_settings where key = 'pricing'") or {}
+        taken = await db.val("select count(*) from subscriptions where founding_number is not null") or 0
+    return {"plans": await plans(ctx), "yearly_months_free": rules.get("yearly_months_free", 0), "vat": rules.get("vat", "undecided"), "founding": {"limit": rules.get("founding_limit", 0), "left": max(rules.get("founding_limit", 0) - taken, 0)},
+            "services": await ctx.db.all("select code, name, description, price_minor, currency from service_fees where is_public order by name")}
+
+
 @router.get("/offices")
 async def offices(ctx: Public):
     return await ctx.db.all("select id, name, region, country_code, city, address, email, phone, hours, timezone, covers from offices where is_public and status = 'open' order by region, name")
