@@ -152,7 +152,7 @@ async def connect_person(body: PersonConnect, ctx: User):
         if await db.val("select 1 from person_connections where least(from_user,to_user) = least(%(a)s,%(b)s) and greatest(from_user,to_user) = greatest(%(a)s,%(b)s) and (status in ('pending','accepted') or (status = 'declined' and created_at > now() - interval '30 days'))", a=ctx.uid, b=body.to_user):
             raise conflict("already_connected", "There is already a request between you.")
     row = await ctx.db.insert("person_connections", from_user=ctx.uid, to_user=body.to_user, message=(body.message or "")[:1000] or None)
-    await notify(ctx.db, body.to_user, "connections", f"{ctx.user['display_name']} wants to connect", body.message or "", "/network")
+    await notify(ctx.db, body.to_user, "connections", f"{ctx.user['display_name']} wants to connect", body.message or "", "/people")
     return row
 
 
