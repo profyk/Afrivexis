@@ -1,0 +1,35 @@
+import { readdirSync, readFileSync } from "node:fs";
+import { join } from "node:path";
+import { describe, expect, it } from "vitest";
+import { blocks, BUILT_IN, clean, daysLeft, device, en, missing, money, parseCsv, plural, translator, type Field } from "../src";
+
+describe("writing format", () => {
+  it("keeps the text that follows a heading without an empty line", () => expect(blocks("## One\nFirst line\nsecond line\n\nNext")).toEqual([{ kind: "heading", text: "One" }, { kind: "text", text: "First line second line" }, { kind: "text", text: "Next" }]));
+  it("reads lists, quotes and tables", () => expect(blocks("Do this:\n1. A\n   more\n2. B\n\n> Said\n\n| Name | Cost |\n|---|---|\n| Desk | R10 |").map((b) => b.kind)).toEqual(["text", "list", "quote", "table"]));
+  it("loses no word of the lessons and legal documents that ship with the platform", () => {
+    const words = (s: string) => s.replace(/<!--[\s\S]*?-->/g, "").replace(/^#{1,6}\s|^>\s?|^\s*[-*]\s|\|/gm, " ").split(/\s+/).filter((w) => /[\p{L}\p{N}]/u.test(w)).length;
+    const root = join(__dirname, "../../../supabase/content"), files = readdirSync(root, { recursive: true }).map(String).filter((f) => f.endsWith(".md"));
+    expect(files.length).toBeGreaterThan(0);
+    for (const f of files) {
+      const text = readFileSync(join(root, f), "utf8").replace(/^---\n[\s\S]*?\n---\n/, ""), shown = blocks(text).map((b) => b.kind === "list" ? b.items.map((x) => `${x.mark} ${x.text}`).join(" ") : b.kind === "table" ? [b.head, ...b.rows].flat().join(" ") : b.text).join(" ");
+      expect([f, words(shown)]).toEqual([f, words(text)]);
+    }
+  });
+});
+describe("spreadsheets", () => {
+  it("reads quotes, commas and Windows line ends", () => expect(parseCsv('a,b\r\n"x, y","say ""hi"""\r\n')).toEqual([{ a: "x, y", b: 'say "hi"' }]));
+});
+describe("words and numbers", () => {
+  it("counts days to a closing time", () => { const now = Date.parse("2026-12-22T10:00:00Z"); expect(daysLeft("2026-12-21T10:00:00Z", now)?.past).toBe(true); expect(daysLeft("2026-12-24T10:00:00Z", now)?.soon).toBe(true); expect(daysLeft(null, now)).toBeNull(); });
+  it("writes money and plurals", () => { expect(money(2500, "ZAR")).toMatch(/R\s?2.?500/); expect(plural(1, "bid")).toBe("1 bid"); expect(plural(3, "bid")).toBe("3 bids"); });
+  it("names a device", () => { expect(device("Mozilla/5.0 (Linux; Android 14) Chrome/120 Mobile Safari/537.36")).toBe("Chrome on Android phone"); expect(device(null)).toBe("Unknown device"); });
+});
+describe("languages", () => {
+  it.each(Object.keys(BUILT_IN))("%s uses known names only and falls back to English", (code) => { for (const k of Object.keys(BUILT_IN[code])) expect(en).toHaveProperty([k]); const t = translator(code); for (const k of Object.keys(en)) expect(t(k as keyof typeof en)).toBeTruthy(); });
+  it("lets staff corrections win", () => expect(translator("zu", { "nav.home": "Fixed" })("nav.home")).toBe("Fixed"));
+});
+describe("forms", () => {
+  const fields: Field[] = [{ name: "title", label: "Title", required: true }, { name: "value", label: "Value", kind: "number" }];
+  it("asks for what is missing", () => { expect(missing(fields, {})).toHaveProperty("title"); expect(missing(fields, { title: "x" })).toEqual({}); });
+  it("sends empty answers as nothing", () => expect(clean(fields, { title: "x", value: "" })).toEqual({ title: "x", value: null }));
+});

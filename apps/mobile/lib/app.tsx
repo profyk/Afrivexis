@@ -38,7 +38,7 @@ export function AppProvider({ children }: { children: ReactNode }) {
     if (c !== "en") api(`/languages/${c}`).then((l) => setFixes(l.strings), () => setFixes({})); else setFixes({});
   }, [api]);
   useEffect(() => {
-    loadMeta();
+    void Promise.resolve().then(loadMeta);
     AsyncStorage.getItem("lang").then((c) => { const phone = getLocales()[0]?.languageCode ?? "en"; setLang(c ?? (BUILT_IN[phone] ? phone : "en")); });
     const { data } = supabase.auth.onAuthStateChange((event, session) => {
       setSignedIn(!!session);
@@ -55,18 +55,18 @@ export function AppProvider({ children }: { children: ReactNode }) {
 /** Loads one address. Pages already seen still open without a connection, and say that they are saved copies. */
 export function useLoad<T = Row>(path: string | null, keep = false) {
   const { api, signedIn } = useApp();
-  const [s, set] = useState<{ path: string | null; data?: T; error?: ApiError; old?: boolean }>({ path: null }), [turn, setTurn] = useState(0), [busy, setBusy] = useState(false);
+  const [s, set] = useState<{ path: string | null; data?: T; error?: ApiError; old?: boolean; run?: string }>({ path: null }), [turn, setTurn] = useState(0), run = `${path} ${turn} ${signedIn}`;
   useEffect(() => {
     if (!path || signedIn === null) return;
-    const c = new AbortController(); setBusy(true);
-    api<T>(path, { signal: c.signal }).then((data) => { set({ path, data }); if (keep) AsyncStorage.setItem(`page:${path}`, JSON.stringify(data)); }, async (error) => {
+    const c = new AbortController();
+    api<T>(path, { signal: c.signal }).then((data) => { set({ path, data, run }); if (keep) AsyncStorage.setItem(`page:${path}`, JSON.stringify(data)); }, async (error) => {
       if (c.signal.aborted) return;
       const saved = keep && error.code === "offline" ? await AsyncStorage.getItem(`page:${path}`) : null;
-      set((o) => saved ? { path, data: JSON.parse(saved), old: true } : { path, data: o.path === path ? o.data : undefined, error });
-    }).finally(() => { if (!c.signal.aborted) setBusy(false); });
+      set((o) => saved ? { path, data: JSON.parse(saved), old: true, run } : { path, data: o.path === path ? o.data : undefined, error, run });
+    });
     return () => c.abort();
-  }, [api, path, signedIn, turn, keep]);
-  const reload = useCallback(() => setTurn((x) => x + 1), []), here = s.path === path;
+  }, [api, path, signedIn, run, keep]);
+  const reload = useCallback(() => setTurn((x) => x + 1), []), here = s.path === path, busy = !!path && s.run !== run;
   return { data: here ? s.data : undefined, error: here ? s.error : undefined, old: here && !!s.old, busy, reload };
 }
 export function useAct() {

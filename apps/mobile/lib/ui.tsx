@@ -3,7 +3,7 @@ import { router, Stack, type Href } from "expo-router";
 import { useEffect, useState, type ReactNode } from "react";
 import { ActivityIndicator, Alert, FlatList, KeyboardAvoidingView, Linking, Modal, Platform, Pressable, RefreshControl, ScrollView, Share, StyleSheet, Text, TextInput, View, type TextStyle } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
-import { clean, daysLeft, missing, STATUS, words, type Field, type Option, type Row, type Tone } from "@afrivexis/shared";
+import { blocks, clean, daysLeft, missing, STATUS, words, type Field, type Option, type Row, type Tone } from "@afrivexis/shared";
 import { SITE } from "./env";
 import { useAct, useApp, useLoad } from "./app";
 import { supabase } from "./supabase";
@@ -17,7 +17,7 @@ export const s = StyleSheet.create({
 export const P = ({ children, soft, bold, style, lines }: { children: ReactNode; soft?: boolean; bold?: boolean; style?: TextStyle; lines?: number }) => <Text style={[bold ? s.bold : soft ? s.soft : s.body, style]} numberOfLines={lines}>{children}</Text>;
 export const H1 = ({ children }: { children: ReactNode }) => <Text accessibilityRole="header" style={s.h1}>{children}</Text>;
 export const H2 = ({ children }: { children: ReactNode }) => <Text accessibilityRole="header" style={[s.h2, { marginTop: 8 }]}>{children}</Text>;
-export const Badge = ({ tone = "plain", children }: { tone?: Tone; children: ReactNode }) => <Text style={{ color: TONE[tone][0], backgroundColor: TONE[tone][1], fontSize: 13, fontWeight: "600", paddingHorizontal: 8, paddingVertical: 2, borderRadius: 5, overflow: "hidden" }}>{children}</Text>;
+export const Badge = ({ tone = "plain", children }: { tone?: Tone; children: ReactNode }) => <Text style={{ alignSelf: "flex-start", color: TONE[tone][0], backgroundColor: TONE[tone][1], fontSize: 13, fontWeight: "600", paddingHorizontal: 8, paddingVertical: 2, borderRadius: 5, overflow: "hidden" }}>{children}</Text>;
 export const Status = ({ value }: { value: string }) => <Badge tone={STATUS[value]?.tone}>{STATUS[value]?.label ?? words(value)}</Badge>;
 export const Closing = ({ at }: { at?: string | null }) => { const d = daysLeft(at); return <Badge tone={!d ? "plain" : d.past ? "plain" : d.soon ? "warn" : "info"}>{d?.text ?? "No closing date given"}</Badge>; };
 export const Note = ({ title, children, tone = "info" }: { title?: string; children?: ReactNode; tone?: Tone }) => <View style={{ backgroundColor: TONE[tone][1], borderRadius: 10, padding: 14, gap: 4 }}>{title && <P bold>{title}</P>}{typeof children === "string" ? <P>{children}</P> : children}</View>;
@@ -67,11 +67,13 @@ export function Pages({ path, row, empty, head, keep }: { path: string; row: (x:
     setMore({ ...extra, from: d, busy: true });
     try { const r = await api(`${path}${path.includes("?") ? "&" : "?"}page=${extra.page + 1}`); setMore({ from: d, items: [...extra.items, ...r.items], page: extra.page + 1 }); } catch { setMore({ ...extra, from: d, busy: false }); }
   };
-  return <FlatList data={all} keyExtractor={(x) => x.id} renderItem={({ item }) => <>{row(item)}</>} onEndReached={next} onEndReachedThreshold={0.6} keyboardShouldPersistTaps="handled" style={{ backgroundColor: C.white }} contentContainerStyle={{ padding: 16, paddingBottom: 40, width: "100%", maxWidth: 720, alignSelf: "center" }} refreshControl={<RefreshControl refreshing={first.busy && !!first.data} onRefresh={first.reload} />} ListHeaderComponent={<View style={{ gap: 12 }}>{head}{first.old && <Note tone="warn">You are offline. This is a saved copy.</Note>}</View>} ListEmptyComponent={<From from={first}>{() => <P soft style={{ paddingVertical: 24 }}>{empty}</P>}</From>} ListFooterComponent={extra.busy ? <ActivityIndicator color={C.navy} style={{ margin: 20 }} /> : null} />;
+  return <FlatList data={all} keyExtractor={(x) => x.id} renderItem={({ item }) => <>{row(item)}</>} onEndReached={next} onEndReachedThreshold={0.6} keyboardShouldPersistTaps="handled" style={{ backgroundColor: C.white }} contentContainerStyle={{ padding: 16, paddingBottom: 40, width: "100%", maxWidth: 720, alignSelf: "center" }} refreshControl={<RefreshControl refreshing={first.busy && !!first.data} onRefresh={first.reload} />} ListHeaderComponent={<View style={{ gap: 12 }}>{head}{first.old && <Note tone="warn">You are offline. This is a saved copy.</Note>}</View>} ListEmptyComponent={<From from={first}>{() => <P soft style={{ paddingVertical: 24 }}>{empty}</P>}</From>} ListFooterComponent={extra.busy ? <ActivityIndicator color={C.navy} style={{ margin: 20 }} /> : undefined} />;
 }
 export function Prose({ children }: { children: string }) {
   const line = (x: string) => x.split(/(\*\*[^*]+\*\*|\[[^\]]+\]\([^)]+\))/).map((p, i) => { const b = /^\*\*(.+)\*\*$/.exec(p), l = /^\[([^\]]+)\]\(([^)]+)\)$/.exec(p); return b ? <Text key={i} style={{ fontWeight: "600" }}>{b[1]}</Text> : l ? <Text key={i} accessibilityRole="link" style={s.link} onPress={() => go(l[2])}>{l[1]}</Text> : p; });
-  return <View style={{ gap: 12 }}>{children.split(/\n{2,}/).map((b, i) => { const h = /^(#{1,4})\s+(.*)/.exec(b); if (h) return <H2 key={i}>{h[2]}</H2>; const l = b.split("\n"); return l.every((x) => /^\s*([-*]|\d+\.)\s/.test(x)) ? <View key={i} style={{ gap: 6 }}>{l.map((x, j) => <View key={j} style={{ flexDirection: "row", gap: 8 }}><P>{/^\s*\d+\./.exec(x)?.[0].trim() ?? "•"}</P><P style={{ flex: 1 }}>{line(x.replace(/^\s*([-*]|\d+\.)\s/, ""))}</P></View>)}</View> : <P key={i}>{line(l.join(" "))}</P>; })}</View>;
+  return <View style={{ gap: 12 }}>{blocks(children).map((b, i) => b.kind === "heading" ? <H2 key={i}>{b.text}</H2> : b.kind === "quote" ? <View key={i} style={{ borderLeftWidth: 1, borderColor: C.soft, paddingLeft: 14 }}><P>{line(b.text)}</P></View>
+    : b.kind === "list" ? <View key={i} style={{ gap: 6 }}>{b.items.map((x, j) => <View key={j} style={{ flexDirection: "row", gap: 8 }}><P>{x.mark}</P><P style={{ flex: 1 }}>{line(x.text)}</P></View>)}</View>
+    : b.kind === "table" ? <View key={i}>{b.rows.map((r, j) => <View key={j} style={s.item}>{r.map((c, k) => k ? <P key={k}><Text style={{ color: C.soft }}>{`${b.head[k]}: `}</Text>{line(c)}</P> : <P key={k} bold>{line(c)}</P>)}</View>)}</View> : <P key={i}>{line(b.text)}</P>)}</View>;
 }
 
 export function Sheet({ open: on, onClose, title, children }: { open: boolean; onClose: () => void; title: string; children: ReactNode }) {

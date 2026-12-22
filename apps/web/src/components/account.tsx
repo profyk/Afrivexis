@@ -2,7 +2,7 @@
 import Link from "next/link";
 import QR from "qrcode";
 import { useState, type ReactNode } from "react";
-import { day, money, moment, plural, profileForm, RESULT, resultForm, words, type PageOf, type Row } from "@afrivexis/shared";
+import { day, money, moment, plural, profileForm, RESULT, resultForm, words, type PageOf, type Row, device } from "@afrivexis/shared";
 import { API } from "@/lib/env";
 import { supabase } from "@/lib/supabase";
 import { Area, Crud, FormButton, Gate, Head } from "./area";
@@ -80,7 +80,6 @@ export function Security() {
     <section className="mb-10"><h2>Password and email</h2><p className="mt-1">You sign in with {me!.email}.</p><div className="mt-3 flex flex-wrap gap-2"><FormButton label="Change password" fields={[{ name: "current", label: "Current password", kind: "password", required: true }, { name: "password", label: "New password", kind: "password", required: true, help: "At least 12 characters." }]} done="Password changed. Other devices are signed out." send={async (v) => { const x = await a.signInWithPassword({ email: me!.email, password: v.current }); if (x.error) throw new Error("Your current password is not right."); const { error } = await a.updateUser({ password: v.password }); if (error) throw new Error(error.message); await a.signOut({ scope: "others" }); sessions.reload(); }} /><FormButton label="Change email" fields={[{ name: "email", label: "New email", kind: "email", required: true }]} done="We sent a link to both addresses. Press both to finish." send={async (v) => { const { error } = await a.updateUser({ email: v.email }); if (error) throw new Error(error.message); }} /></div></section>
     <section><div className="flex flex-wrap items-center justify-between gap-3"><h2>Where you are signed in</h2><Act className="btn btn-line btn-small" done="Other devices are signed out." run={async () => { await a.signOut({ scope: "others" }); sessions.reload(); }}>Sign out everywhere else</Act></div><View from={sessions}>{(l) => <ul className="rows mt-2">{l.map((s) => <li key={s.id} className="flex flex-wrap items-center justify-between gap-3 py-3"><div><p>{device(s.user_agent)} {s.current && <Badge tone="good">This device</Badge>}</p><p className="text-soft">Last used {moment(s.last_used)}</p></div>{!s.current && <Act className="btn btn-line btn-small" run={async () => { await api(`/me/sessions/${s.id}`, { method: "DELETE" }); sessions.reload(); }}>Sign out</Act>}</li>)}</ul>}</View></section></>;
 }
-const device = (u?: string) => { const b = /Edg/.test(u ?? "") ? "Edge" : /Firefox/.test(u ?? "") ? "Firefox" : /Chrome/.test(u ?? "") ? "Chrome" : /Safari/.test(u ?? "") ? "Safari" : "A browser or app"; const s = /Android/.test(u ?? "") ? "Android" : /iPhone|iPad/.test(u ?? "") ? "iPhone or iPad" : /Windows/.test(u ?? "") ? "Windows" : /Mac/.test(u ?? "") ? "Mac" : /Linux/.test(u ?? "") ? "Linux" : ""; return s ? `${b} on ${s}` : b; };
 
 export function Privacy() {
   const { api, me, reloadMe } = useApp();

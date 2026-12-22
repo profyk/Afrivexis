@@ -3,7 +3,7 @@ import { Tabs } from "expo-router";
 import type { ColorValue } from "react-native";
 import { useApp } from "@/lib/app";
 import { C } from "@/lib/ui";
-const icon = (name: keyof typeof Ionicons.glyphMap) => function Icon({ color, size }: { color: ColorValue; size: number }) { return <Ionicons name={name} color={color} size={size} />; };
+const icon = (name: keyof typeof Ionicons.glyphMap) => function Icon({ color, size }: { color: ColorValue; size: number }) { return <Ionicons name={name} color={color as string} size={size} />; };
 export default function Layout() {
   const { t, me, meta } = useApp();
   return <Tabs screenOptions={{ tabBarActiveTintColor: C.navy, tabBarInactiveTintColor: C.soft, headerTintColor: C.navy, tabBarLabelStyle: { fontSize: 12 } }}>
