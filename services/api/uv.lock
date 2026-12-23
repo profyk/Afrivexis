@@ -39,7 +39,7 @@ requires-dist = [
     { name = "fastapi", specifier = ">=0.168,<1" },
     { name = "httpx", specifier = ">=0.29" },
     { name = "psycopg", extras = ["binary", "pool"], specifier = ">=3.3" },
-    { name = "pydantic", extras = ["email"], specifier = ">=2.14" },
+    { name = "pydantic", extras = ["email"], specifier = ">=2.14.4" },
     { name = "pydantic-settings", specifier = ">=2.6" },
     { name = "pyjwt", extras = ["crypto"], specifier = ">=2.15.1" },
     { name = "python-multipart", specifier = ">=0.0.20" },
