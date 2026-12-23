@@ -180,14 +180,20 @@ async def _room(ctx: Ctx, org: UUID, place: PLACE, target: UUID) -> dict[str, An
     return where
 
 
-async def _allowance(ctx: Ctx, org: UUID) -> tuple[int, int]:
-    """How many videos may be uploaded here, and how many there are. Only paid plans have a number.
-    A person's own plan also covers their business. It then counts the videos they uploaded anywhere, so one plan is not worth more with more accounts."""
-    most = await entitlement(ctx.db, "video_uploads", org=org)
-    own = 0 if most else await entitlement(ctx.db, "video_uploads", user=ctx.uid)
+async def _allowance(ctx: Ctx, org: UUID, key: Literal["video_uploads", "video_links"]) -> tuple[int, int]:
+    """How many videos the plan has room for, and how many there are.
+    A person's own plan also covers their business. It then counts the videos they added anywhere, so one plan is not worth more with more accounts."""
+    most, own = await entitlement(ctx.db, key, org=org), await entitlement(ctx.db, key, user=ctx.uid)
+    providers = ["mux"] if key == "video_uploads" else ["youtube", "vimeo"]
     async with ctx.db.system() as db:
-        used = await db.val(f"select count(*) from media where provider = 'mux' and {'created_by = %(u)s' if own else 'organisation_id = %(o)s'}", o=org, u=ctx.uid)  # noqa: S608
-    return most or own, used
+        used = await db.val(f"select count(*) from media where provider = any(%(p)s) and {'created_by = %(u)s' if own > most else 'organisation_id = %(o)s'}", p=providers, o=org, u=ctx.uid)  # noqa: S608
+    return max(most, own), used
+
+
+async def _links(ctx: Ctx, org: UUID) -> dict[str, int | None]:
+    """Links have no limit of their own until paid plans are on sale."""
+    allowed, used = await _allowance(ctx, org, "video_links")
+    return {"allowed": allowed if await ctx.on("billing") else None, "used": used}
 
 
 @router.get("/organisations/{org}/media")
@@ -196,8 +202,8 @@ async def own_media(org: UUID, ctx: User, place: PLACE = "company", target: UUID
     async with ctx.db.system() as db:
         rows = await db.all("select id, kind, about, path, width, height, size_bytes, small_bytes, provider, video_id, seconds, status, plays, enquiries from media where organisation_id = %(o)s and story_id is not distinct from %(s)s and opportunity_id is not distinct from %(p)s and offering_id is not distinct from %(f)s order by sort, created_at",
                             o=org, s=where.get("story_id"), p=where.get("opportunity_id"), f=where.get("offering_id"))
-    allowed, used = await _allowance(ctx, org)
-    return {"items": [public_picture(r) for r in rows], "most": MOST[place], "uploads": {"allowed": allowed, "used": used}}
+    allowed, used = await _allowance(ctx, org, "video_uploads")
+    return {"items": [public_picture(r) for r in rows], "most": MOST[place], "uploads": {"allowed": allowed, "used": used}, "links": await _links(ctx, org)}
 
 
 RIGHTS = "Confirm that you may use this, and that the people in it agree."
@@ -233,6 +239,9 @@ async def add_video(org: UUID, body: VideoIn, ctx: User):
         raise invalid("rights", RIGHTS)
     provider, key = video(body.url)
     where = await _room(ctx, org, body.place, body.target or org)
+    links = await _links(ctx, org)
+    if links["allowed"] is not None and links["used"] >= links["allowed"]:
+        raise ApiError(402, "plan_limit", f"Your plan has room for {links['allowed']} video link{'' if links['allowed'] == 1 else 's'}. Remove one first, or choose a larger plan.")
     await ctx.limit("video", 60, 3600)
     async with ctx.db.system() as db:
         row = await db.insert("media", organisation_id=org, kind="video", about=body.about, provider=provider, video_id=key, created_by=ctx.uid, **where)
@@ -256,14 +265,14 @@ async def upload_video(org: UUID, body: UploadIn, ctx: User):
     if not body.rights:
         raise invalid("rights", RIGHTS)
     where = await _room(ctx, org, body.place, body.target or org)
-    if not (await _allowance(ctx, org))[0]:
+    if not (await _allowance(ctx, org, "video_uploads"))[0]:
         raise ApiError(402, "plan_limit", "Uploading your own videos comes with a paid plan. Pictures and YouTube or Vimeo links are free.")
     await ctx.limit("upload", 10, 86400)
     origin = ctx.request.headers.get("origin", "")
     mid = uuid4()
     async with ctx.db.system() as db:
         await db.run("select pg_advisory_xact_lock(hashtext('mux_room'))")  # two people cannot take the last place
-        allowed, used = await _allowance(ctx, org)
+        allowed, used = await _allowance(ctx, org, "video_uploads")
         if used >= allowed:
             raise conflict("full", f"Your plan has room for {allowed} uploaded videos. Remove one first, or add a YouTube or Vimeo link.")
         if await db.val("select count(*) from media where provider = 'mux'") >= s.mux_max_videos:

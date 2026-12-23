@@ -35,9 +35,10 @@ async def _legal(ctx: Public):
 
 @router.get("/plans")
 async def plans(ctx: Public):
+    """Uploading videos is left out while no video service is connected, so nobody is promised it."""
     return await ctx.db.all(
         """select p.*, coalesce(json_agg(json_build_object('key', e.key, 'value', e.value, 'label', e.label) order by e.label) filter (where e.key is not null), '[]') as entitlements
-           from subscription_plans p left join plan_entitlements e on e.plan_code = p.code group by p.code order by p.sort""")
+           from subscription_plans p left join plan_entitlements e on e.plan_code = p.code and (e.key <> 'video_uploads' or %(v)s) group by p.code order by p.sort""", v=settings().videos_enabled)
 
 
 PER_PART = 5000

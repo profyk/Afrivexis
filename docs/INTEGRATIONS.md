@@ -8,7 +8,7 @@ The admin panel shows under **System health** which services are connected. A mi
 | Resend | Email | Emails wait in the queue | `RESEND_API_KEY`, `RESEND_WEBHOOK_SECRET`, `EMAIL_FROM` |
 | WhatsApp (Meta Cloud API) | Alerts for people who ask | The switch can't go on | Six `WHATSAPP_` settings |
 | Claude (Anthropic) | Written answers with sources | The assistant lists matching sources | `ANTHROPIC_API_KEY` |
-| Mux | Videos that merchants upload | Merchants add YouTube and Vimeo links | `MUX_TOKEN_ID`, `MUX_TOKEN_SECRET`, `MUX_WEBHOOK_SECRET` |
+| Mux (**not used, switched off**) | Videos that merchants upload | Merchants add YouTube and Vimeo links | `MUX_TOKEN_ID`, `MUX_TOKEN_SECRET`, `MUX_WEBHOOK_SECRET` |
 | ClamAV | Virus scan | File upload stays off | `CLAMAV_HOST` |
 | National Treasury eTenders | Tender import | Staff add notices by hand | Switched on under Sources |
 | World Bank | Country figures | The page says there are no figures yet | None |
@@ -23,7 +23,7 @@ The admin panel shows under **System health** which services are connected. A mi
 
 **WhatsApp.** Point Meta at `https://<api>/webhooks/whatsapp`. A person links their number by sending a code, and can stop by replying STOP. Alerts use an approved template. Meta charges for utility messages sent outside the 24-hour window after a person writes ([pricing](https://developers.facebook.com/docs/whatsapp/pricing)), so the admin panel has a daily limit per person and a monthly total. Test the template with Meta's test number first: its exact format has not been tried against a real account.
 
-**Mux.** Never tried with a real account yet, only with stand-ins. To switch it on:
+**Mux.** Switched off by choice: merchants paste YouTube or Vimeo links. The code stays for later, and nothing in the portal or the plans mentions uploads until the three settings are filled in. Never tried with a real account yet, only with stand-ins. To switch it on:
 
 1. Open a free account at mux.com. No bank card is needed. On 23 December 2026 the free plan stored 10 videos and played 100,000 minutes a month. After that: about $0.003 a month to store a minute and $0.001 to play one. Check the prices again first.
 2. Under Settings, Access Tokens, make a token with "Mux Video" read and write. Its two parts are `MUX_TOKEN_ID` and `MUX_TOKEN_SECRET`.

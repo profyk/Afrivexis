@@ -9,13 +9,15 @@ Finding an opportunity, reading how to start a business and staying safe from sc
 | Plan | Price | Made for | Main reason to pay |
 |---|---|---|---|
 | Explorer | Free | Everyone | Search, lessons, the ten-step plan, 3 saved searches |
-| Business starter | Free | A new business | A company page, 3 team members, 3 open bids, 2 open requests |
-| Professional | R99 a month | One-person businesses | Instant alerts, readiness check, 25 saved searches, 2 uploaded videos |
-| Business | R399 a month | Small teams | Matching, 15 members, 20 open requests for quotation, 50 bids, 5 uploaded videos |
-| Corporate | From R2,500 a month | Large buyers and suppliers | API access, 100 members, enterprise reports, 25 uploaded videos |
-| Institution | By quote | Agencies, universities, development bodies | Programmes, 500 members, API access, 25 uploaded videos |
+| Business starter | Free | A new business | A company page, 3 team members, 1 video link, 3 open bids, 2 open requests |
+| Professional | R99 a month | One-person businesses | Instant alerts, readiness check, 25 saved searches, 5 video links |
+| Business | R399 a month | Small teams | Matching, 15 members, 20 open requests for quotation, 50 bids, 15 video links |
+| Corporate | From R2,500 a month | Large buyers and suppliers | API access, 100 members, enterprise reports, 50 video links |
+| Institution | By quote | Agencies, universities, development bodies | Programmes, 500 members, API access, 50 video links |
 
-Rules set in the admin panel: two months free when paying for a year, and the first 500 paying members keep their price. Until plans go on sale, the paid extras are open to everyone, except uploading videos, which costs money for each video. Staff can give a merchant a plan for a pilot.
+Rules set in the admin panel: two months free when paying for a year, and the first 500 paying members keep their price. Until plans go on sale, the paid extras are open to everyone. Staff can give a merchant a plan for a pilot.
+
+Merchants put videos on their own YouTube or Vimeo channel and paste the link. A plan can give room for more links, but **watching is always free**: YouTube does not allow charging people to watch videos shown on another website.
 
 ## Other income
 

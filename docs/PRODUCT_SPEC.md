@@ -38,7 +38,7 @@
 | Investor introductions | `investment` | **Off** until a lawyer confirms |
 | Official publishers | `official_publishers` | On |
 | Tutorials, news and updates from merchants | `stories` | On. Staff look first |
-| Pictures and videos from merchants | `media` | On. Video upload waits for a Mux account, links work |
+| Pictures and videos from merchants | `media` | On. Videos are YouTube or Vimeo links. Upload is built and switched off |
 | Education campaigns | `campaigns` | On |
 | Results tracking | `results` | On |
 | Scam warnings | `scam_checks` | On |

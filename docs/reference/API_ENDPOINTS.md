@@ -266,7 +266,7 @@ Made by `scripts/reference.py`. 379 endpoints.
 | Method | Address | What it does |
 |---|---|---|
 | GET | `/api/v1/meta` | Meta |
-| GET | `/api/v1/meta/plans` | Plans |
+| GET | `/api/v1/meta/plans` | Uploading videos is left out while no video service is connected, so nobody is promised it. |
 | GET | `/api/v1/meta/sitemap` | How many files the sitemap needs for each kind of page. |
 | GET | `/api/v1/meta/sitemap/{kind}` | Sitemap Part |
 | GET | `/api/v1/meta/pricing` | The plans with the rules around them: free months on a yearly plan, the founding places left and one-off services. |
