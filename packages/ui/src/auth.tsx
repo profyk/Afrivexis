@@ -7,6 +7,8 @@ import { START } from "./lib/places";
 import { supabase } from "./lib/supabase";
 import { Act, useApp } from "./client";
 import { Form } from "./form";
+import { CONNECTED } from "./lib/env";
+import { Password } from "./password";
 import { Note } from "./ui";
 
 export const MIN = 12;
@@ -17,10 +19,11 @@ const arrive = (path: string) => window.location.replace(path);
 const say = (m: string) => /invalid login/i.test(m) ? "The email or password is not right." : /not confirmed/i.test(m) ? "Confirm your email first. Look for our message in your inbox." : /rate|too many/i.test(m) ? "Too many tries. Wait a few minutes." : /pwned|weak|leaked/i.test(m) ? "This password is easy to guess or was leaked before. Choose another." : m;
 
 export const AuthBox = ({ title, intro, children }: { title: string; intro?: ReactNode; children: ReactNode }) => <div className="wrap max-w-lg py-10"><h1>{title}</h1>{intro && <div className="mt-2 text-soft">{intro}</div>}<div className="mt-6">{children}</div></div>;
-export const Text = ({ label, help, ...p }: React.ComponentProps<"input"> & { label: string; help?: string }) => <div className="space-y-1.5"><label className="block font-semibold" htmlFor={p.id ?? p.name}>{label}</label>{help && <p id={`${p.name}-help`} className="text-[.925rem] text-soft">{help}</p>}<input id={p.name} className="field" aria-describedby={help ? `${p.name}-help` : undefined} {...p} /></div>;
+export const Text = ({ label, help, ...p }: React.ComponentProps<"input"> & { label: string; help?: string }) => <div className="space-y-1.5"><label className="block font-semibold" htmlFor={p.id ?? p.name}>{label}</label>{help && <p id={`${p.name}-help`} className="text-[.925rem] text-soft">{help}</p>}{p.type === "password" ? <Password id={p.name} aria-describedby={help ? `${p.name}-help` : undefined} {...p} /> : <input id={p.name} className="field" aria-describedby={help ? `${p.name}-help` : undefined} {...p} />}</div>;
 export const Problem = ({ children }: { children?: string }) => children ? <p role="alert" className="rounded-[8px] bg-badbg px-4 py-3 font-semibold text-bad">{children}</p> : null;
 
-export function SignIn() {
+/** `join` is off where the page already has its own way to join. */
+export function SignIn({ join = true }: { join?: boolean }) {
   const { t, place } = useApp(), next = safeNext(useSearchParams().get("next"), START[place]);
   const [factor, setFactor] = useState<string | null>(null), [problem, setProblem] = useState(""), [busy, setBusy] = useState(false), [email, setEmail] = useState(""), [sent, setSent] = useState(false);
   const go = () => arrive(next);
@@ -35,10 +38,11 @@ export function SignIn() {
     setBusy(false);
     if (data?.nextLevel === "aal2" && data.currentLevel !== "aal2") setFactor((await a.mfa.listFactors()).data?.totp[0]?.id ?? null); else go();
   }
+  if (!CONNECTED) return <div className="space-y-5"><Note title="Sign-in opens soon">Accounts are not switched on yet. This is how the page will look.</Note><fieldset disabled className="space-y-5 opacity-70"><Text name="email" type="email" label={t("auth.email")} /><Text name="password" type="password" label={t("auth.password")} /><button type="button" className="btn btn-main w-full">{t("auth.sign_in")}</button></fieldset></div>;
   return <form onSubmit={submit} className="space-y-5"><Problem>{problem}</Problem>
     {factor ? <><Text key="code" name="code" label="Six-digit code" help="Open your authenticator app." inputMode="numeric" autoComplete="one-time-code" required autoFocus /><p className="text-[.95rem] text-soft">Lost your phone? <Link className="link" href="/contact?topic=support">Ask us to help you recover the account</Link>.</p></> : <><Text name="email" type="email" label={t("auth.email")} autoComplete="email" required value={email} onChange={(e) => setEmail(e.target.value)} /><Text name="password" type="password" label={t("auth.password")} autoComplete="current-password" required /></>}
     <button className="btn btn-main w-full" disabled={busy}>{busy ? "Checking…" : factor ? "Confirm" : t("auth.sign_in")}</button>
-    {!factor && <div className="flex flex-wrap justify-between gap-3"><Link className="link" href="/reset-password">I forgot my password</Link>{place !== "admin" && <Link className="link" href={`/sign-up${next === START[place] ? "" : `?next=${encodeURIComponent(next)}`}`}>Join free</Link>}</div>}
+    {!factor && <div className="flex flex-wrap justify-between gap-3"><Link className="link" href="/reset-password">I forgot my password</Link>{join && place !== "admin" && <Link className="link" href={`/sign-up${next === START[place] ? "" : `?next=${encodeURIComponent(next)}`}`}>Join free</Link>}</div>}
     {problem.startsWith("Confirm your email") && <button type="button" className="link" disabled={sent} onClick={async () => { await supabase().auth.resend({ type: "signup", email: email.trim(), options: { emailRedirectTo: location.origin } }); setSent(true); }}>{sent ? "Sent. Check your inbox and spam folder." : "Send the email again"}</button>}</form>;
 }
 

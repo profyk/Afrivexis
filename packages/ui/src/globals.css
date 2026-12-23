@@ -61,6 +61,7 @@
   .link { color: var(--color-blue); text-decoration: underline; text-underline-offset: 3px; text-decoration-thickness: 1px; } .link:hover { text-decoration-thickness: 2px; }
   .field { width: 100%; min-height: 2.75rem; padding: .5rem .75rem; border: 1px solid var(--color-edge); border-radius: 8px; background: var(--color-surface); font-size: 1rem; }
   .field[aria-invalid="true"] { border-color: var(--color-bad); border-width: 2px; }
+  .field::-ms-reveal { display: none; }
   .box { border: 1px solid var(--color-line); border-radius: var(--radius-box); background: var(--color-surface); padding: 1.1rem; }
   .badge { display: inline-flex; align-items: center; gap: .3rem; border-radius: 5px; padding: .1rem .5rem; font-size: .8125rem; font-weight: 600; align-self: center; white-space: nowrap; }
   .rows > * + * { border-top: 1px solid var(--color-line); }

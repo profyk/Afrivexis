@@ -2,6 +2,7 @@
 import { useId, useRef, useState, type FormEvent, type ReactNode } from "react";
 import { AFRICA, ApiError, clean, fromLocalInput, missing, toLocalInput, type Field, type Option, type Row } from "@afrivexis/shared";
 import { useApp } from "./client";
+import { Password } from "./password";
 
 const none: string[] = [];
 function useOptions(f: Field, country?: string): Option[] {
@@ -44,7 +45,8 @@ export function Input({ f, value, onChange, error, country }: { f: Field; value:
   else {
     const type = { email: "email", url: "url", tel: "tel", date: "date", password: "password" }[f.kind as string] ?? "text";
     const numeric = f.kind === "number" || f.kind === "money";
-    control = <input {...aria} type={type} name={f.name} className="field" inputMode={numeric ? "decimal" : undefined} autoComplete={{ email: "email", password: "current-password", tel: "tel" }[f.kind as string] ?? "off"} value={Array.isArray(value) ? value.join(", ") : v ?? ""} maxLength={f.max} placeholder={f.placeholder ?? (f.kind === "url" ? "https://" : undefined)}
+    if (type === "password") control = <Password {...aria} name={f.name} autoComplete={f.name === "password" ? "new-password" : "current-password"} value={v ?? ""} maxLength={f.max} onChange={(e) => onChange(e.target.value)} />;
+    else control = <input {...aria} type={type} name={f.name} className="field" inputMode={numeric ? "decimal" : undefined} autoComplete={{ email: "email", tel: "tel" }[f.kind as string] ?? "off"} value={Array.isArray(value) ? value.join(", ") : v ?? ""} maxLength={f.max} placeholder={f.placeholder ?? (f.kind === "url" ? "https://" : undefined)}
       onChange={(e) => onChange(numeric ? e.target.value.replace(/[^\d.]/g, "") : e.target.value)} />;
   }
   return <div className="space-y-1.5"><label htmlFor={id} className="block font-semibold">{f.label}{mark}{f.kind === "list" && <span className="font-normal text-soft">, separated by commas</span>}</label>{help}{control}</div>;

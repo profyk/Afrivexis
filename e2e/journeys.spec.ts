@@ -128,7 +128,7 @@ test("the website, the admin panel and the merchant portal stay apart", async ({
   await page.goto("/orgs"); expect(new URL(page.url()).origin).toBe(PORTAL);
   await page.goto(`${ADMIN}/opportunities`); expect(new URL(page.url()).origin).toBe(SITE); await page.goto(`${PORTAL}/admin`); expect(new URL(page.url()).origin).toBe(ADMIN);
   for (const at of [ADMIN, PORTAL]) { expect((await page.goto(`${at}/sign-in`))!.headers()["x-robots-tag"]).toContain("noindex"); expect(await (await page.goto(`${at}/robots.txt`))!.text()).toMatch(/Disallow: \/\s/); }
-  await page.goto(PORTAL); await expect(page.getByRole("heading", { level: 1, name: "Merchant portal" })).toBeVisible();
+  await page.goto(PORTAL); await expect(page.getByRole("heading", { level: 1, name: "Sell, hire and get found" })).toBeVisible();
   const staff = await as(browser, "admin"); await staff.goto(ADMIN); expect(new URL(staff.url()).pathname).toBe("/admin"); await staff.goto("/account"); await expect(staff.getByLabel("Password")).toBeVisible(); // a staff sign-in does not reach the website
 });
 
@@ -225,4 +225,14 @@ test("a seller from abroad adds a product, staff approve it, and a buyer finds i
   await mine.getByRole("link", { name }).click(); await expect(mine.getByRole("heading", { name: "Before you buy from abroad" })).toBeVisible(); await expect(mine.getByRole("heading", { name: "African suppliers of something similar" })).toBeVisible();
   await mine.getByRole("button", { name: "Ask the seller" }).click(); await expect(dialog(mine).getByLabel("Your question")).toHaveValue(new RegExp(name)); await dialog(mine).getByRole("button", { name: "Send request" }).click();
   await seller.goto(`${base}/connections`); await expect(seller.getByText(`We are interested in: ${name}`)).toBeVisible();
+});
+
+test("a password can be shown and hidden at every address", async ({ page }) => {
+  for (const at of [SITE, ADMIN, PORTAL]) {
+    await page.goto(`${at}/sign-in`); const box = page.getByLabel("Password"); await box.fill("four random words");
+    await expect(box).toHaveAttribute("type", "password"); await page.getByRole("button", { name: "Show password" }).click(); await expect(box).toHaveAttribute("type", "text"); await expect(box).toHaveValue("four random words");
+    await page.getByRole("button", { name: "Hide password" }).click(); await expect(box).toHaveAttribute("type", "password");
+  }
+  await page.goto(`${ADMIN}/sign-in`); await expect(page.getByRole("link", { name: "Join free" })).toHaveCount(0); await expect(page.getByText("By invitation only")).toBeVisible();
+  await page.goto(PORTAL); await page.getByRole("main").getByRole("link", { name: "Transport" }).click(); await page.waitForURL(/\/sign-up\?next=.*transport/);
 });
