@@ -18,7 +18,7 @@ export function Pick({ name, label, value, options, any = "Any" }: { name: strin
 export function PickCountry({ name, label, value, options, any = "Any" }: { name: string; label: string; value?: string; options?: Option[]; any?: string }) {
   return <div><label htmlFor={`pick-${name}`} className="mb-1 block font-medium">{label}</label><CountryPick key={value} id={`pick-${name}`} name={name} start={value} none={any} options={options ?? AFRICAN_COUNTRIES()} /></div>;
 }
-export function Write({ name, label, value, placeholder }: { name: string; label: string; value?: string; placeholder?: string }) {
+export function Write({ name, label, value, placeholder, type }: { name: string; label: string; value?: string; placeholder?: string; type?: "date" }) {
   const id = useId();
-  return <div><label htmlFor={id} className="mb-1 block font-medium">{label}</label><input id={id} name={name} defaultValue={value ?? ""} placeholder={placeholder} className="field" autoComplete="off" /></div>;
+  return <div><label htmlFor={id} className="mb-1 block font-medium">{label}</label><input id={id} type={type} name={name} defaultValue={value ?? ""} placeholder={placeholder} className="field" autoComplete="off" /></div>;
 }

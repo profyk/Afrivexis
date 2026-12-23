@@ -1,6 +1,6 @@
 import { createHmac } from "node:crypto";
 import { mkdirSync, readFileSync, writeFileSync, existsSync } from "node:fs";
-import { expect, type Browser, type Page } from "@playwright/test";
+import { expect, type Browser, type Locator, type Page } from "@playwright/test";
 
 export const PASSWORD = "demo-only-password-2026", MAIL = process.env.MAIL_URL ?? "http://127.0.0.1:54324";
 export const unique = () => Math.random().toString(36).slice(2, 8);
@@ -62,4 +62,6 @@ export async function remember(browser: Browser, who: string, staff: boolean) {
   if (staff && !existsSync(key)) { await page.goto(`${ADMIN}/account/security`); writeFileSync(key, await twoStep(page)); }
   await page.context().storageState({ path: file(who) });
 }
+/** Types a part of a country's name and takes the first match, as a person would. */
+export async function country(box: Locator, typed: string) { await expect(box).toHaveRole("combobox"); await expect(box).toHaveAttribute("aria-expanded", /./); await box.fill(typed); await box.press("Enter"); await expect(box).toHaveAttribute("aria-expanded", "false"); }
 export const dialog = (page: Page) => page.getByRole("dialog");

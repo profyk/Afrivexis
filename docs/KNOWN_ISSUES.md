@@ -27,12 +27,20 @@
 | Trade rules cover SACU, SADC and AfCFTA only | EAC, COMESA and ECOWAS are named as a hint. A buyer there may miss a lower duty | Add them before those countries open |
 | No duty rate is shown | A buyer looks it up in the official tariff book | Needs a reliable official data source for each country |
 | Import advice is general, with details for South Africa only | A buyer elsewhere is told to ask their own customs office | A researcher adds each country before it opens |
+| Provinces are known for South Africa only | Elsewhere the form asks for the town and leaves the province out | Add rows to `regions` for a country, and the question appears by itself |
+| Privacy law and sanctions of the other 54 countries have not been read | People there can join before a lawyer has looked | Ask the lawyer before advertising in a country. Close one in the admin panel under Countries |
+| The World Bank has no figures for the Sahrawi Republic | Its page says so | Accepted |
 | Sanctions lists are checked by hand | A listed company could be missed between yearly checks | Agree with a lawyer which lists apply, then choose a checking service |
 | File upload is off | Company papers can be listed with dates, not attached | Connect a virus scanner |
-| No lawyer has read the transport rules | A paper could be missing or described wrongly | Both questions are in the admin panel under Legal and compliance |
-| Transport papers are checked by phone or website, one by one | Slow when many carriers join. The offices offer no automatic check that we know of | Ask the road freight council and the railway regulator for a register we can read |
+| No lawyer has read the transport rules, by road, rail, air or sea | A paper could be missing or described wrongly | The questions are in the admin panel under Legal and compliance |
+| Transport papers are checked by phone or website, one by one | Slow when many carriers join. The offices offer no automatic check that we know of | Ask the road freight council, the railway regulator, the Civil Aviation Authority and SARS for a register we can read |
 | A transport company can still list a plain "service" on its page without papers | Its page then says that no transport papers are confirmed | Accepted. Only Find transport promises confirmed papers |
 | The phone app has no transport search | People use the website, which works on a phone | On the roadmap |
+| No lawyer has read the farming rules | A paper could be missing or described wrongly | Both questions are in the admin panel under Legal and compliance |
+| Foot and mouth disease areas change faster than our texts | A buyer could think that an animal may move when it may not | The page sends people to the state veterinarian, the rule is read again by 28 February 2027, and staff can hide all of it with one switch |
+| Farm papers are checked by phone, one by one | Slow when many farmers join | Ask Milk SA and the Registrar of Animal Identification for a list we can read |
+| A farmer can still list meat or milk as a plain product on its page without papers | Its page shows no confirmed farm papers | Accepted for now. Only Buy from farmers promises confirmed papers |
+| Harvests are not in the phone app, and work only online | A farmer without a connection cannot change an advert | The website works on a phone. The app and WhatsApp updates are on the roadmap |
 | WhatsApp message format is unconfirmed | Alerts could be refused by Meta | Try with Meta's test number before turning it on |
 | Four languages are drafts | Wording may be wrong | A fluent speaker checks each in the admin panel |
 | All legal documents are drafts | They say so on the page | Lawyer |

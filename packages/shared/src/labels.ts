@@ -24,6 +24,8 @@ export const STATUS: Record<string, { label: string; tone: Tone; means: string }
   refused: { label: "Sent back", tone: "bad", means: "Read the note, change it and it is looked at again." },
   confirmed: { label: "Confirmed", tone: "good", means: "A person at Afrivexis confirmed it with the office that gave it." },
   needs_papers: { label: "Papers needed", tone: "warn", means: "Not public until every paper for this work is confirmed." },
+  needs_health: { label: "Confirm their health", tone: "warn", means: "Not public until you say again that the animals are healthy." },
+  sold_out: { label: "Sold out", tone: "plain", means: "Buyers do not see it now." },
   under_review: { label: "In review", tone: "info", means: "Waiting for a reviewer." },
 };
 /** Where an invoice stands. */
@@ -32,7 +34,7 @@ export type Tone = "good" | "warn" | "bad" | "info" | "plain" | "gold";
 export const GROUPS = { youth: "Young people", women: "Women", first_business: "First-time business owners", township_rural: "Township and rural", disabled_people: "People with disabilities" };
 export const PAY = { paid: "Paid", unpaid: "Unpaid", training: "Training with allowance", volunteer: "Volunteer" };
 export const STAGE = { proposed: "Proposed", funded: "Funded", approved: "Approved", active: "Active", completed: "Completed" };
-export const COMPANY_TYPE = { manufacturer: "Manufacturer", wholesaler: "Wholesaler", distributor: "Distributor", retailer: "Retailer", importer: "Importer", exporter: "Exporter", producer: "Producer or grower", cooperative: "Cooperative", contractor: "Contractor", professional_services: "Professional services", logistics: "Transport and logistics", technology: "Technology", consultant: "Consultant", support_organisation: "Support organisation", investor: "Investor", training_provider: "Training provider" };
+export const COMPANY_TYPE = { manufacturer: "Manufacturer", wholesaler: "Wholesaler", distributor: "Distributor", retailer: "Retailer", importer: "Importer", exporter: "Exporter", producer: "Farmer or grower", cooperative: "Cooperative", contractor: "Contractor", professional_services: "Professional services", logistics: "Transport and logistics", technology: "Technology", consultant: "Consultant", support_organisation: "Support organisation", investor: "Investor", training_provider: "Training provider" };
 export const OWNERSHIP = { women_owned: "Women-owned", youth_owned: "Youth-owned", township: "Township", rural: "Rural", cooperative: "Cooperative", disability_owned: "Disability-owned" };
 export const PERSON = { entrepreneur: "Entrepreneur", youth_entrepreneur: "Young entrepreneur", student: "Student", professional: "Professional", job_seeker: "Looking for work", artisan: "Artisan", informal_business: "Informal business", sme: "Small business owner", supplier: "Supplier", buyer: "Buyer", exporter: "Exporter", farmer: "Farmer", investor: "Investor", mentor: "Mentor", researcher: "Researcher", ngo: "NGO worker", government: "Government official" };
 export const INSTITUTION = { government: "Government body", ngo: "NGO", chamber: "Business chamber", funder: "Funder", university: "University or college", support_organisation: "Business support organisation", bank: "Bank", insurer: "Insurer", telecom: "Telecoms company", corporate: "Large company" };
@@ -77,10 +79,20 @@ export const JOB_EVENT: Record<string, string> = { won: "Job recorded", dates_se
 export const CASE_REASON: Record<string, string> = { late: "The job is late", no_dates: "No dates were agreed", no_answer: "The client did not answer", proof: "Proof to check", new_dates: "New dates asked", end: "Wants to end the job", problem: "A problem was reported", fraud: "Fraud was reported", report: "A report about the business" };
 export const CASE_OUTCOME: Record<string, string> = { none: "The job goes on as it is", confirm: "The work is finished", send_back: "The work must be put right", more_time: "There is a new finish date", end: "The job is closed" };
 export const MEASURE: Record<string, string> = { none: "No measure", warning: "Written warning", hold: "No new work until we lift it", ban: "Ban from Afrivexis" };
-export const CARRY_BY = { road: "Truck", rail: "Train" };
-export const LOAD = { general: "General goods", refrigerated: "Cold or frozen", bulk: "Loose goods, such as grain or coal", containers: "Containers", vehicles: "Vehicles", livestock: "Live animals", oversize: "Very large or heavy loads" };
+/** The kinds of transport work. The first four go from one place to another. The others work at one place, and may serve more countries from there. */
+export const CARRY_BY = { road: "Truck", rail: "Train", air: "Aircraft", sea: "Ship", forwarding: "Freight forwarder", clearing: "Customs clearing agent", storage: "Warehouse", port: "Port services", airport: "Airport services", repair: "Aircraft repair" };
+export const CARRIERS = { road: "Trucks", rail: "Trains", air: "Airlines and air charter", sea: "Shipping lines", forwarding: "Freight forwarders", clearing: "Customs clearing agents", storage: "Warehouses", port: "Port services", airport: "Airports and cargo handling", repair: "Aircraft workshops", any: "Every company" };
+export const PAPER_WHEN: Record<string, string> = { domestic: "for flights inside the country", cross_border: "when a border is crossed", dangerous_goods: "for dangerous goods" };
+export const travels = (mode?: string) => ["road", "rail", "air", "sea"].includes(mode ?? "");
+export const LOAD = { general: "General goods", refrigerated: "Cold or frozen", bulk: "Loose goods, such as grain or coal", containers: "Containers", vehicles: "Vehicles", livestock: "Live animals", oversize: "Very large or heavy loads", people: "People, by charter flight" };
 export const HOW_OFTEN = { daily: "Every day", weekly: "Every week", monthly: "Every month", on_request: "When you ask" };
-export const CARRIED_BY = { own: "Its own vehicles or trains", partners: "Partners it hires" };
+export const CARRIED_BY = { own: "The company itself, with its own equipment", partners: "Partners it hires" };
+/** What a farm sells. The kind decides which rules and papers there are. */
+export const PRODUCE = { vegetables: "Vegetables", fruit: "Fruit", grain: "Maize, beans and other grain", nuts: "Nuts", eggs: "Eggs", poultry: "Live chickens and other birds", livestock: "Cattle, sheep, goats or pigs", meat: "Meat", dairy: "Milk and dairy", honey: "Honey", plants: "Seedlings, plants and flowers", fibre: "Wool, cotton and hides", feed: "Hay and animal feed", processed: "Prepared food, such as jam or flour" };
+export const UNIT: Record<string, [one: string, many: string]> = { kg: ["kg", "kg"], tonne: ["tonne", "tonnes"], bag: ["bag", "bags"], crate: ["crate", "crates"], box: ["box", "boxes"], bunch: ["bunch", "bunches"], tray: ["tray", "trays"], dozen: ["dozen", "dozen"], head: ["animal", "animals"], litre: ["litre", "litres"], bale: ["bale", "bales"], each: ["piece", "pieces"] };
+export const QUALITY = { class_1: "Class 1", class_2: "Class 2", class_3: "Class 3", lowest: "Lowest class", unclassified: "Not classed", mixed: "Mixed" };
+export const HARVEST = { once: "Once", weekly: "Every week", monthly: "Every month" };
+export const HANDOVER = { collect: "The buyer collects", deliver: "The farmer delivers", both: "Collect or have it delivered" };
 export const CURRENCIES = ["ZAR", "USD", "EUR", "GBP", "KES", "NGN", "GHS", "BWP", "NAD", "ZMW", "TZS", "UGX", "RWF", "XOF", "XAF", "EGP", "MAD", "ETB", "CNY", "INR", "JPY", "AED", "TRY", "BRL", "AOA", "BIF", "CDF", "CVE", "DJF", "DZD", "ERN", "GMD", "GNF", "KMF", "LRD", "LSL", "LYD", "MGA", "MRU", "MUR", "MWK", "MZN", "SCR", "SDG", "SLE", "SOS", "SSP", "STN", "SZL", "TND", "ZWG"].map((c) => ({ value: c, label: c }));
 /** Where a merchant's own forms start: its country, and the money used there. */
 export const homeOf = (o: { country_code?: string; international?: boolean } | undefined, countries: { code: string; currency: string }[]) => { const code = o?.international ? undefined : o?.country_code; return { country_code: code, currency: countries.find((c) => c.code === code)?.currency ?? "USD" }; };

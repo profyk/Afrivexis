@@ -1,6 +1,6 @@
 "use client";
 import { useId, useRef, useState, type FormEvent, type ReactNode } from "react";
-import { AFRICA, ApiError, byLabel, clean, countryName, fromLocalInput, missing, toLocalInput, type Field, type Option, type Row } from "@afrivexis/shared";
+import { AFRICA, ApiError, byLabel, clean, countryName, fromLocalInput, missing, toLocalInput, type Field, type Row } from "@afrivexis/shared";
 import { useApp } from "./client";
 import { CountryPick, type Country } from "./country";
 import { Flag } from "./flag";

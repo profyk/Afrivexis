@@ -5,7 +5,7 @@ import { useApp } from "@/lib/app";
 import { SITE } from "@/lib/env";
 import { EmailCode, Providers } from "@/lib/providers";
 import { demo, supabase } from "@/lib/supabase";
-import { Btn, Form, H1, Note, P, Screen, web } from "@/lib/ui";
+import { Btn, Form, H1, Note, Screen, web } from "@/lib/ui";
 export default function SignUp() {
   const { meta } = useApp(), [sent, setSent] = useState(""), stop = (m: string) => { throw new ApiError(400, "sign_up", m); };
   if (sent) return <Screen title="Join free"><H1>Confirm your email</H1><EmailCode email={sent} done={() => router.dismissTo("/")} /></Screen>;

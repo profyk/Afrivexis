@@ -1,6 +1,6 @@
 "use client";
 import { useState } from "react";
-import { COUNTRY, count, day, money, opts, words, type Field, type Row } from "@afrivexis/shared";
+import { COUNTRY, count, day, money, words, type Field, type Row } from "@afrivexis/shared";
 import { Nation } from "@afrivexis/ui/flag";
 import { pick, say, reason, Search, Table, useSend, type AdminProps } from "./admin";
 import { FormButton, Head } from "@afrivexis/ui/area";

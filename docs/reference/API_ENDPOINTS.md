@@ -1,6 +1,6 @@
 # API endpoints
 
-Made by `scripts/reference.py`. 528 endpoints.
+Made by `scripts/reference.py`. 539 endpoints.
 
 ## Admin
 
@@ -193,6 +193,22 @@ Made by `scripts/reference.py`. 528 endpoints.
 | POST | `/api/v1/desk/email/preview` | Shows the email with example words. With `send`, it also goes to the person's own inbox, and to nobody else. |
 | GET | `/api/v1/desk/email/log` | Whether emails arrived. Addresses are shortened and the text is never shown, because it belongs to the member. |
 | POST | `/api/v1/desk/email/log/{eid}/retry` | Retry |
+
+## Farming
+
+| Method | Address | What it does |
+|---|---|---|
+| GET | `/api/v1/farming` | What is ready first comes first. A check of the company is shown, but does not push a small farmer down. |
+| GET | `/api/v1/farming/rules` | The rules for selling farm products, the papers we confirm, and where a farmer finds help. A rule past its check date is left out until a person reads it again. |
+| GET | `/api/v1/farming/{fid}` | One |
+| GET | `/api/v1/organisations/{org}/farming` | Mine |
+| PUT | `/api/v1/organisations/{org}/farming/papers/{code}` | Send Paper |
+| POST | `/api/v1/organisations/{org}/farming/produce` | Add |
+| PUT | `/api/v1/organisations/{org}/farming/produce/{fid}` | Change |
+| PATCH | `/api/v1/organisations/{org}/farming/produce/{fid}` | Left |
+| DELETE | `/api/v1/organisations/{org}/farming/produce/{fid}` | Drop |
+| GET | `/api/v1/desk/farming` | Queue |
+| POST | `/api/v1/desk/farming/{pid}` | Review |
 
 ## Growth
 

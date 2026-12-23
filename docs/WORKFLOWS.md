@@ -20,6 +20,16 @@ Imported notices that nobody has checked appear as "Unverified lead". With `seco
 
 **Merchants and investors** choose "Sell or invest" on the website and join in the portal, in five steps: about you, your email, your business, what you do, check and open. The answers about the business are kept on the device, so they can stop and go on later. Proof for the checks is asked for afterwards.
 
+**Countries.** Everyone chooses their own country from a list with flags, or types a part of its name. Older and local names work too, such as Swaziland or Ivory Coast. A business says where it is: any African country, the province where we know the provinces, and the town. Under **Countries** in the admin panel each has a status:
+
+| Status | Meaning |
+|---|---|
+| Open to join | People and businesses can join, post general offers and be found. This is the start for every country |
+| Full service | We also know its rules and official sources. Today that is South Africa |
+| Closed for now | No new merchant accounts. The accounts that exist stay |
+
+Offers that need legal papers follow their own lists, see transport and farming below. The portal tells a merchant what is open in their country while they join.
+
 Someone who leaves before typing the code gets a new one when they sign in. With Google or Apple there is no code when they have confirmed the address, but everyone still gives their age and accepts the terms. Staff join by invitation only. An institution can start straight away, labelled "Institution not confirmed" until staff approve it.
 
 ## Posting as a merchant
@@ -61,19 +71,36 @@ A seller from outside Africa can't post tenders, jobs or news, ask for quotation
 
 The switch `international_sellers` stops all of this at once. African suppliers keep their products.
 
-## Truck and train companies
+## Transport companies
 
-1. A transport company opens a merchant account and chooses Transport. Its portal page **Trucks and trains** shows what is left to do.
-2. It adds a service: truck or train, route, load, how often, dangerous goods or not, and whether it carries the load itself or hires partners. It agrees to the rules for carriers: safe vehicles, rest for drivers, pay and conditions from the agreement that covers the workers, and freedom to join a union.
+1. A transport company opens a merchant account and chooses Transport. Its portal page **Transport services** shows what is left to do.
+2. It adds a service and says what kind it is: truck, train, aircraft, ship, freight forwarder, customs clearing agent, warehouse, port services, airport services or aircraft repair. The first four have a route. The others work at one place, and forwarders and clearing agents name the countries they serve. It agrees to the rules for transport companies: safe equipment, rest for workers, pay and conditions from the agreement that covers the workers, and freedom to join a union.
 3. The page then asks only for the papers that this work needs. Each one shows the law or labour agreement behind it, with the official source. The company answers in words and a number, or says why a paper does not apply.
 4. A reviewer confirms each paper with the office that gave it, under **Transport papers** in the admin panel, and writes down where and until when. Nobody can approve for their own organisation.
 5. The service is public only while every needed paper is confirmed and the company page is published. When one paper ends, only the services that need it leave the search.
 6. Thirty days before a paper ends, the company gets a reminder. A renewal waits beside the paper that is still valid.
-7. Clients search under **Find transport** by route, kind of load, weight or country, read which papers were confirmed, and write to the carrier. They agree the contract and pay directly.
+7. Clients search under **Find transport** by kind of service, route, kind of load, weight or country, read which papers were confirmed, and write to the company. They agree the contract and pay directly.
 
-The public page **Rules for carriers** lists the papers and the rules. The words live in the trade rules with the topic `transport`, so staff change them under Trade rules, and a rule past its check date is hidden until a person reads it again. We name unions and agreements only to say which rules hold, never as support for a company.
+**Borders.** Trucks and trains stay within Africa. Air and sea routes may start or end in any country on our list, as long as one end is in Africa. A flight inside the country and a flight across a border each need their own licence. A page about a route between two African countries links to what the African trade agreements say. Aircraft may carry people by charter only: single tickets are not sold here.
 
-A country without a list of papers stays closed: add its rows to `transport_requirements` after a person has read its law. Today that is South Africa only. The switch `transport` turns all of this off at once.
+The public page **Rules for transport companies** lists the papers and the rules. The words live in the trade rules with the topic `transport`, so staff change them under Trade rules, and a rule past its check date is hidden until a person reads it again. We name unions and agreements only to say which rules hold, never as support for a company.
+
+A country without a list of papers stays closed: add its rows to `transport_requirements` after a person has read its law. Today that is South Africa only: its companies can go anywhere, but a company from another country waits until its own rules are in. The switch `transport` turns all of this off at once.
+
+## Farmers
+
+Switch: `farming`. South Africa only, until a person has read the law of another country and added its rows to `farm_requirements`.
+
+1. A farmer, or a group of farms that sells together, opens a merchant account and chooses Farmer. Registration is not needed to start.
+2. Under **Harvests and animals** it says what it sells, how much, how often, from when until when, the nearest town and who moves it. It agrees to the rules for farmers. Two short answers make its page public.
+3. Vegetables, fruit, grain, nuts, eggs, live birds, honey, plants, wool and feed show at once. Cattle, sheep, goats, pigs, meat, dairy and prepared food show only while every paper in `farm_requirements` is confirmed. The papers, the staff desk **Farm papers** and the reminders are the same code as for transport, in `app/papers.py`.
+4. Words such as organic, free range or grass-fed need the name of the system behind them. We show it as the farmer's own words.
+5. One tap says that something is sold out, how much is left, or that the animals are still healthy. An advert for cattle, sheep, goats or pigs leaves the search when the owner has not confirmed their health for 30 days. We remind on day 25. Everything leaves the search after its last day, with a reminder three days before.
+6. Buyers search under **Buy from farmers**. What is ready first comes first, so a small farm is not pushed down. They write to the farm, agree the terms and pay it directly.
+7. The farmer sees open requests from buyers of farm products, finds a truck, and sends an invoice from the same page.
+
+We show the nearest town and never the place of the farm, because animals and equipment get stolen. The words of the law live in the trade rules with the topics `farming` and `farm_help`. The column `produce` says which kinds a rule is about, and an empty list means all. A rule past its check date is hidden until a person reads it again.
+
 ## African trade rules
 
 1. A supplier says where a product is made, where it delivers, and which certificate of origin it can give.
