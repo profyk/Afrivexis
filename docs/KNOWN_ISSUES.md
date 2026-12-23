@@ -31,8 +31,8 @@
 | Import advice is general, with details for South Africa only | A buyer elsewhere is told to ask their own customs office | A researcher adds each country before it opens |
 | Sanctions lists are checked by hand | A listed company could be missed between yearly checks | Agree with a lawyer which lists apply, then choose a checking service |
 | File upload is off | Company papers can be listed with dates, not attached | Connect a virus scanner |
-| No lawyer has read the transport rules | A paper could be missing or described wrongly | Both questions are in the admin panel under Legal and compliance |
-| Transport papers are checked by phone or website, one by one | Slow when many carriers join. The offices offer no automatic check that we know of | Ask the road freight council and the railway regulator for a register we can read |
+| No lawyer has read the transport rules, by road, rail, air or sea | A paper could be missing or described wrongly | The questions are in the admin panel under Legal and compliance |
+| Transport papers are checked by phone or website, one by one | Slow when many carriers join. The offices offer no automatic check that we know of | Ask the road freight council, the railway regulator, the Civil Aviation Authority and SARS for a register we can read |
 | A transport company can still list a plain "service" on its page without papers | Its page then says that no transport papers are confirmed | Accepted. Only Find transport promises confirmed papers |
 | The phone app has no transport search | People use the website, which works on a phone | On the roadmap |
 | No lawyer has read the farming rules | A paper could be missing or described wrongly | Both questions are in the admin panel under Legal and compliance |
@@ -40,6 +40,12 @@
 | Farm papers are checked by phone, one by one | Slow when many farmers join | Ask Milk SA and the Registrar of Animal Identification for a list we can read |
 | A farmer can still list meat or milk as a plain product on its page without papers | Its page shows no confirmed farm papers | Accepted for now. Only Buy from farmers promises confirmed papers |
 | Harvests are not in the phone app, and work only online | A farmer without a connection cannot change an advert | The website works on a phone. The app and WhatsApp updates are on the roadmap |
+| No lawyer has read the mining, oil and gas rules | A paper could be missing or described wrongly | The questions are in the admin panel under Legal and compliance |
+| New mining and petroleum laws are on their way | A text could become old before its check date | Staff read each rule again by its date. The Upstream Petroleum Resources Development Act was signed but had not started when we wrote this |
+| Two texts of the law give different sizes for a mining permit | A small miner could read the wrong limit | We say 5 hectares, from the text of the Act, and ask people to confirm it with the regional office |
+| The block on gold, diamonds, explosives and mining rights reads words | Somebody can write around it, or an honest product can be refused | Staff read every mining, oil and gas advert. The words are in `app/forbidden.py`, with tests |
+| A company can still list coal or equipment as a plain product without papers | Its page then says that no licence is confirmed when it chose Mining or Oil and gas as its type | Fuel and cooking gas are refused as plain products. Only Mining, oil and gas promises confirmed papers |
+| The phone app has no mining, oil and gas search | People use the website, which works on a phone | On the roadmap |
 | WhatsApp message format is unconfirmed | Alerts could be refused by Meta | Try with Meta's test number before turning it on |
 | Four languages are drafts | Wording may be wrong | A fluent speaker checks each in the admin panel |
 | All legal documents are drafts | They say so on the page | Lawyer |

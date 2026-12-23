@@ -7,6 +7,7 @@ from fastapi import APIRouter
 
 from ..context import Ctx, Public, User
 from ..errors import conflict, invalid, not_found
+from ..forbidden import ELSEWHERE, needs_licence, refuse
 from ..notify import notify_org
 from ..scam import caution, warnings
 from ..search import COUNTED
@@ -74,6 +75,10 @@ async def check_product(ctx: Ctx, org: UUID, body: Any, iid: UUID | None = None)
         raise invalid("delivers_to", "Choose countries in Africa.")
     if body.price_from is not None and not body.currency:
         raise invalid("currency", "Choose the currency of the price.")
+    refuse("name", body.name)
+    refuse("description", body.category, body.description)
+    if body.kind != "capability" and needs_licence(body.name):
+        raise invalid("name", ELSEWHERE)
     await check_proof(ctx.db, body.made_in, body.origin_proof)
     if not await ctx.db.val("select international from organisations where id = %(o)s", o=org):
         return

@@ -27,8 +27,9 @@
 | Opportunities, saved searches, alerts, reports of errors | `opportunities` | On |
 | Company pages, directory, verification | `companies` | On |
 | Products from African suppliers, and from checked sellers outside Africa | `companies`, `international_sellers` | On. Staff look at each product from abroad first |
-| Truck and train companies advertise routes, with their legal papers checked | `transport` | On. South African companies only, goods only, not passengers |
+| Transport companies advertise by road, rail, air and sea, with forwarding, customs clearing, storage, port and airport services. Their legal papers are checked | `transport` | On. South African companies only, on routes to any country on our list. People travel by charter flight only |
 | Farmers sell harvests and animals, with papers checked for livestock, meat, dairy and prepared food | `farming` | On. South African farms only |
+| Mining, oil and gas companies advertise minerals, fuel, gas, equipment and services, after their licence is confirmed and staff read the advert | `extractives` | On. South African companies only. No gold, platinum, rough diamonds, explosives, mining rights or fuel allocations |
 | African trade rules on products, and a page to check two countries | `trade_rules` | On. Staff check each rule again before its date |
 | Gaps entrepreneurs can fill, with figures, first steps and a sum to test an idea | `gaps` | On. Staff check each figure again before its date |
 | Industry pages in six groups, each with its own questions for companies | `sector_pages` | On |
