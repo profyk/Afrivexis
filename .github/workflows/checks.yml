@@ -44,7 +44,8 @@ jobs:
         run: python3 scripts/content_to_sql.py && git diff --exit-code supabase/migrations
       - name: Lint and known weaknesses
         working-directory: services/api
-        run: uv run ruff check . && uv run pip-audit
+        # CVE-2026-137940: a crash in Pillow's ImageMath, which we never load. No fixed version yet. Profy allowed this one on 23 December 2026. Remove it once Pillow has a fix.
+        run: uv run ruff check . && uv run pip-audit --ignore-vuln CVE-2026-137940
       - name: Tests, including who can see what
         working-directory: services/api
         run: uv run pytest -q
