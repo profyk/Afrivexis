@@ -8,7 +8,7 @@ import time
 import pytest
 from PIL import Image
 
-from app import mux, pictures
+from app import checks, mux, pictures
 from app.config import settings
 from app.jobs import empty_trash
 
@@ -25,6 +25,19 @@ def photo(size=(3000, 1500), kind="JPEG", place=True) -> bytes:
         exif.get_ifd(0x8825)[1] = "S"  # where it was taken
     img.save(out, kind, exif=exif)
     return out.getvalue()
+
+
+@pytest.fixture(autouse=True)
+def video_site(monkeypatch):
+    """Stands in for YouTube and Vimeo. A test sets what they answer."""
+    says = {"answer": (None, "Our film")}
+
+    async def ask(provider, key, seconds=0):
+        if says["answer"] is None:
+            raise checks.TryLater
+        return says["answer"]
+    monkeypatch.setattr(checks, "ask_site", ask)
+    return says
 
 
 @pytest.fixture
@@ -49,7 +62,7 @@ async def add(p, org, data=None, ok=201, **form):
 
 
 def test_a_picture_is_drawn_again_without_hidden_data():
-    large, small, w, h = pictures.draw(photo())
+    large, small, w, h, _, _ = pictures.draw(photo())
     assert (w, h) == (1200, 2400)
     for data, longest in ((large, 2400), (small, 640)):
         with Image.open(io.BytesIO(data)) as img:

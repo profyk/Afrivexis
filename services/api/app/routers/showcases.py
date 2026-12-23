@@ -8,7 +8,7 @@ from uuid import UUID, uuid4
 from fastapi import APIRouter
 from pydantic import Field, StringConstraints
 
-from .. import pictures
+from .. import checks, pictures
 from ..context import Ctx, Public, User
 from ..errors import conflict, invalid, not_found
 from ..notify import notify_org
@@ -134,7 +134,7 @@ async def one(sid: UUID, ctx: User):
     s = await _own(ctx, sid)
     s.pop("reviewed_by")
     async with ctx.db.system() as db:  # pictures already on the job, to choose from
-        s["job_pictures"] = [public_picture(m) for m in await db.all(f"select {MEDIA} from media where project_id = %(p)s and organisation_id = %(o)s and status <> 'processing' order by created_at", p=s["project_id"], o=s["organisation_id"])] if s["project_id"] else []  # noqa: S608
+        s["job_pictures"] = [public_picture(m) for m in await db.all(f"select {MEDIA} from media where project_id = %(p)s and organisation_id = %(o)s and status not in ('processing','broken') order by created_at", p=s["project_id"], o=s["organisation_id"])] if s["project_id"] else []  # noqa: S608
     return s
 
 
@@ -145,7 +145,7 @@ async def edit(sid: UUID, body: ShowIn, ctx: User):
     await _check(ctx, s["organisation_id"], body, sid)
     async with ctx.db.system() as db:
         if s["project_id"] and body.project_id != s["project_id"]:
-            await db.run("update media set showcase_id = null, status = 'waiting', reviewed_by = null, reviewed_at = null where showcase_id = %(s)s and project_id is not null", s=sid)
+            await db.run("update media set showcase_id = null, status = case when status = 'broken' then status else 'waiting' end, reviewed_by = null, reviewed_at = null where showcase_id = %(s)s and project_id is not null", s=sid)
         await db.update("showcases", {"id": sid}, {**body.model_dump(), "status": "draft", "reviewed_by": None, "reviewed_at": None}, "id")
     await ctx.audit("showcase.edited", org=s["organisation_id"], target=("showcase", sid))
     return {"id": sid, "status": "draft"}
@@ -165,8 +165,8 @@ async def pick(sid: UUID, body: PickIn, ctx: User):
         own = await db.val("select count(*) from media where showcase_id = %(s)s and project_id is null", s=sid)
         if own + len(set(body.media_ids)) > MOST["showcase"]:
             raise conflict("full", f"You can add up to {MOST['showcase']} here.")
-        await db.run("update media set showcase_id = null, status = 'waiting', reviewed_by = null, reviewed_at = null where showcase_id = %(s)s and project_id is not null and id <> all(%(m)s)", s=sid, m=body.media_ids)
-        n = await db.run("update media set showcase_id = %(s)s where project_id = %(p)s and organisation_id = %(o)s and status <> 'processing' and id = any(%(m)s)", s=sid, p=s["project_id"], o=s["organisation_id"], m=body.media_ids)
+        await db.run("update media set showcase_id = null, status = case when status = 'broken' then status else 'waiting' end, reviewed_by = null, reviewed_at = null where showcase_id = %(s)s and project_id is not null and id <> all(%(m)s)", s=sid, m=body.media_ids)
+        n = await db.run("update media set showcase_id = %(s)s where project_id = %(p)s and organisation_id = %(o)s and status not in ('processing','broken') and id = any(%(m)s)", s=sid, p=s["project_id"], o=s["organisation_id"], m=body.media_ids)
     await ctx.audit("showcase.pictures", org=s["organisation_id"], target=("showcase", sid), changes={"chosen": n})
     return {"chosen": n}
 
@@ -182,7 +182,7 @@ async def move(sid: UUID, body: Move, ctx: User):
         raise conflict("not_now", "This step is not possible right now.")
     async with ctx.db.system() as db:
         if body.status == "in_review":
-            if not await db.val("select 1 from media where showcase_id = %(s)s and status <> 'processing'", s=sid):
+            if not await db.val("select 1 from media where showcase_id = %(s)s and status not in ('processing','broken')", s=sid):
                 raise conflict("empty", "Add at least one picture first.")
             if await db.val("select 1 from media where showcase_id = %(s)s and status = 'processing'", s=sid):
                 raise conflict("not_ready", "Your video is still being prepared. We tell you when it is ready, and then you can send this.")
@@ -207,10 +207,10 @@ async def queue(ctx: User, status: Literal["in_review", "live", "refused"] = "in
     await ctx.require_staff("content.publish")
     async with ctx.db.system() as db:
         rows = await db.all(f"select {CARD}, s.client_name, s.review_note, o.id as organisation_id, o.verification_level, s.project_id is not null as from_job from {FROM} where s.status = %(s)s order by s.updated_at limit 100", s=status)  # noqa: S608
-        found = await db.all(f"select {MEDIA} from media where showcase_id = any(%(i)s) order by sort, created_at", i=[r["id"] for r in rows])  # noqa: S608
+        found = await db.all(f"select {MEDIA}, check_status, warnings from media where showcase_id = any(%(i)s) order by sort, created_at", i=[r["id"] for r in rows])  # noqa: S608
     for r in rows:
         r.pop("path")
-        r["media"] = [public_picture(dict(m)) for m in found if m["showcase_id"] == r["id"]]
+        r["media"] = [public_picture(m | {"warnings": checks.explain(m["warnings"])}) for m in found if m["showcase_id"] == r["id"]]
     return rows
 
 

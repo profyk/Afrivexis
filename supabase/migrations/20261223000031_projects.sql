@@ -122,7 +122,7 @@ create index media_showcase on app.media (showcase_id) where showcase_id is not 
 -- A deleted gallery entry never takes the proof on a job with it.
 create function app.keep_proof() returns trigger language plpgsql security definer set search_path = app, pg_temp as $$
 begin
-  update media set showcase_id = null, status = 'waiting', reviewed_by = null, reviewed_at = null where showcase_id = old.id and project_id is not null;
+  update media set showcase_id = null, status = case when status = 'broken' then status else 'waiting' end, reviewed_by = null, reviewed_at = null where showcase_id = old.id and project_id is not null;
   return old;
 end $$;
 create trigger keep_proof before delete on app.showcases for each row execute function app.keep_proof();

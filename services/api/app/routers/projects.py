@@ -8,6 +8,7 @@ from uuid import UUID
 from fastapi import APIRouter
 from pydantic import AwareDatetime, BeforeValidator, Field, StringConstraints
 
+from .. import checks
 from .. import projects as jobs
 from ..context import Ctx, User
 from ..errors import conflict, forbidden, invalid, not_found
@@ -21,7 +22,7 @@ Side = Literal["contractor", "client"]
 Work = Literal["goods", "services", "works"]
 Note = Annotated[str, BeforeValidator(lambda v: v or ""), StringConstraints(strip_whitespace=True, max_length=2000)]  # an empty box in a form arrives as null
 LATE = "(p.due_at < now() and p.status in ('planned','in_progress'))"
-PICTURES = "select id, kind, about, path, width, height, size_bytes, small_bytes, provider, video_id, seconds, status, stage, created_at, organisation_id from media where project_id = %(p)s and status <> 'processing' order by created_at"
+PICTURES = "select id, kind, about, path, width, height, size_bytes, small_bytes, provider, video_id, seconds, status, stage, created_at, organisation_id from media where project_id = %(p)s and status not in ('processing','broken') order by created_at"
 
 
 # ---------- Reading ----------
@@ -349,7 +350,7 @@ async def finish(pid: UUID, body: FinishIn, ctx: User):
     if len(body.proof_note) < 20:
         raise invalid("proof_note", "Describe what you delivered in a sentence or two.")
     async with ctx.db.system() as db:
-        seen = await db.val("select count(*) from media where project_id = %(p)s and stage = 'finished' and status <> 'processing'", p=pid)
+        seen = await db.val("select count(*) from media where project_id = %(p)s and stage = 'finished' and status not in ('processing','broken')", p=pid)
         if p["kind"] == "works" and seen < 2:
             raise conflict("proof_missing", "Add at least two pictures of the finished work first.")
         if p["kind"] != "works" and not seen and not body.proof_reference:
@@ -520,7 +521,7 @@ async def desk_one(cid: UUID, ctx: User):
         if p and c["status"] in WAIT:
             keep = "id ref origin title description kind place country_code client_name status starts_at due_at first_due_at started_at finished_at finish_sent_at progress proof_note proof_reference sent_back ask".split()
             c["job"] = {k: p[k] for k in keep} | {"outside_client": p["client_org"] is None, "contractor": await db.val("select name from organisations where id = %(o)s", o=p["contractor_org"]),
-                "events": await db.all("select id, kind, side, note, data, created_at from project_events where project_id = %(p)s order by id desc limit 300", p=p["id"]), "media": [public_picture(m) for m in await db.all(PICTURES, p=p["id"])],
+                "events": await db.all("select id, kind, side, note, data, created_at from project_events where project_id = %(p)s order by id desc limit 300", p=p["id"]), "media": [public_picture(m | {"warnings": checks.explain(m["warnings"])}) for m in await db.all(PICTURES.replace(" from media", ", check_status, warnings from media"), p=p["id"])],
                 "notice": await db.one("select id, ref, title, source_url from opportunities where id = %(i)s", i=p["opportunity_id"])}
     await ctx.audit("project_case.opened_by_staff", org=c["organisation_id"], target=("project_case", cid))
     return c
