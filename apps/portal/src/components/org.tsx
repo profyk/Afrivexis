@@ -3,7 +3,7 @@ import dynamic from "next/dynamic";
 import Link from "@afrivexis/ui/link";
 import { useRouter, useSearchParams } from "next/navigation";
 import { useState, type ComponentType } from "react";
-import { day, organisationForm, plural, words, type Row } from "@afrivexis/shared";
+import { abroad, day, organisationForm, plural, words, type Row } from "@afrivexis/shared";
 import { CATEGORIES } from "@/lib/merchants";
 import { Area, FormButton, Gate, Head, type NavItem } from "@afrivexis/ui/area";
 import { Act, Loading, useApp, useLoad, View } from "@afrivexis/ui/client";
@@ -13,13 +13,14 @@ import { Badge, Closing, Empty, Facts, Note, Out, PageHead } from "@afrivexis/ui
 export type OrgProps = { org: string; o: Row; can: (p: string) => boolean; reload: () => void; path: string[] };
 const load = (f: () => Promise<ComponentType<OrgProps>>) => dynamic(f, { loading: () => <Loading /> });
 type Page = [slug: string, label: string, group: string, needs: string | null, feature: string | null, view: ComponentType<OrgProps>, show?: (o: Row) => boolean];
-const institution = (o: Row) => o.kind === "institution";
+const institution = (o: Row) => o.kind === "institution", african = (o: Row) => !o.international;
 const PAGES: Page[] = [
   ["matches", "Matches", "Find work", "opps.team", null, load(() => import("./org-work").then((m) => m.Matches))],
   ["saved", "Saved and alerts", "Find work", "opps.team", null, load(() => import("./org-work").then((m) => m.TeamSaved))],
-  ["readiness", "Tender readiness", "Find work", "docs.read", "readiness", load(() => import("./org-work").then((m) => m.Readiness))],
+  ["readiness", "Tender readiness", "Find work", "docs.read", "readiness", load(() => import("./org-work").then((m) => m.Readiness)), african],
   ["bids", "Bids", "Find work", "opps.team", "bids", load(() => import("./org-work").then((m) => m.Bids))],
-  ["compliance", "Documents and dates", "Find work", "docs.read", "bids", load(() => import("./org-work").then((m) => m.Papers))],
+  ["compliance", "Documents and dates", "Find work", "docs.read", "bids", load(() => import("./org-work").then((m) => m.Papers)), african],
+  ["selling", "Sell to Africa", "Be found", "org.read", "international_sellers", load(() => import("./org-selling").then((m) => m.Selling)), (o) => o.international],
   ["company", "Company page", "Be found", "company.edit", "companies", load(() => import("./org-company").then((m) => m.CompanyPage))],
   ["verification", "Verification", "Be found", "org.read", "companies", load(() => import("./org-company").then((m) => m.VerificationPage))],
   ["connections", "Connections", "Be found", "network.request", "messaging", load(() => import("./org-company").then((m) => m.Connections))],
@@ -31,8 +32,8 @@ const PAGES: Page[] = [
   ["campaigns", "Campaigns", "Share", "programme.manage", "campaigns", load(() => import("./org-share").then((m) => m.Campaigns)), institution],
   ["programmes", "Programmes", "Share", "programme.manage", "programmes", load(() => import("./org-share").then((m) => m.Programmes)), institution],
   ["events", "Events", "Share", "events.manage", "events", load(() => import("./org-share").then((m) => m.OrgEvents))],
-  ["stories", "Tutorials and news", "Share", "company.edit", "stories", load(() => import("./org-stories").then((m) => m.Stories))],
-  ["results", "Results", "Share", "org.read", "results", load(() => import("./org-share").then((m) => m.OrgResults))],
+  ["stories", "Tutorials and news", "Share", "company.edit", "stories", load(() => import("./org-stories").then((m) => m.Stories)), african],
+  ["results", "Results", "Share", "org.read", "results", load(() => import("./org-share").then((m) => m.OrgResults)), african],
   ["team", "Team", "Settings", "members.read", null, load(() => import("./org-settings").then((m) => m.Team))],
   ["plan", "Plan", "Settings", "billing.read", null, load(() => import("./org-settings").then((m) => m.Plan))],
   ["integrations", "Connect systems", "Settings", "api.manage", "partner_api", load(() => import("./org-settings").then((m) => m.Integrations))],
@@ -59,7 +60,7 @@ function Switch({ id }: { id: string }) { const { me } = useApp(), router = useR
 
 function Overview({ org, o, can }: OrgProps) {
   const { api, meta } = useApp(), f = meta.features;
-  const company = useLoad(can("company.edit") && f.companies ? `/organisations/${org}/company` : null), bids = useLoad<Row[]>(can("opps.team") && f.bids ? `/organisations/${org}/bids` : null), ready = useLoad(can("docs.read") && f.readiness ? `/organisations/${org}/readiness` : null), papers = useLoad<Row[]>(can("docs.read") && f.bids ? `/organisations/${org}/compliance` : null), support = useLoad<Row[]>(`/organisations/${org}/support-access`);
+  const company = useLoad(can("company.edit") && f.companies ? `/organisations/${org}/company` : null), bids = useLoad<Row[]>(can("opps.team") && f.bids ? `/organisations/${org}/bids` : null), ready = useLoad(can("docs.read") && f.readiness && !o.international ? `/organisations/${org}/readiness` : null), papers = useLoad<Row[]>(can("docs.read") && f.bids && !o.international ? `/organisations/${org}/compliance` : null), support = useLoad<Row[]>(`/organisations/${org}/support-access`);
   const [limit] = useState(() => Date.now() + 45 * 864e5);
   const open = bids.data?.filter((b) => ["deciding", "preparing", "ready"].includes(b.stage)) ?? [], soon = papers.data?.filter((p) => p.valid_until && new Date(p.valid_until).getTime() < limit) ?? [];
   return <><Head title="Overview" />{support.data?.filter((s) => s.status === "requested" || s.status === "pending").map((s) => <div key={s.id} className="mb-6"><Note tone="warn" title="Afrivexis support asks to see your records"><p>{s.reason}</p><p>They can look for a limited time. Everything they open is recorded in your activity list.</p>{can("support.approve") ? <div className="mt-3 flex gap-2">{[true, false].map((approve) => <Act key={String(approve)} className="btn btn-line btn-small" run={async () => { await api(`/organisations/${org}/support-access/${s.id}`, { method: "POST", body: { approve } }); support.reload(); }}>{approve ? "Allow" : "Refuse"}</Act>)}</div> : <p>An Owner decides.</p>}</Note></div>)}
@@ -76,10 +77,10 @@ export function OrgList() {
   return <Gate>{(me) => <div className="wrap max-w-4xl py-8"><PageHead title="Your merchant accounts" intro="One for each business or body you work for, or for yourself. You can belong to several."><Link className="btn btn-main" href="/orgs/new">Open a merchant account</Link></PageHead>{me.organisations.length ? <ul className="rows">{me.organisations.map((o: Row) => <li key={o.id} className="flex flex-wrap items-center justify-between gap-3 py-4"><div><Link className="font-head font-semibold hover:underline" href={`/orgs/${o.id}`}>{o.name}</Link><p className="text-soft">{o.roles.map(words).join(", ")}</p></div>{o.institution_status === "pending" && <Badge tone="warn">Not confirmed</Badge>}</li>)}</ul> : <Empty title="You do not have a merchant account yet"><p>Open one to post, publish a page, ask for quotations and work on bids.</p></Empty>}</div>}</Gate>;
 }
 export function NewOrg() {
-  const { api, reloadMe } = useApp(), router = useRouter(), asked = useSearchParams().get("as"), [similar, setSimilar] = useState<{ list: Row[]; body: Row } | null>(null);
-  const as = CATEGORIES.find((c) => c.key === asked), start = { country_code: "ZA", supplies: as?.key !== "investor", buys: ["maker", "trader", "builder"].includes(as?.key ?? ""), company_types: as?.types.length === 1 ? as.types : [] };
-  const create = async (v: Row) => { const r = await api("/organisations", { method: "POST", body: v }); await reloadMe(); router.push(`/portal?org=${r.id}`); };
-  return <Gate>{() => <div className="wrap max-w-3xl py-8"><PageHead title="Open a merchant account" intro="Free, and it takes about two minutes. You need one to post. To search, save or learn, you do not." back={{ href: "/portal", label: "Merchant portal" }} />
+  const { api, me, meta, reloadMe } = useApp(), router = useRouter(), params = useSearchParams(), asked = params.get("as"), far = params.get("from") === "abroad", [similar, setSimilar] = useState<{ list: Row[]; body: Row } | null>(null);
+  const as = CATEGORIES.find((c) => c.key === asked), start = { country_code: far ? meta.seller_countries?.find((c: Row) => c.code === me?.profile?.country_code)?.code : "ZA", supplies: as?.key !== "investor", buys: ["maker", "trader", "builder"].includes(as?.key ?? ""), company_types: as?.types.length === 1 ? as.types : [] };
+  const create = async (x: Row) => { const v = abroad(x.country_code) ? { ...x, kind: "registered", supplies: true } : x, r = await api("/organisations", { method: "POST", body: v }); await reloadMe(); router.push(r.international ? `/orgs/${r.id}/selling` : `/portal?org=${r.id}`); };
+  return <Gate>{() => <div className="wrap max-w-3xl py-8"><PageHead title="Open a merchant account" intro={far ? "For a registered company outside Africa that sells to African buyers. We check the company before anything is public." : "Free, and it takes about two minutes. You need one to post. To search, save or learn, you do not."} back={{ href: "/portal", label: "Merchant portal" }} />
     {similar && <div className="mb-6"><Note tone="warn" title="Is it one of these?"><ul className="rows mt-2">{similar.list.map((s) => <li key={s.id} className="flex flex-wrap items-center justify-between gap-3 py-2.5"><span className="font-semibold">{s.name}</span><FormButton label="Ask to join" fields={[{ name: "message", label: "Say who you are", kind: "long" }]} submit="Ask to join" done="We told the owners. They will answer you." send={(v) => api(`/organisations/${s.id}/join-requests`, { method: "POST", body: v })} /></li>)}</ul><Act className="btn btn-main btn-small mt-3" run={() => create(similar.body)}>None of these. Create mine</Act></Note></div>}
     <Form fields={organisationForm} start={start} submit="Open the account" send={async (v) => { const list = v.kind === "individual" ? [] : await api<Row[]>(`/organisations/similar?name=${encodeURIComponent(v.name)}${v.registration_number ? `&registration_number=${encodeURIComponent(v.registration_number)}` : ""}`); if (list.length && !similar) { setSimilar({ list, body: v }); scrollTo(0, 0); } else await create(v); }} /></div>}</Gate>;
 }

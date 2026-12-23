@@ -2,7 +2,7 @@ import type { Metadata } from "next";
 import { COMPANY_TYPE, day, OWNERSHIP, words, type Row } from "@afrivexis/shared";
 import { CompanyActions } from "../company-actions";
 import Link from "../link";
-import { Level } from "../lists";
+import { Abroad, Level, price } from "../lists";
 import { Gallery } from "../media";
 import { Report, Share } from "../report";
 import { Labels } from "../story";
@@ -18,14 +18,15 @@ export default async function Company({ params }: P) {
   const region = m.regions.find((r: Row) => r.id === c.region_id)?.name;
   const fields = m.sector_fields.filter((f: Row) => c.sector_details[f.key] !== undefined), show = (f: Row) => { const v = c.sector_details[f.key]; return typeof v === "boolean" ? v ? "Yes" : "No" : Array.isArray(v) ? v.join(", ") : `${v}${f.unit ? ` ${f.unit}` : ""}`; };
   return <article className="wrap py-8"><PageHead back={{ href: "/companies", label: "Companies" }} title={c.name} intro={c.tagline} />
-    <div className="mb-6 flex flex-wrap gap-2"><Level level={c.verification_level} />{c.institution_status === "pending" && <Badge tone="warn">Institution not confirmed</Badge>}{c.ownership_labels.map((x: string) => <Badge key={x} tone="info">{OWNERSHIP[x as keyof typeof OWNERSHIP]}</Badge>)}</div>
+    <div className="mb-6 flex flex-wrap gap-2">{c.international && <Abroad from={c.country_code} />}<Level level={c.verification_level} />{c.institution_status === "pending" && <Badge tone="warn">Institution not confirmed</Badge>}{c.ownership_labels.map((x: string) => <Badge key={x} tone="info">{OWNERSHIP[x as keyof typeof OWNERSHIP]}</Badge>)}</div>
     <div className="grid gap-8 lg:grid-cols-[1fr_20rem]"><div className="min-w-0 space-y-8">
-      {c.caution && <Note tone="bad" title="Be careful with this company">{c.caution}</Note>}
+      {c.international && <Note title="This seller is outside Africa">Shipping, customs duty and VAT usually come on top of the price. Open a product to read what to check before you order.</Note>}
+      {c.caution && <Note tone="bad" title="Be careful with this company">{c.caution.note}</Note>}
       {!!c.warnings?.length && <Note tone="warn" title="Watch out for these signs"><ul className="list-disc pl-5">{c.warnings.map((w: Row) => <li key={w.code}>{w.advice}</li>)}</ul></Note>}
       <p className="max-w-[42rem] whitespace-pre-line">{c.description}</p>
       {!!c.media?.length && <section><h2 className="mb-3">Pictures and videos</h2><Gallery media={c.media} /></section>}
       {!!fields.length && <section><h2 className="mb-3">What they can do</h2><Facts items={fields.map((f: Row) => [f.label, show(f)])} /></section>}
-      {!!c.offerings.length && <section><h2>Products and services</h2><ul className="rows mt-2">{c.offerings.map((o: Row) => <li key={o.id} className="py-3"><strong>{o.name}</strong>{o.category && <span className="text-soft"> {o.category}</span>}<p>{o.description}</p>{!!o.media?.length && <div className="mt-3"><Gallery media={o.media} small /></div>}</li>)}</ul></section>}
+      {!!c.offerings.length && <section><h2>Products and services</h2><ul className="rows mt-2">{c.offerings.map((o: Row) => <li key={o.id} className="py-3">{o.kind === "product" ? <Link className="font-semibold hover:underline" href={`/products/${o.id}`}>{o.name}</Link> : <strong>{o.name}</strong>}{o.price_from && <span className="font-medium"> {price(o)}</span>}{o.category && <span className="text-soft"> {o.category}</span>}<p>{o.description}</p>{!!o.media?.length && <div className="mt-3"><Gallery media={o.media} small /></div>}</li>)}</ul></section>}
       {!!c.stories?.length && <section><h2>Tutorials and news</h2><ul className="rows mt-2">{c.stories.map((s: Row) => <li key={s.slug} className="py-3"><p className="flex flex-wrap items-center gap-2"><Link className="font-semibold hover:underline" href={`/news/${s.slug}`}>{s.title}</Link><Labels s={s} /></p><p>{s.summary}</p></li>)}</ul></section>}
       {!!c.certifications.length && <section><h2>Certificates</h2><ul className="rows mt-2">{c.certifications.map((x: Row) => <li key={x.id} className="py-3"><strong>{x.name}</strong> {x.issuer && `from ${x.issuer}`} {x.valid_until && `until ${day(x.valid_until)}`} {x.checked || x.verified_at ? <Badge tone="good">Checked</Badge> : <Badge>Stated by the company</Badge>}</li>)}</ul></section>}
       {!!c.references.length && <section><h2>Past work</h2><p className="text-soft">Stated by the company.</p><ul className="rows mt-2">{c.references.map((r: Row) => <li key={r.id} className="py-3"><strong>{r.project}</strong> {[r.client_name, r.year].filter(Boolean).join(", ")}<p>{r.description}</p></li>)}</ul></section>}

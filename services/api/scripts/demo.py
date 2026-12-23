@@ -17,7 +17,7 @@ from app.context import create_account
 from app.db import close_pool, open_pool, transaction
 
 PASSWORD = "demo-only-password-2026"  # local accounts only  # noqa: S105
-PEOPLE = [("owner@demo.test", "Demo Owner", None), ("buyer@demo.test", "Demo Buyer", None), ("bank@demo.test", "Demo Bank Officer", None), ("city@demo.test", "Demo City Officer", None), ("fund@demo.test", "Demo Fund Manager", None), ("youth@demo.test", "Demo Young Person", None),
+PEOPLE = [("owner@demo.test", "Demo Owner", None), ("buyer@demo.test", "Demo Buyer", None), ("bank@demo.test", "Demo Bank Officer", None), ("city@demo.test", "Demo City Officer", None), ("fund@demo.test", "Demo Fund Manager", None), ("youth@demo.test", "Demo Young Person", None), ("seller@demo.test", "Demo Export Manager", None),
           ("admin@demo.test", "Demo Super Admin", "super_admin"), ("admin2@demo.test", "Demo Second Admin", "super_admin"), ("research@demo.test", "Demo Researcher", "researcher"), ("review@demo.test", "Demo Reviewer", "reviewer"), ("editor@demo.test", "Demo Editor", "content_editor")]
 DEMO = "This is a made-up demo record. Nobody is really offering this."
 
@@ -111,6 +111,21 @@ async def main() -> None:
             (works, "owner", "update", "Our second workshop is open", "We can now make 800 desks a month.", "Visit us on any weekday.", {"topic": "business", "promotes": True}),
             (bank, "bank", "news", "New rules for small business accounts", "What a made-up notice says, in plain words.", "This demo item shows how news links to where it comes from.", {"topic": "banking", "source_url": "https://demo.test/news"})]:
             await db.insert("stories", organisation_id=org_, slug="demo-" + title.lower().replace(" ", "-"), kind=kind, title=f"Demo: {title}", summary=summary, body=f"{body}\n\n{DEMO}", status="live", published_at=now, reviewed_by=ids["review"], reviewed_at=now, created_by=ids[who], **kw)
+        # A buyer looks for a machine: African makers come first, then a seller from abroad who passed every step.
+        for name, about, price, unit in [("Demo maize mill, 500 kg an hour", "A hammer mill made and repaired in Limpopo.", 38000, "each"), ("Demo steel school desk", "A welded double desk with a wooden top.", 950, "each")]:
+            await db.insert("company_offerings", organisation_id=works, kind="product", name=name, description=f"{about}\n\n{DEMO}", sector_id=sector["manufacturing"], condition="new", made_in="ZA", price_from=price, currency="ZAR", price_unit=unit, delivers_to=["ZA", "BW", "NA"])
+        mills = await org("seller", "Demo Global Mills", "demo-global-mills", ["manufacturing", "agriculture"], "Pune", "", ["manufacturer", "exporter"], "Milling machines for grain, made in a made-up factory", "We make small and medium mills.",
+                          country_code="IN", international=True, buys=False, registration_number="DEMO-0001", official_url="https://demo.test/mills", verification_level=2, verified_on=today, verification_expires_on=today + timedelta(days=365))
+        await db.run("delete from company_offerings where organisation_id = %(o)s", o=mills)
+        await db.run("update company_profiles set operating_countries = '{}', export_markets = '{ZA,ZM,KE}' where organisation_id = %(o)s", o=mills)
+        check = await db.insert("verification_cases", organisation_id=mills, level=2, status="approved", requested_by=ids["seller"], reason_code="evidence_sufficient", decided_by=ids["review"], decided_at=now, expires_on=today + timedelta(days=365))
+        for k, what in [("company_register", "Company registration"), ("identity", "The people in charge"), ("address", "Factory address"), ("sanctions", "Sanctions lists")]:
+            await db.insert("verification_checks", case_id=check["id"], check_type=k, what_was_checked=what, method="Demo only, nothing was checked", result="confirmed", checked_by=ids["review"])
+        await db.insert("subscriptions", organisation_id=mills, plan_code="international", note="Demo only", granted_by=ids["admin"])
+        machine = {"organisation_id": mills, "kind": "product", "sector_id": sector["manufacturing"], "category": "Maize mill", "made_in": "IN", "currency": "USD", "price_unit": "each", "delivers_to": ["ZA", "ZM", "KE"], "lawful": True}
+        await db.insert("company_offerings", name="Demo maize mill, 2 tonnes an hour", description=f"Electric hammer mill with a steel frame. 380 volt, 37 kW.\n\n{DEMO}", condition="new", price_from=4200, minimum_order="1 machine", lead_time_days=45, delivery_terms="CIF", hs_code="843780", warranty="12 months on parts",
+                        after_sales="Spare parts are sent from the factory. There is no repair partner in Africa yet.", review_status="approved", review_note="Demo only", reviewed_by=ids["admin"], reviewed_at=now, **machine)
+        await db.insert("company_offerings", name="Demo rebuilt maize sheller", description=f"Rebuilt sheller with new bearings.\n\n{DEMO}", condition="refurbished", price_from=900, delivery_terms="FOB", review_status="waiting", **machine)
         r = await db.insert("rfqs", organisation_id=works, title="Demo: 300 sheets of 1.6 mm steel", description=f"Cold rolled sheet for desk frames.\n\n{DEMO}", visibility="public", country_code="ZA", currency="ZAR", closes_at=now + timedelta(days=9), status="open", created_by=ids["owner"], delivery="supplier_delivers", delivery_location="Polokwane")
         await db.insert("rfq_items", rfq_id=r["id"], description="Steel sheet 1.6 mm, 1225 by 2450", quantity=300, unit="sheet")
         await db.insert("events", organisation_id=bank, title="Demo: Ask a banker, live", kind="webinar", description=f"Bring your questions about business accounts.\n\n{DEMO}", starts_at=now + timedelta(days=8), ends_at=now + timedelta(days=8, hours=1), status="published", created_by=ids["bank"], country_code="ZA")

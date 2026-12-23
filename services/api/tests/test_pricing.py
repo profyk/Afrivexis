@@ -6,7 +6,8 @@ async def test_starting_prices_are_in_rand_and_marked_as_a_guide(anon):
     p = await anon.get("/meta/pricing")
     plans = {x["code"]: x for x in p["plans"]}
     assert (plans["professional"]["price_minor"], plans["business"]["price_minor"], plans["corporate"]["price_minor"]) == (9900, 39900, 250000)
-    assert plans["corporate"]["price_from"] and plans["institution"]["price_minor"] is None and {x["currency"] for x in p["plans"]} == {"ZAR"}
+    assert plans["corporate"]["price_from"] and plans["institution"]["price_minor"] is None and {x["currency"] for x in p["plans"] if x["audience"] != "international"} == {"ZAR"}
+    assert plans["international"]["indicative"] and (plans["international"]["price_minor"], plans["international"]["currency"]) == (9900, "USD")
     assert plans["business"]["indicative"] and p["yearly_months_free"] == 2 and p["founding"]["limit"] == 500 and p["vat"] == "undecided"
     assert p["services"] == []  # the deeper check has no price yet, so it is not shown
 
