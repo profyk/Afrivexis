@@ -123,6 +123,11 @@ async def reminders() -> int:
         for c in await db.all("select id, title, owner_user, coalesce(case when status = 'done' then renews_on end, due_on) as due from compliance_register where owner_user is not null and status <> 'not_applicable' and coalesce(case when status = 'done' then renews_on end, due_on) between current_date and current_date + case when status = 'done' then 30 else 7 end"):
             await notify(db, c["owner_user"], "team", f"Compliance: {c['title']} is due on {c['due']:%d %B %Y}", link="/admin/compliance", dedupe=f"reg:{c['id']}:{c['due']}")
             n += 1
+        # One message per agreement, its countries and each rule, to everyone who keeps the trade rules.
+        for r in await db.all("""select distinct s.user_id, d.key, d.name, d.due from (select 'area:' || code as key, name, check_again_on as due from trade_areas where active union all select 'countries:' || m.area_code, 'Countries in ' || a.name, min(m.check_again_on) from trade_area_members m join trade_areas a on a.code = m.area_code and a.active group by m.area_code, a.name
+              union all select 'rule:' || id, title, check_again_on from trade_rules where active) d, staff_roles s join role_permissions p on p.role_code = s.role_code and p.permission_code = 'rules.manage' join users u on u.id = s.user_id and u.status = 'active' where s.ended_at is null and d.due <= current_date + 14"""):
+            await notify(db, r["user_id"], "team", f"Check a trade rule again by {r['due']:%d %B %Y}: {r['name'][:120]}", "Open the official page and compare it. After that day we stop showing it.", "/admin/trade", f"trade:{r['key']}:{r['due']}")
+            n += 1
         for v in await db.all("select id, name, organisation_id, user_id, check_expires_on as due from investor_profiles where check_expires_on between current_date and current_date + 45 union all select c.id, c.title, c.organisation_id, null, c.check_expires_on from investment_cases c where c.check_expires_on between current_date and current_date + 45"):
             title, body, key = f"The check on “{v['name']}” ends on {v['due']:%d %B %Y}", "Ask for a new check so your page stays visible.", f"dd:{v['id']}:{v['due']}"
             if v["organisation_id"]:
