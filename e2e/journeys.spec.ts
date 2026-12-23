@@ -324,3 +324,19 @@ test("a visitor finds an industry and what it needs, and staff look at a health 
   await d.getByLabel("Industry").selectOption({ label: "Forestry and timber" }); await d.getByLabel("Title").fill(title); await d.getByLabel("In plain words").fill("Made up for a test, and hidden from the public."); await d.getByLabel("Who says so").fill("Demo office"); await d.getByLabel("Show it").uncheck(); await d.getByLabel("Official page").fill("https://example.org/rule"); await d.getByLabel("Check again on").fill(day(90)); await d.getByLabel("What you checked").fill("Read for a test"); await d.getByRole("button", { name: "Save" }).click();
   await admin.getByRole("button", { name: "What the law asks" }).click(); await expect(admin.getByRole("listitem").filter({ hasText: title })).toContainText("Hidden");
 });
+
+test("a mining company cannot offer gold, staff read its ore advert first, and a visitor then finds it with checks to do before paying", async ({ browser, page }) => {
+  const title = `Demo manganese ${unique()}`, miner = await as(browser, "buyer"), staff = await as(browser, "review");
+  await miner.goto(`${PORTAL}/orgs`); const base = PORTAL + (await miner.getByRole("main").getByRole("link", { name: "Demo Ridge Minerals" }).getAttribute("href"));
+  await miner.goto(`${base}/extractives`); await miner.getByRole("button", { name: "Add an advert" }).click(); const f = dialog(miner);
+  await f.getByLabel("What do you do?").selectOption("traded_minerals"); await f.getByLabel("Manganese").check(); await f.getByLabel("Title").fill("Gold bars, 22 carat"); await f.getByLabel("Describe it").fill("Lumpy ore from one mine, loaded on your truck."); await f.getByLabel("Town or mine").fill("Hotazel"); await f.getByLabel("How does the buyer get it?").selectOption("collect");
+  await f.getByLabel("We follow the rules for this work").check(); await f.getByRole("button", { name: "Save" }).click(); await expect(f.getByText("Nobody may offer or ask for gold or platinum").first()).toBeVisible();
+  await f.getByLabel("Title").fill(title); await f.getByRole("button", { name: "Save" }).click(); await expect(f).toHaveCount(0);
+  const row = miner.getByRole("listitem").filter({ hasText: title }); await expect(row.getByText("In review")).toBeVisible();
+  // The website keeps a page for up to a minute, so this asks the backend.
+  const found = async () => (await (await page.request.get(`${process.env.E2E_API_URL ?? "http://localhost:8000"}/api/v1/extractives?q=${encodeURIComponent(title)}`)).json()).total; expect(await found()).toBe(0);
+  await staff.goto(`${ADMIN}/admin/extractives`); await staff.getByRole("button", { name: "Adverts" }).or(staff.getByRole("tab", { name: "Adverts" })).click(); const card = staff.getByRole("listitem").filter({ has: staff.getByRole("heading", { name: title }) }); await card.getByRole("button", { name: "Approve" }).click(); const d = dialog(staff);
+  await d.getByLabel("Reason").fill("It fits the paper about the source"); await d.getByRole("button", { name: "Save" }).click(); await expect(card).toHaveCount(0);
+  await miner.reload(); await expect(row.getByText("Public", { exact: true })).toBeVisible();
+  await page.goto(`/mining-oil-gas?q=${encodeURIComponent(title)}`); await page.getByRole("link", { name: title }).click(); await expect(page.getByRole("heading", { name: "Before you pay" })).toBeVisible(); await expect(page.getByText("DEMO-0000")).toHaveCount(0); await expect(page.getByText("never holds money")).toBeVisible();
+});

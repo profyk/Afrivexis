@@ -230,7 +230,7 @@ async def privacy() -> int:
         async with transaction() as db:
             paths = [r["path"] for r in await db.all("delete from files where organisation_id = %(o)s returning path", o=o["id"])]
             await db.run("update organisations set status = 'closed', name = 'Closed organisation', registration_number = null, official_url = null where id = %(o)s", o=o["id"])
-            for t in ("farm_produce", "transport_services", *(p.table for p in EVERY), "company_profiles", "stories", "showcases", "media", "company_offerings", "company_certifications", "company_references", "company_sectors", "compliance_items", "results", "bids", "webhook_endpoints", "api_keys", "invitations", "saved_searches", "billing_profiles"):
+            for t in ("farm_produce", "transport_services", "extractives_adverts", *(p.table for p in EVERY), "company_profiles", "stories", "showcases", "media", "company_offerings", "company_certifications", "company_references", "company_sectors", "compliance_items", "results", "bids", "webhook_endpoints", "api_keys", "invitations", "saved_searches", "billing_profiles"):
                 await db.run(f"delete from {t} where organisation_id = %(o)s", o=o["id"])  # noqa: S608
             await db.val("select set_config('app.closing_org', %(o)s::text, true)", o=o["id"])
             # A client on Afrivexis keeps its copy of an invoice, because it needs it for its own taxes.

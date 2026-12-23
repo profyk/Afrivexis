@@ -16,7 +16,7 @@ router = APIRouter(prefix="/trade", tags=["trade"])
 desk = APIRouter(prefix="/desk/trade", tags=["trade"])
 Code = Annotated[str, Field(pattern="^[A-Z]{2}$")]
 Link = Annotated[str, Field(pattern="^https://", max_length=500)]
-Topic = Literal["trade", "transport", "farming", "farm_help"]
+Topic = Literal["trade", "transport", "farming", "farm_help", "extractives", "extractives_help", "extractives_fraud"]
 CURRENT = "active and check_again_on >= current_date"
 
 

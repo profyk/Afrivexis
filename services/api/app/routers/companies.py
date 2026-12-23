@@ -20,6 +20,7 @@ from ..projects import record
 from ..scam import caution, note, warnings
 from ..search import COUNTED
 from .common import In, Long, Page, Reason, Short, Size, Text, Url
+from .extractives import extractor
 from .farming import farm
 from .media import shown
 from .products import check_product
@@ -93,6 +94,7 @@ async def company(slug: str, ctx: Public):
         c["record"] = await record(db, o) if await ctx.on("projects") else None
         c["checks"] = await _public_checks(db, o)
         c["transport"] = await carrier(ctx, db, o, "logistics" in c["company_types"])
+        c["extractives"] = await extractor(ctx, db, o, c["company_types"])
         c["farming"] = await farm(ctx, db, o)
         c["level"] = LEVELS[c["verification_level"]]
         c["disclaimer"] = DISCLAIMER
@@ -121,7 +123,7 @@ async def unfollow(org: UUID, ctx: User):
 
 # ---------- Editing your own page ----------
 FIELDS = Literal["website", "size_range", "registration_number", "public_email", "public_phone", "address", "ownership_labels"]
-TYPES = Literal["manufacturer", "wholesaler", "distributor", "retailer", "importer", "exporter", "producer", "cooperative", "contractor", "professional_services", "logistics", "technology", "consultant", "support_organisation", "investor", "training_provider"]
+TYPES = Literal["manufacturer", "wholesaler", "distributor", "retailer", "importer", "exporter", "producer", "cooperative", "contractor", "professional_services", "logistics", "technology", "consultant", "support_organisation", "investor", "training_provider", "mining", "oil_gas"]
 
 
 class CompanyIn(In):
