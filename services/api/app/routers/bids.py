@@ -80,6 +80,8 @@ async def one(bid: UUID, ctx: User):
     b["match"] = score(await company_facts(ctx.db, b["organisation_id"]), o, s[o["id"]], r[o["id"]], date.today())
     b["opportunity"] = o
     b["questions"] = QUESTIONS
+    async with ctx.db.system() as db:
+        b["project_id"] = await db.val("select id from projects where bid_id = %(b)s", b=bid)
     b["tasks"] = await ctx.db.all("select t.*, p.display_name as assignee, c.name as document, c.valid_until as document_until, c.valid_until < %(d)s as document_expires_first from bid_tasks t left join people p on p.id = t.assigned_to left join compliance_items c on c.id = t.compliance_item_id where t.bid_id = %(b)s order by t.sort, t.created_at",
                                   b=bid, d=o["closes_at"].date() if o["closes_at"] else None)
     must = [t for t in b["tasks"] if t["mandatory"]]

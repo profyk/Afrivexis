@@ -302,6 +302,8 @@ async def get(rid: UUID, ctx: User, org: UUID | None = None):
         r["sectors"] = await db.all("select s.id, s.name from rfq_sectors x join sectors s on s.id = x.sector_id where x.rfq_id = %(r)s", r=rid)
     r["items"] = await ctx.db.all("select id, description, quantity, unit from rfq_items where rfq_id = %(r)s order by sort", r=rid)
     r["is_buyer"] = is_buyer
+    async with ctx.db.system() as db:  # the job record, for the two sides only
+        r["project_id"] = await db.val("select id from projects where rfq_id = %(r)s and %(o)s in (contractor_org, client_org)", r=rid, o=r["organisation_id"]) if is_buyer else await db.val("select id from projects where rfq_id = %(r)s and contractor_org = %(o)s", r=rid, o=org) if org and await ctx.can(org, "quote.read") else None
     r["warnings"] = [] if is_buyer else await warnings(ctx.db, r["title"], r["description"])
     goods = r.pop("goods_rfq_id")
     if is_buyer:

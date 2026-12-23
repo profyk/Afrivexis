@@ -7,6 +7,7 @@ import { Gallery } from "../media";
 import { Report, Share } from "../report";
 import { Labels } from "../story";
 import { Badge, Facts, Note, Out, PageHead } from "../ui";
+import { TrackRecord, WorkCard } from "../work";
 import { SITE } from "../lib/env";
 import { meta, need } from "../lib/server";
 
@@ -23,6 +24,8 @@ export default async function Company({ params }: P) {
       {c.caution && <Note tone="bad" title="Be careful with this company">{c.caution}</Note>}
       {!!c.warnings?.length && <Note tone="warn" title="Watch out for these signs"><ul className="list-disc pl-5">{c.warnings.map((w: Row) => <li key={w.code}>{w.advice}</li>)}</ul></Note>}
       <p className="max-w-[42rem] whitespace-pre-line">{c.description}</p>
+      {c.record && <section><h2 className="mb-3">Jobs followed on Afrivexis</h2><TrackRecord r={c.record} /><p className="mt-2"><Link className="link" href="/legal/job-rules">How we count</Link></p></section>}
+      {!!c.showcases?.length && <section><h2 className="mb-3">Sites and finished work</h2><ul className="grid gap-4 sm:grid-cols-2 xl:grid-cols-3">{c.showcases.map((w: Row) => <WorkCard key={w.id} w={w} />)}</ul></section>}
       {!!c.media?.length && <section><h2 className="mb-3">Pictures and videos</h2><Gallery media={c.media} /></section>}
       {!!fields.length && <section><h2 className="mb-3">What they can do</h2><Facts items={fields.map((f: Row) => [f.label, show(f)])} /></section>}
       {!!c.offerings.length && <section><h2>Products and services</h2><ul className="rows mt-2">{c.offerings.map((o: Row) => <li key={o.id} className="py-3"><strong>{o.name}</strong>{o.category && <span className="text-soft"> {o.category}</span>}<p>{o.description}</p>{!!o.media?.length && <div className="mt-3"><Gallery media={o.media} small /></div>}</li>)}</ul></section>}

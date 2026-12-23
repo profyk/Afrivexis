@@ -2,11 +2,11 @@ import AxeBuilder from "@axe-core/playwright";
 import { expect, test, type Page } from "@playwright/test";
 import { as, PORTAL } from "./help";
 
-const PUBLIC = ["/", "/opportunities", "/companies", "/sectors", "/investment", "/learn", "/guides", "/start", "/youth", "/campaigns", "/news", "/news/demo-how-to-price-what-you-make", "/countries", "/countries/ZA", "/readiness", "/events", "/governments", "/institutions", "/about", "/verification", "/safety", "/results", "/help", "/legal", "/legal/privacy", "/pricing", "/partners", "/offices", "/contact", "/sign-in", "/sign-up", "/delete-account"];
+const PUBLIC = ["/", "/opportunities", "/companies", "/sectors", "/investment", "/learn", "/guides", "/start", "/youth", "/campaigns", "/news", "/news/demo-how-to-price-what-you-make", "/work", "/work/demo-desks-for-six-classrooms", "/companies/demo-furniture-works", "/legal/job-rules", "/countries", "/countries/ZA", "/readiness", "/events", "/governments", "/institutions", "/about", "/verification", "/safety", "/results", "/help", "/legal", "/legal/privacy", "/pricing", "/partners", "/offices", "/contact", "/sign-in", "/sign-up", "/delete-account"];
 const MEMBER = ["/account", "/account/profile", "/account/notifications", "/account/security", "/account/privacy", "/account/saved", "/account/results", "/messages", "/people", "/groups", "/impact", "/impact/ideas", "/impact/skills", "/impact/mentors", "/assistant"];
-const ORG = ["", "/matches", "/saved", "/readiness", "/bids", "/compliance", "/company", "/verification", "/connections", "/rfqs", "/rfqs/new", "/quotations", "/listings", "/stories", "/stories/new", "/events", "/results", "/team", "/plan", "/activity", "/settings"];
+const ORG = ["", "/matches", "/saved", "/readiness", "/bids", "/compliance", "/company", "/verification", "/connections", "/rfqs", "/rfqs/new", "/quotations", "/listings", "/stories", "/stories/new", "/projects", "/projects/new", "/showcases", "/showcases/new", "/events", "/results", "/team", "/plan", "/activity", "/settings"];
 const MERCHANT = ["/portal", "/portal/post", "/portal/posts", "/portal/investors", "/orgs", "/orgs/new"];
-const ADMIN = ["", "/content", "/content/new", "/site", "/notices", "/languages", "/inbox", "/users", "/organisations", "/cases", "/offices", "/staff", "/tasks", "/partners", "/features", "/plans", "/sectors", "/countries", "/compliance", "/audit", "/health", "/diligence", "/campaigns", "/stories", "/reviews"];
+const ADMIN = ["", "/content", "/content/new", "/site", "/notices", "/languages", "/inbox", "/users", "/organisations", "/cases", "/offices", "/staff", "/tasks", "/partners", "/features", "/plans", "/sectors", "/countries", "/compliance", "/audit", "/health", "/diligence", "/campaigns", "/stories", "/projects", "/showcases", "/reviews"];
 
 /** Fits the screen, has no script errors, and passes the automatic WCAG 2.2 AA rules. */
 async function check(page: Page, path: string, width: number) {

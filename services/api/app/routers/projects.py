@@ -6,7 +6,7 @@ from typing import Annotated, Any, Literal
 from uuid import UUID
 
 from fastapi import APIRouter
-from pydantic import AwareDatetime, Field, StringConstraints
+from pydantic import AwareDatetime, BeforeValidator, Field, StringConstraints
 
 from .. import projects as jobs
 from ..context import Ctx, User
@@ -19,9 +19,9 @@ from .stories import _outsider
 router = APIRouter(tags=["projects"])
 Side = Literal["contractor", "client"]
 Work = Literal["goods", "services", "works"]
-Note = Annotated[str, StringConstraints(strip_whitespace=True, max_length=2000)]
+Note = Annotated[str, BeforeValidator(lambda v: v or ""), StringConstraints(strip_whitespace=True, max_length=2000)]  # an empty box in a form arrives as null
 LATE = "(p.due_at < now() and p.status in ('planned','in_progress'))"
-PICTURES = "select id, kind, about, path, width, height, size_bytes, small_bytes, provider, video_id, seconds, status, stage, created_at from media where project_id = %(p)s and status <> 'processing' order by created_at"
+PICTURES = "select id, kind, about, path, width, height, size_bytes, small_bytes, provider, video_id, seconds, status, stage, created_at, organisation_id from media where project_id = %(p)s and status <> 'processing' order by created_at"
 
 
 # ---------- Reading ----------
@@ -126,11 +126,12 @@ async def one(pid: UUID, ctx: User, org: UUID | None = None):
         for s in ("contractor", "client"):
             out[s] = await db.one("select o.id, o.name, o.verification_level, o.status, case when c.published then c.slug end as slug from organisations o join company_profiles c on c.organisation_id = o.id where o.id = %(o)s", o=p[f"{s}_org"])
         out["events"] = await db.all("select id, kind, side, note, data, created_at from project_events where project_id = %(p)s order by id desc limit 300", p=pid)
-        out["media"] = [public_picture(m) for m in await db.all(PICTURES, p=pid)]
+        out["media"] = [public_picture(m) | {"mine": m["organisation_id"] == mine_} for m in await db.all(PICTURES, p=pid)]
         cases = await db.all("select * from project_cases where project_id = %(p)s order by created_at desc", p=pid)
         out["showcase"] = await db.one("select id, slug, status from showcases where project_id = %(p)s", p=pid) if side == "contractor" else None
     out["cases"] = [_case(c, mine_, side, owner) for c in cases]
     out["can"] = _actions(p, side) if manage else []
+    out["manage"] = manage
     out["rules"] = await jobs.rules(ctx.db)
     out["late"] = bool(p["due_at"] and p["status"] in jobs.RUNNING and p["due_at"] < datetime.now(UTC))
     return out
