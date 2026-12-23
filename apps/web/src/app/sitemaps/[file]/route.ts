@@ -3,7 +3,7 @@ import { SITE } from "@afrivexis/ui/lib/env";
 import { maybe, meta } from "@afrivexis/ui/lib/server";
 import { pages } from "@/lib/sitemap";
 export const dynamic = "force-dynamic";
-const FIXED: [string, string?][] = [["/"], ["/opportunities"], ["/companies", "companies"], ["/products", "companies"], ["/sell-to-africa", "international_sellers"], ["/sectors", "sector_pages"], ["/start"], ["/learn"], ["/guides", "research"], ["/youth", "youth"], ["/investment", "investor_directory"], ["/news", "stories"], ["/campaigns", "campaigns"], ["/countries", "country_figures"], ["/readiness", "readiness"], ["/events", "events"], ["/governments", "official_publishers"], ["/institutions"], ["/about"], ["/verification"], ["/safety"], ["/results", "results"], ["/help"], ["/legal"], ["/pricing"], ["/partners"], ["/offices"], ["/contact"]];
+const FIXED: [string, string?][] = [["/"], ["/opportunities"], ["/companies", "companies"], ["/products", "companies"], ["/sell-to-africa", "international_sellers"], ["/trade", "trade_rules"], ["/sectors", "sector_pages"], ["/start"], ["/learn"], ["/guides", "research"], ["/youth", "youth"], ["/investment", "investor_directory"], ["/news", "stories"], ["/campaigns", "campaigns"], ["/countries", "country_figures"], ["/readiness", "readiness"], ["/events", "events"], ["/governments", "official_publishers"], ["/institutions"], ["/about"], ["/verification"], ["/safety"], ["/results", "results"], ["/help"], ["/legal"], ["/pricing"], ["/partners"], ["/offices"], ["/contact"]];
 export async function GET(_: Request, { params }: { params: Promise<{ file: string }> }) {
   const { file } = await params;
   if (file === "main.xml") {

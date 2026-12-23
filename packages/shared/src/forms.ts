@@ -7,6 +7,8 @@ export type Field = {
   kind?: "text" | "long" | "email" | "url" | "tel" | "number" | "money" | "date" | "moment" | "select" | "many" | "check" | "password" | "list" | "country" | "region" | "sector" | "sectors" | "countries" | "rows";
   /** A country list that also holds the countries sellers from abroad may come from. */
   world?: boolean;
+  /** Every country in Africa, and those sellers from abroad may come from. */
+  anywhere?: boolean;
   options?: Option[]; optionsFor?: (v: Row) => Option[]; of?: Field[]; addLabel?: string; when?: (v: Row) => boolean; placeholder?: string; group?: string;
 };
 const s = (name: string, label: string, options: Record<string, string>, extra: Partial<Field> = {}): Field => ({ name, label, kind: "select", options: opts(options), ...extra });
@@ -53,7 +55,8 @@ export const companyForm: Field[] = [
 export const SHOWABLE = { website: "Website", public_email: "Email", public_phone: "Phone", address: "Address", registration_number: "Registration number", size_range: "Number of people", ownership_labels: "Ownership" };
 export const offeringForm: Field[] = [s("kind", "Kind", { product: "Product", service: "Service", capability: "Capability" }, { required: true }), { name: "name", label: "Name", required: true }, { name: "category", label: "Category" }, { name: "description", label: "Description", kind: "long" },
   { name: "sector_id", label: "Sector", kind: "sector", when: (v) => v.kind === "product" }, s("condition", "Condition", CONDITION, { when: (v) => v.kind === "product" }), { name: "price_from", label: "Price from", kind: "money" }, { ...currency, when: (v) => !!v.price_from }, { name: "price_unit", label: "Price for", placeholder: "each, tonne, box of 12", when: (v) => !!v.price_from },
-  { name: "minimum_order", label: "Smallest order", when: (v) => v.kind === "product" }, { name: "delivers_to", label: "Countries you deliver to", kind: "countries", when: (v) => v.kind === "product" }, { name: "is_public", label: "Show on our page and in the product search", kind: "check" }];
+  { name: "minimum_order", label: "Smallest order", when: (v) => v.kind === "product" }, { name: "delivers_to", label: "Countries you deliver to", kind: "countries", when: (v) => v.kind === "product" },
+  { name: "made_in", label: "Made in", kind: "country", anywhere: true, when: (v) => v.kind === "product", help: "Buyers in other African countries may pay less customs duty when it is made in Africa." }, { name: "hs_code", label: "HS code", placeholder: "843780", when: (v) => v.kind === "product", help: "The customs number of the product, 6 to 10 digits. Customs or your shipping agent can tell you." }, m("origin_proof", "Proof of origin you can give", { SADC: "SADC certificate of origin", AfCFTA: "AfCFTA certificate of origin" }, { when: (v) => v.kind === "product" && !!v.made_in, help: "Tick only what you can really get. See African trade rules for how." }), { name: "is_public", label: "Show on our page and in the product search", kind: "check" }];
 /** A product from a seller outside Africa. Buyers cannot visit, so it says more, and a person at Afrivexis looks at it first. */
 export const importForm: Field[] = [
   { name: "name", label: "Product or machine", required: true, group: "The product", help: "Say what it is, with its size or model." }, { name: "sector_id", label: "Sector", kind: "sector", required: true }, { name: "category", label: "Kind of product", placeholder: "Maize mill" },
