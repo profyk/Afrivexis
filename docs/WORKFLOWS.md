@@ -52,7 +52,7 @@ Mentor pages, ideas and group messages belong to the person, so they need no mer
 2. The portal page Sell to Africa shows what is left to do: company page, checks, plan, products.
 3. A reviewer does the four checks in the [Verification policy](VERIFICATION_POLICY.md).
 4. The seller adds products: price or "ask for a price", new or used, smallest order, delivery countries and time, warranty and spare parts.
-5. A person reviews each product in the admin panel under Products from abroad. Nobody can approve for their own organisation. A change to the words, price or delivery sends it back.
+5. A person reviews each product in the admin panel under Offers to check. Nobody can approve for their own organisation. A change to the words, price or delivery sends it back.
 6. Products from African suppliers come first in the product search, then sellers from outside Africa with a label. A page from outside also shows African suppliers of something similar.
 7. The buyer reads what to check before importing, then writes to the seller. The seller can't write first.
 8. Buyer and seller agree the contract, payment and delivery directly. Afrivexis never holds the money.
@@ -60,6 +60,25 @@ Mentor pages, ideas and group messages belong to the person, so they need no mer
 A seller from outside Africa can't post tenders, jobs or news, ask for quotations, or answer a request unless the buyer allowed it.
 
 The switch `international_sellers` stops all of this at once. African suppliers keep their products.
+
+## Industries
+
+An industry is a row in `sectors`. Every industry gets the same page: companies, open work, products, funding, investors, what Africa needs, the industries it depends on, the law and the frauds. Nothing on the page is written in code.
+
+1. **Add one:** admin panel, **Industries**, Add an industry. Then write its page and choose its group. A part of an industry takes the group of its parent.
+2. **Doors** lead to a page of Afrivexis made for that industry, such as Find transport. A door opens only while its feature is on, and never leads to another website.
+3. **Industry facts** hold needs, trade, laws and frauds. Each has an official source and a day to read it again. After that day it is hidden by itself. The tab "To read again" lists what is due in two weeks.
+4. **Registers:** a licence question can name its official register, and buyers see "Look it up" beside the number.
+
+The switch `industry_guides` hides facts and links. `sector_pages` hides the pages.
+
+### Offers that a person looks at first
+
+Health and finance are marked "Our team looks at every offer". Their products and services wait under **Offers to check**, with what to look for, and wait again after each change. It counts for every offer of a company that chose such an industry, so picking another industry for one product does not skip it. Switching it on for an industry holds back every offer that nobody looked at yet.
+
+Medicine is never sold. `app/medicine.py` refuses clear cases while the seller types, and the person refuses the rest. Words can't catch everything, so buyers can report an offer.
+
+Changing a warning or this check needs the permission `rules.manage`. Changing the introduction needs `taxonomy.edit`.
 
 ## Truck and train companies
 

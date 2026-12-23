@@ -70,5 +70,8 @@ export const UNIT: Record<string, [one: string, many: string]> = { kg: ["kg", "k
 export const QUALITY = { class_1: "Class 1", class_2: "Class 2", class_3: "Class 3", lowest: "Lowest class", unclassified: "Not classed", mixed: "Mixed" };
 export const HARVEST = { once: "Once", weekly: "Every week", monthly: "Every month" };
 export const HANDOVER = { collect: "The buyer collects", deliver: "The farmer delivers", both: "Collect or have it delivered" };
+/** Industries are grouped, so people find theirs. The order is the order on the page. */
+export const AREA: Record<string, string> = { land: "Land and sea", build: "Building and infrastructure", make: "Making and mining", move: "Moving and selling", people: "Health and learning", services: "Services, money and technology" };
+export const FACT = { need: "What Africa needs", trade: "How it trades", law: "What the law asks", fraud: "Frauds to watch for" };
 export const CURRENCIES = ["ZAR", "USD", "EUR", "GBP", "KES", "NGN", "GHS", "BWP", "NAD", "ZMW", "TZS", "UGX", "RWF", "XOF", "XAF", "EGP", "MAD", "ETB", "CNY", "INR", "JPY", "AED", "TRY", "BRL"].map((c) => ({ value: c, label: c }));
 export const READY: Record<string, { label: string; tone: Tone }> = { ready: { label: "Ready", tone: "good" }, expiring: { label: "Ready, expires soon", tone: "warn" }, check_date: { label: "Add an expiry date", tone: "warn" }, expires_first: { label: "Expires before closing", tone: "bad" }, expired: { label: "Expired", tone: "bad" }, missing: { label: "Missing", tone: "bad" }, each_bid: { label: "Do for each bid", tone: "info" } };

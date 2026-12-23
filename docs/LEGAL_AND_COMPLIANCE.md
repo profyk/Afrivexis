@@ -45,6 +45,13 @@ The admin panel shows these beside each area under **Roles** and in the complian
 | Kenya Data Protection Act, Nigeria Data Protection Act 2023, Ghana Data Protection Act 2012 | A check before an office opens there |
 | AfCFTA and regional trade agreements: a lower duty needs accepted proof of origin | Never promise a lower duty, show the source and the date of the last check |
 
+## Industry facts
+
+The industry pages name laws on medicine, medical devices, credit, financial services, building, security, water, waste, aviation and more. We read each source, and the page shows it with the date. A lawyer must confirm the list, above all for health and finance:
+
+- Is it enough to refuse medicine and look at every health offer, or does showing a company with medical devices ask for more?
+- Do pages of lenders and advisers count as advertising that the law on credit or financial services controls?
+
 ## What the system already does for privacy law
 
 - Asks for the least it needs, and only from people aged 18 or older.

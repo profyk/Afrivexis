@@ -103,11 +103,12 @@ update app.sectors s set area = x.a, sort = x.n, featured = x.f, intro = coalesc
   ('waste','build',13,false,'Find collectors, recyclers and buyers of recovered material, and open cleaning and waste work.'), ('property','build',14,true,'Find land, buildings and homes for business, and the people licensed to sell and manage them.'),
   ('manufacturing','make',20,true,null), ('mining','make',21,true,null), ('oil_gas','make',22,false,null),
   ('logistics','move',30,true,null), ('retail','move',31,false,'Find wholesalers, shops and distributors, and the makers who want to supply them.'), ('vehicles','move',32,false,'Find vehicles, parts, tyres and workshops for your business.'),
-  ('health','people',40,true,'Find checked suppliers of equipment, clinics and care, and open health tenders. Medicine is never sold here.'), ('education','people',41,false,'Find trainers, schools and suppliers of learning materials, and open training work.'),
+  ('health','people',40,true,'Find suppliers of equipment, clinics and care, and open health tenders. Medicine is never sold here.'), ('education','people',41,false,'Find trainers, schools and suppliers of learning materials, and open training work.'),
   ('ict','services',50,true,null), ('finance_services','services',51,false,'Find banks, insurers and advisers who hold a licence, and learn how to check one.'), ('professional','services',52,false,'Find engineers, accountants, lawyers, guards, cleaners and other people a business needs.'),
   ('tourism','services',53,false,'Find places to stay, guides, caterers and event companies, and open hospitality work.'), ('media','services',54,false,'Find film makers, musicians, designers and crafters, and the work and funding open to them.'),
   ('personal','services',55,false,'Find salons, repairers, laundries and other services close to home.')) x(c, a, n, f, t) where s.code = x.c;
 update app.sectors c set area = p.area from app.sectors p where p.id = c.parent_id;
+update app.sectors set featured = true where code in ('aviation', 'maritime');   -- parts of logistics, but large enough to stand on their own card
 update app.sectors s set intro = x.t from (values
   ('aviation','Airlines, air cargo, airports, aircraft repair and drones. Find companies and open work, and what the law asks before anyone flies for money.'),
   ('maritime','Ships, harbours, boat building and sea cargo. Find companies and open work around African ports.'),
@@ -184,6 +185,7 @@ insert into app.sector_links (sector_id, needs_id, why, sort) select a.id, b.id,
 insert into app.sector_tools (sector_id, label, text, path, feature, sort) select s.id, x.l, x.t, x.p, x.f, x.n from (values
   ('logistics','Find a truck or train','Search routes of companies whose legal papers a person has checked.','/transport','transport',1), ('logistics','Rules for transport','The papers a carrier needs, with the official source.','/transport/rules','transport',2),
   ('aviation','Find transport','Search the companies that carry goods.','/transport','transport',1), ('maritime','Find transport','Search the companies that carry goods.','/transport','transport',1),
+  ('agriculture','Buy from farmers','Search harvests and animals by kind, place and date.','/farmers','farming',1), ('agriculture','Rules for farmers','The papers for meat, milk and animals, with the official source.','/farmers/rules','farming',3),
   ('agriculture','Find transport for your harvest','Search trucks and trains, also with cooling.','/transport?goods=refrigerated','transport',2),
   ('mining','Find a train or truck','Move ore and equipment by road or rail.','/transport?goods=bulk','transport',2),
   ('manufacturing','African trade rules','See when goods made in Africa cross a border with less customs duty.','/trade','trade_rules',1), ('textiles','African trade rules','See when clothes made in Africa cross a border with less customs duty.','/trade','trade_rules',1), ('retail','African trade rules','See what customs asks when you buy from another African country.','/trade','trade_rules',1),

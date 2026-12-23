@@ -29,7 +29,9 @@
 | Products from African suppliers, and from checked sellers outside Africa | `companies`, `international_sellers` | On. Staff look at each product from abroad first |
 | Truck and train companies advertise routes, with their legal papers checked | `transport` | On. South African companies only, goods only, not passengers |
 | African trade rules on products, and a page to check two countries | `trade_rules` | On. Staff check each rule again before its date |
-| Sector pages, including manufacturing and logistics fields | `sector_pages` | On |
+| Industry pages in six groups, each with its own questions for companies | `sector_pages` | On |
+| Needs, laws, frauds and links between industries, each fact with a source and a date | `industry_guides` | On. Laws cover South Africa. Staff read each fact again before its date |
+| Health and finance offers | `companies` | On. Staff look at each offer first, and medicine is refused |
 | Quotations | `rfqs` | On |
 | Bid workspace and document vault | `bids` | On. File upload waits for a virus scanner |
 | Tender readiness | `readiness` | On |

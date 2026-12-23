@@ -38,6 +38,8 @@
 | All legal documents are drafts | They say so on the page | Lawyer |
 | Two South African guides are hidden | They wait for a review | A researcher checks the sources and publishes |
 | No country figures yet | The country page says so | Run the worker once with access to `api.worldbank.org` |
+| Some industry facts rest on a news report or a public body quoting the office | The office may say it differently | The admin panel shows each source. Replace it with the law itself when a person reads it again |
+| The list of industries was compared with revision 4 of the United Nations list | Revision 5 may split some | Compare again once its full text can be read |
 | No analytics tool | You see members and queues, not visits | Choose one that respects privacy, then update the cookie notice |
 | Payment is not built | Nothing can be sold | Choose a provider after registering the company |
 | Invoices are paid by bank transfer, and staff mark them as paid | More work by hand, and a wrong mark is possible | Connect a payment provider, which can mark them by itself |
