@@ -7,8 +7,8 @@ import { PageHead } from "@afrivexis/ui/ui";
 import { maybe, meta, NONE } from "@afrivexis/ui/lib/server";
 export const metadata: Metadata = { title: "Start here", description: "Never started a business? Begin with short, plain lessons on money, papers and finding your first customers.", alternates: { canonical: "/start" } };
 export default async function Start() {
-  const [l, m] = await Promise.all([maybe<PageOf>("/content?kind=lesson&size=50", NONE), meta()]);
-  const living = l.items.filter((x) => x.topic === "living"), business = l.items.filter((x) => x.topic !== "living" && x.topic !== "invest");
+  const [l, m] = await Promise.all([maybe<PageOf>("/content?kind=lesson&size=100", NONE), meta()]);
+  const living = l.items.filter((x) => x.topic === "living"), business = l.items.filter((x) => ["start", "compliance", "money", "growth", "tenders"].includes(x.topic));
   const list = (items: Row[]) => <ol className="mt-4 -ml-3">{items.map((x, i) => <LessonRow key={x.id} l={x} n={i + 1} />)}</ol>;
   return <div className="wrap py-8"><PageHead title="Start here" intro="You do not need money, a company or experience to begin. Pick the path that fits you today. Every lesson is free." />
     <div className="grid gap-6 lg:grid-cols-2"><section className="card"><Tile big icon="cash-outline" look="green" /><h2 className="mt-4">Make life at home steadier</h2><p className="mt-1 text-soft">Money, debt, papers and skills.</p>{list(living)}</section><section className="card"><Tile big icon="storefront-outline" look="gold" /><h2 className="mt-4">Start and grow a business</h2><p className="mt-1 text-soft">From an idea to your first customers, records and funding.</p>{list(business)}</section></div>

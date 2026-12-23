@@ -336,3 +336,13 @@ test("a visitor finds an industry and what it needs, and staff look at a health 
   await d.getByLabel("Industry").selectOption({ label: "Forestry and timber" }); await d.getByLabel("Title").fill(title); await d.getByLabel("In plain words").fill("Made up for a test, and hidden from the public."); await d.getByLabel("Who says so").fill("Demo office"); await d.getByLabel("Show it").uncheck(); await d.getByLabel("Official page").fill("https://example.org/rule"); await d.getByLabel("Check again on").fill(day(90)); await d.getByLabel("What you checked").fill("Read for a test"); await d.getByRole("button", { name: "Save" }).click();
   await admin.getByRole("button", { name: "What the law asks" }).click(); await expect(admin.getByRole("listitem").filter({ hasText: title })).toContainText("Hidden");
 });
+
+test("someone lays a brick, comes back later and finds the wall", async ({ page }) => {
+  await page.clock.setFixedTime(new Date("2027-01-04T10:00:00")); await page.goto("/future");
+  await expect(page.getByRole("img", { name: "A castle of 365 bricks. None are laid yet." })).toBeVisible();
+  await page.getByLabel("What is your brick?").fill("Read two pages"); await page.getByRole("button", { name: "Start my wall" }).click();
+  await page.getByRole("button", { name: "Lay today’s brick" }).click(); await expect(page.getByText("1 brick laid. 364 to go.")).toBeVisible(); await expect(page.getByRole("button", { name: "Lay today’s brick" })).toHaveCount(0);
+  await page.clock.setFixedTime(new Date("2027-01-08T10:00:00")); await page.reload(); await expect(page.getByText("A missed day doesn’t break a wall.")).toBeVisible();
+  await page.getByRole("button", { name: "Lay today’s brick" }).click(); await expect(page.getByText("2 bricks laid. 363 to go.")).toBeVisible();
+  await expect(page.locator("#support ~ div a[href='tel:0800567567']")).toBeVisible(); await page.getByRole("link", { name: "What helps on a hard day" }).click(); await expect(page.locator("a[href='tel:0800567567']")).toBeVisible();
+});
