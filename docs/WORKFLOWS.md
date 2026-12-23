@@ -93,6 +93,21 @@ Changing a warning or this check needs the permission `rules.manage`. Changing t
 The public page **Rules for carriers** lists the papers and the rules. The words live in the trade rules with the topic `transport`, so staff change them under Trade rules, and a rule past its check date is hidden until a person reads it again. We name unions and agreements only to say which rules hold, never as support for a company.
 
 A country without a list of papers stays closed: add its rows to `transport_requirements` after a person has read its law. Today that is South Africa only. The switch `transport` turns all of this off at once.
+
+## Farmers
+
+Switch: `farming`. South Africa only, until a person has read the law of another country and added its rows to `farm_requirements`.
+
+1. A farmer, or a group of farms that sells together, opens a merchant account and chooses Farmer. Registration is not needed to start.
+2. Under **Harvests and animals** it says what it sells, how much, how often, from when until when, the nearest town and who moves it. It agrees to the rules for farmers. Two short answers make its page public.
+3. Vegetables, fruit, grain, nuts, eggs, live birds, honey, plants, wool and feed show at once. Cattle, sheep, goats, pigs, meat, dairy and prepared food show only while every paper in `farm_requirements` is confirmed. The papers, the staff desk **Farm papers** and the reminders are the same code as for transport, in `app/papers.py`.
+4. Words such as organic, free range or grass-fed need the name of the system behind them. We show it as the farmer's own words.
+5. One tap says that something is sold out, how much is left, or that the animals are still healthy. An advert for cattle, sheep, goats or pigs leaves the search when the owner has not confirmed their health for 30 days. We remind on day 25. Everything leaves the search after its last day, with a reminder three days before.
+6. Buyers search under **Buy from farmers**. What is ready first comes first, so a small farm is not pushed down. They write to the farm, agree the terms and pay it directly.
+7. The farmer sees open requests from buyers of farm products, finds a truck, and sends an invoice from the same page.
+
+We show the nearest town and never the place of the farm, because animals and equipment get stolen. The words of the law live in the trade rules with the topics `farming` and `farm_help`. The column `produce` says which kinds a rule is about, and an empty list means all. A rule past its check date is hidden until a person reads it again.
+
 ## African trade rules
 
 1. A supplier says where a product is made, where it delivers, and which certificate of origin it can give.

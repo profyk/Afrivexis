@@ -12,6 +12,7 @@ Postgres 17 on Supabase. All tables are in a private schema named `app`, which S
 | Companies | `company_profiles`, `company_offerings` (products and their review), `verification_cases`, `connections` |
 | Industries | `sectors`, `sector_fields`, `sector_facts` (with source and check date), `sector_links` (which needs which), `sector_tools` (doors to other pages) |
 | Transport | `transport_services`, `transport_papers`, `transport_requirements` (which paper goes with which work) |
+| Farming | `farm_produce` (one harvest or group of animals), `farm_papers`, `farm_requirements` (which paper goes with which kind) |
 | Buying and selling | `trade_areas`, `trade_area_members`, `trade_rules`, `rfqs`, `quotations`, `procurement_outcomes`, `bids` |
 | Jobs | `projects`, `project_events`, `project_cases`, `org_bans`, `showcases` |
 | Learning and impact | `articles`, `journey_steps`, `journey_progress`, `results`, `metric_definitions` |
