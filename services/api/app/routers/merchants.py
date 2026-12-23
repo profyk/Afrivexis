@@ -24,6 +24,8 @@ POSTS: list[tuple[str, str]] = [
         from events e where e.organisation_id = %(o)s"""),
     ("company.edit", """select 'offering', f.id, f.name, case when f.review_status = 'waiting' and f.is_public then 'in_review' when f.review_status = 'refused' then 'refused' when f.is_public and p.published and (f.review_status = 'not_needed' or app.may_sell_here(f.organisation_id)) then 'published' else 'hidden' end, f.created_at, null, f.kind, null, 0, '/orgs/' || %(t)s::text || '/company'
         from company_offerings f join company_profiles p on p.organisation_id = f.organisation_id where f.organisation_id = %(o)s"""),
+    ("company.edit", """select 'transport', t.id, t.title, case when not t.is_public then 'hidden' when p.published and app.may_carry(t.organisation_id, t.mode, t.cross_border, t.dangerous_goods) then 'published' else 'needs_papers' end, t.created_at, null, t.mode, null, 0, '/orgs/' || %(t)s::text || '/transport'
+        from transport_services t join company_profiles p on p.organisation_id = t.organisation_id where t.organisation_id = %(o)s"""),
     ("company.edit", """select 'story', s.id, s.title, s.status, s.created_at, null, s.kind, null, 0, '/orgs/' || %(t)s::text || '/stories/' || s.id
         from stories s where s.organisation_id = %(o)s"""),
     ("company.edit", """select 'showcase', w.id, w.title, w.status, w.created_at, null, w.stage, null, 0, '/orgs/' || %(t)s::text || '/showcases/' || w.id

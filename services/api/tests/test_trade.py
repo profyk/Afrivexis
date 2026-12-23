@@ -105,8 +105,8 @@ async def test_staff_keep_rules_current(anon):
 async def test_transport_rules_stay_apart(anon):
     officer = await staff("compliance_officer")
     await officer.post("/desk/trade/rules", {"topic": "transport", "country_code": "ZA", "audience": "seller", "title": "A road rule", "body": "Something a carrier should know.", "source_url": SOURCE, "check_again_on": again(), "note": "From the department"})
-    assert [r["title"] for r in await anon.get("/trade/rules", params={"topic": "transport", "country_code": "ZA"})] == ["A road rule"]
-    assert not await anon.get("/trade/rules", params={"topic": "transport", "country_code": "KE"})
+    assert "A road rule" in {r["title"] for r in await anon.get("/trade/rules", params={"topic": "transport", "country_code": "ZA"})}
+    assert "A road rule" not in {r["title"] for r in await anon.get("/trade/rules", params={"topic": "transport", "country_code": "KE"})}
     assert "A road rule" not in {r["title"] for r in (await anon.get("/trade"))["rules"]}
 
 

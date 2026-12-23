@@ -44,6 +44,7 @@ async def dashboard(ctx: User):
           (select count(*) from showcases where status = 'in_review') as showcases,
           (select count(*) from project_cases where status in ('open','second','appealed')) as projects,
           (select count(*) from company_offerings f join organisations o on o.id = f.organisation_id and o.international and o.status = 'active' where f.review_status = 'waiting' and f.is_public) as products,
+          (select count(*) from transport_papers p join organisations o on o.id = p.organisation_id and o.status = 'active' where p.status = 'waiting') as transport,
           (select count(*) from mentor_profiles where status = 'pending') as mentors,
           (select count(*) from contact_messages where status = 'open') as inbox,
           (select count(*) from contact_messages where status in ('open','in_progress') and due_on < current_date) as inbox_late,

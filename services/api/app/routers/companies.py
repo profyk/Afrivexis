@@ -22,6 +22,7 @@ from .media import shown
 from .products import check_product
 from .sectors import clean, filters
 from .showcases import gallery
+from .transport import carrier
 
 router = APIRouter(tags=["companies"])
 LEVELS = [
@@ -87,6 +88,7 @@ async def company(slug: str, ctx: Public):
         c["stories"] = await db.all("select slug, kind, title, summary, promotes, published_at from stories where organisation_id = %(o)s and status = 'live' order by published_at desc limit 6", o=o) if await ctx.on("stories") else []
         c["record"] = await record(db, o) if await ctx.on("projects") else None
         c["checks"] = await _public_checks(db, o)
+        c["transport"] = await carrier(ctx, db, o, "logistics" in c["company_types"])
         c["level"] = LEVELS[c["verification_level"]]
         c["disclaimer"] = DISCLAIMER
         c["caution"] = await caution(db, o)
@@ -345,6 +347,8 @@ async def drop_file(org: UUID, fid: UUID, ctx: User):
             raise conflict("in_use", "This file is part of a quotation you sent.")
         if await db.val("select 1 from verification_files v join verification_cases c on c.id = v.case_id where v.file_id = %(f)s and c.status in ('submitted','in_review','info_requested')", f=fid):
             raise conflict("in_use", "This file is part of an open verification request.")
+        if await db.val("select 1 from transport_papers where file_id = %(f)s and status = 'waiting'", f=fid):
+            raise conflict("in_use", "This file belongs to a transport paper we are checking.")
         row = await db.one("delete from files where id = %(f)s and organisation_id = %(o)s returning path", f=fid, o=org)
     if not row:
         raise not_found("This file")
