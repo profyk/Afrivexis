@@ -130,6 +130,22 @@ Invite, accept, password, two-step sign-in, recovery codes, in. See [Admin panel
 
 Support asks with a reason. The organisation's Owner allows it for 60 minutes or refuses. Every look is recorded, and the Owner can read that record.
 
+## Invoices from Afrivexis
+
+Afrivexis sends these to merchants and members for paid plans and paid services. Merchants can't make invoices for their own clients here yet.
+
+1. **Before the first one:** the owner fills in the registered company name, registration number, address and bank account under **Invoices, Company and bank details**, and sets VAT with the prices. Until then a draft can be made and looked at, but not sent. Nothing is filled in for you.
+2. **Draft:** a finance manager makes one by hand, or with "Make invoice" beside a plan holder. A draft can be changed or deleted.
+3. **Sent:** it gets the next number (`AFX-2026-00001`, no gaps), goes out by email with the PDF, and appears in the merchant portal or the member's account. From then on nobody can change or delete it, and the database refuses it too.
+4. **Paid:** the member pays by bank transfer with the invoice number as reference. Staff record the date and how it was paid, and the member gets an email.
+5. **Wrong or refunded:** a credit note with its own number (`AFX-CN-2026-00001`) corrects all or part of it. The refund itself is made at the bank.
+
+The heading is "Tax invoice" with VAT shown only when Afrivexis is registered for VAT. Otherwise it is "Invoice", with a line that says no VAT is charged.
+
+Only the owner, the CEO and the finance manager can open the invoice desk. Only the owner can change the bank details, after signing in again, and gets a security email about it. In an organisation, only people who may see its plan can open its invoices.
+
+Once plans are on sale and paid through a provider, a worker makes the renewal invoices each hour. Anything unclear stays a draft for a person to check.
+
 ## Deleting an account
 
 "Delete now" or "in 30 days". The worker removes personal data and keeps only what the law or safety needs, without the name. A sole Owner first appoints another Owner or closes the organisation.

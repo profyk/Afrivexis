@@ -39,6 +39,7 @@ const PAGES: Page[] = [
   ["results", "Results", "Share", "org.read", "results", load(() => import("./org-share").then((m) => m.OrgResults)), african],
   ["team", "Team", "Settings", "members.read", null, load(() => import("./org-settings").then((m) => m.Team))],
   ["plan", "Plan", "Settings", "billing.read", null, load(() => import("./org-settings").then((m) => m.Plan))],
+  ["invoices", "Invoices", "Settings", "billing.read", null, load(() => import("./org-settings").then((m) => m.Invoices))],
   ["integrations", "Connect systems", "Settings", "api.manage", "partner_api", load(() => import("./org-settings").then((m) => m.Integrations))],
   ["activity", "Activity", "Settings", "activity.read", null, load(() => import("./org-settings").then((m) => m.Activity))],
   ["settings", "Organisation settings", "Settings", "org.read", null, load(() => import("./org-settings").then((m) => m.Settings))],

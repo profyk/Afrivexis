@@ -12,6 +12,8 @@ from pydantic import Field
 from ..config import settings
 from ..context import Ctx, User
 from ..errors import conflict, forbidden, invalid, not_found
+from ..invoices import missing
+from ..invoices import rules as invoice_rules
 from ..notify import notify, notify_org
 from .common import In, Page, Reason, Short, Size
 from .integrations import CONNECTIONS
@@ -33,6 +35,7 @@ NUMBERS = {
     "stale_opportunities": ("opps.edit", "select count(*) from opportunities where status in ('verified_active','unverified_lead') and coalesce(last_checked_at, captured_at) < now() - interval '14 days' and (closes_at is null or closes_at > now()) and {c:country_code}"),
 }
 QUEUES = {
+    "invoices": ("invoices.manage", "select count(*) from invoices where status = 'draft' and hold is not null"),
     "opportunities": ("opps.publish", "select count(*) from opportunities where status = 'under_review' and {c:country_code}"),
     "verification": ("verify.decide", "select count(*) from verification_cases where status in ('submitted','in_review') and {c:app.org_country(organisation_id)}"),
     "reports": ("reports.handle|corrections.handle", "select count(*) from user_reports where status in ('open','investigating')"),
@@ -427,6 +430,8 @@ async def flag(key: str, body: FlagIn, ctx: User):
         async with ctx.db.system() as db:
             if (await db.val("select value ->> 'vat' from system_settings where key = 'pricing'")) == "undecided":
                 raise conflict("vat_undecided", "Decide first whether prices include VAT, on the plans page.")
+            if gaps := missing(*await invoice_rules(ctx.db)):
+                raise conflict("invoices_not_ready", "Members who pay need an invoice. On the invoices page, fill in " + ", ".join(gaps) + ".")
     if not await ctx.db.update("feature_flags", {"key": key}, {"enabled": body.enabled, "staff_preview": body.staff_preview, "updated_by": ctx.uid}, "key"):
         raise not_found("This feature")
     await ctx.audit("feature.switched", target=("feature", key), changes={"enabled": body.enabled, "staff_preview": body.staff_preview}, reason=body.reason)
@@ -566,7 +571,7 @@ async def finance(ctx: User):
     await ctx.require_staff("finance.read")
     async with ctx.db.system() as db:
         plans = await db.all("""select p.code, p.name, p.audience, p.price_minor, p.currency, p.billing_interval, count(s.id) as active, count(s.id) filter (where s.founding_number is not null) as founding, count(s.id) filter (where s.origin = 'staff_grant') as given,
-            count(s.id) filter (where s.ends_at < now() + interval '30 days') as ending, (coalesce(sum(coalesce(s.locked_price_minor, p.price_minor, 0) / case when s.billing_interval = 'year' and s.locked_price_minor is not null then 12 else 1 end) filter (where s.id is not null), 0))::int as month_minor
+            count(s.id) filter (where s.ends_at < now() + interval '30 days') as ending, (coalesce(sum(coalesce(s.locked_price_minor, p.price_minor, 0) * case when s.billing_interval = 'year' then (12 - (select (value ->> 'yearly_months_free')::int from system_settings where key = 'pricing')) / 12.0 else 1 end) filter (where s.id is not null), 0))::int as month_minor
             from subscription_plans p left join subscriptions s on s.plan_code = p.code and s.status = 'active' and (s.ends_at is null or s.ends_at > now()) group by p.code order by p.audience, p.sort""")
         return {"plans": plans, "selling": bool(await db.val("select enabled from feature_flags where key = 'billing'")), "months": await db.all("select to_char(d, 'YYYY-MM') as month, (select count(*) from subscriptions where date_trunc('month', starts_at) = d) as started, (select count(*) from subscriptions where status <> 'active' and date_trunc('month', ends_at) = d) as ended from generate_series(date_trunc('month', now()) - interval '11 months', date_trunc('month', now()), '1 month') d"),
                 "questions": await db.val("select count(*) from support_tickets where category = 'billing' and status in ('open','waiting')")}
@@ -576,7 +581,7 @@ async def finance(ctx: User):
 async def subscriptions(ctx: User, plan: str | None = None, status: Literal["active", "ended"] = "active", page: Page = 1, size: Size = 30):
     await ctx.require_staff("finance.read")
     async with ctx.db.system() as db:
-        return await db.page("""select s.id, s.plan_code, p.name as plan, s.status, s.starts_at, s.ends_at, s.founding_number, s.origin, s.note, s.organisation_id, coalesce(o.name, u.display_name) as holder, g.display_name as granted_by, count(*) over() as total_
+        return await db.page("""select s.id, s.plan_code, p.name as plan, s.status, s.starts_at, s.ends_at, s.founding_number, s.origin, s.note, s.organisation_id, p.price_minor, coalesce(o.name, u.display_name) as holder, g.display_name as granted_by, count(*) over() as total_
             from subscriptions s join subscription_plans p on p.code = s.plan_code left join organisations o on o.id = s.organisation_id left join users u on u.id = s.user_id left join users g on g.id = s.granted_by
             where (s.status = 'active') = (%(s)s = 'active') and (%(p)s::text is null or s.plan_code = %(p)s) order by s.starts_at desc""", page, size, s=status, p=plan or None)
 

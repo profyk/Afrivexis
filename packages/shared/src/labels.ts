@@ -24,6 +24,8 @@ export const STATUS: Record<string, { label: string; tone: Tone; means: string }
   refused: { label: "Sent back", tone: "bad", means: "Read the note, change it and it is looked at again." },
   under_review: { label: "In review", tone: "info", means: "Waiting for a reviewer." },
 };
+/** Where an invoice stands. */
+export const INVOICE_STATUS: Record<string, { label: string; tone: Tone }> = { draft: { label: "Draft", tone: "plain" }, issued: { label: "To pay", tone: "info" }, overdue: { label: "Overdue", tone: "bad" }, paid: { label: "Paid", tone: "good" }, credited: { label: "Cancelled", tone: "plain" }, credit_note: { label: "Credit note", tone: "gold" } };
 export type Tone = "good" | "warn" | "bad" | "info" | "plain" | "gold";
 export const GROUPS = { youth: "Young people", women: "Women", first_business: "First-time business owners", township_rural: "Township and rural", disabled_people: "People with disabilities" };
 export const PAY = { paid: "Paid", unpaid: "Unpaid", training: "Training with allowance", volunteer: "Volunteer" };

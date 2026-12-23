@@ -32,13 +32,13 @@ def admin(path: str) -> str:
     return f"{(settings().admin_url or settings().web_url).rstrip('/')}{path}"
 
 
-async def send_template(db: Db, key: str, to: str, words: dict[str, Any], *, link: str | None = None, user_id: Any = None, stream: str = "notice") -> None:
+async def send_template(db: Db, key: str, to: str, words: dict[str, Any], *, link: str | None = None, user_id: Any = None, stream: str = "notice", invoice_id: Any = None) -> None:
     async with db.system():
         t = await db.one("select * from email_templates where key = %(k)s", k=key)
         assert t
         body = re.sub(r"\n{3,}", "\n\n", fill(t["body"], words)).strip()
         # A subject is one line, whatever a person typed into their name.
-        await db.insert("email_outbox", user_id=user_id, to_email=to, category="account", subject=" ".join(fill(t["subject"], words).split())[:200], body_text=body, link=web(link), button=t["button"], template=key, stream=stream)
+        await db.insert("email_outbox", user_id=user_id, to_email=to, category="account", subject=" ".join(fill(t["subject"], words).split())[:200], body_text=body, link=web(link), button=t["button"], template=key, stream=stream, invoice_id=invoice_id)
 
 
 def key_hash(key: str) -> str:
@@ -65,6 +65,8 @@ def footer(row: dict[str, Any], b: dict[str, Any]) -> tuple[str, str, str]:
     """The last lines: our motto, why the person got this, and a link."""
     if row.get("stream") == "support":
         return b["footer"], "You get this because you wrote to our support team. To answer, open the conversation.", ""
+    if row.get("stream") == "billing":
+        return b["footer"], "You get this because it is about a payment on your account. We never ask for your password, PIN or six-digit code.", ""
     if row.get("stream") == "security" or row.get("template") == "staff_invitation":
         return b["footer"], "We send this kind of message to keep accounts safe, so it can’t be switched off.", ""
     return b["footer"], "Choose which emails you get", f"{settings().web_url}/account/notifications"

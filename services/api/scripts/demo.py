@@ -12,6 +12,7 @@ from uuid import UUID
 
 import httpx
 
+from app import invoices
 from app.config import settings
 from app.context import create_account
 from app.db import close_pool, open_pool, transaction
@@ -160,6 +161,17 @@ async def main() -> None:
                 await db.insert("support_messages", ticket_id=t["id"], side="staff", author_id=ids["support"], body="Thank you for writing. We check against the official register first, which takes about three working days.")
                 await db.insert("support_messages", ticket_id=t["id"], side="staff", author_id=ids["support"], internal=True, body="The register was offline on Monday. Look again tomorrow.")
                 await db.run("update support_tickets set status = 'waiting', first_replied_at = now(), last_staff_at = now(), customer_told_at = now(), assigned_to = %(u)s where id = %(t)s", u=ids["support"], t=t["id"])
+        # Invoices need company details. These are plainly made up: no such company, bank or account exists.
+        await db.run("""update billing_details set legal_name = 'Demo Company (made up)', registration_number = '0000/000000/00', address = E'1 Demo Street\nJohannesburg\n2000', email = 'accounts@demo.test',
+            bank_name = 'Demo Bank', bank_account_name = 'Demo Company', bank_account_number = '000000000', bank_branch_code = '000000', note = 'This is a made-up demo record. Do not pay it.'""")
+        await db.run("update system_settings set value = value || '{\"vat\": \"not_registered\"}' where key = 'pricing'")
+        await db.insert("billing_profiles", organisation_id=works, name="Demo Furniture Works", address="14 Demo Road\nPolokwane\n0699", email="accounts@demo.test", reference="PO-104")
+        for text, price, paid in (("Business plan, one month", 39900, True), ("Business plan, one month", 39900, False), ("Business plan, one year", 399000, None)):
+            i = await db.insert("invoices", organisation_id=works, currency="ZAR", created_by=ids["money"], lines=invoices.lines_json([{"description": f"Demo: {text}", "quantity": 1, "unit_minor": price, "amount_minor": price}]))
+            if paid is not None:
+                await invoices.issue(db, i["id"], UUID(ids["money"]))
+            if paid:
+                await invoices.mark_paid(db, i["id"], invoices.today(), "bank_transfer", "Demo", UUID(ids["money"]))
         assert fund
     await close_pool()
     print("Demo records added. Every demo account uses", "the secret in DEMO_PASSWORD" if s.environment == "staging" else f"the password: {PASSWORD}")

@@ -34,6 +34,9 @@
 | No country figures yet | The country page says so | Run the worker once with access to `api.worldbank.org` |
 | No analytics tool | You see members and queues, not visits | Choose one that respects privacy, then update the cookie notice |
 | Payment is not built | Nothing can be sold | Choose a provider after registering the company |
+| Invoices are paid by bank transfer, and staff mark them as paid | More work by hand, and a wrong mark is possible | Connect a payment provider, which can mark them by itself |
+| No invoice email was sent to a real mailbox | The PDF could look different in some mail apps | Send one to yourself once the domain and Resend are connected |
+| Invoices in another currency are refused when VAT is charged | The law asks for rand | Ask the accountant about sellers from outside Africa |
 | The staff list of all notices takes about a second at 500,000 | Slower desk work | Filter by status or search |
 | Messages refresh every 20 seconds | A short delay | Live updates are on the roadmap |
 | The app icon holds the full name | Hard to read when small | Ask a designer for the symbol alone |

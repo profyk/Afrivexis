@@ -30,7 +30,7 @@ There is **one owner**, who is the only Super Admin. The database refuses a seco
 | Operations manager | Daily work in every office |
 | Regional manager, Country manager | One office and its team, in that office's countries only |
 | People manager (HR) | Staff records and offices |
-| Finance manager | Plans, prices, subscriptions and payment questions |
+| Finance manager | Plans, prices, subscriptions, invoices and payment questions |
 | Support manager, Support | The help desk. No money, no staff tools |
 | Researcher | Adds notices, sources and research. Can't publish own work |
 | Reviewer | Checks and publishes, decides verification |
