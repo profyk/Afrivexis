@@ -23,7 +23,7 @@ from app.db import close_pool, open_pool, transaction
 from app.main import app
 
 KEEP = {"country_config", "country_regions", "sectors", "permissions", "roles", "role_permissions", "journey_steps", "metric_definitions", "subscription_plans", "plan_entitlements", "service_fees", "feature_flags", "groups", "sector_fields", "readiness_items", "ui_languages",
-        "data_sources", "system_settings", "site_fields", "site_changes", "legal_documents", "diligence_templates", "compliance_register", "articles", "article_sources", "access_areas", "billing_details", "email_templates", "support_replies", "trade_areas", "trade_area_members", "trade_rules", "transport_requirements", "sector_facts", "sector_links", "sector_tools", "farm_requirements", "gaps", "gap_facts"}
+        "data_sources", "system_settings", "site_fields", "site_changes", "legal_documents", "diligence_templates", "compliance_register", "articles", "article_sources", "access_areas", "billing_details", "email_templates", "support_replies", "trade_areas", "trade_area_members", "trade_rules", "transport_requirements", "sector_facts", "sector_links", "sector_tools", "farm_requirements", "extractives_requirements", "gaps", "gap_facts"}
 
 
 @pytest.fixture(scope="session", autouse=True)

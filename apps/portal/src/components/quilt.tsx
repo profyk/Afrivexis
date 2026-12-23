@@ -10,7 +10,7 @@ const PAPER: Record<Look, string> = { navy: "#06225a", blue: "#0b4fb3", green: "
 const lay = (i: number, across: number) => ({ "--at": `${(i % across + Math.floor(i / across)) * 70}ms`, "--from": Math.floor(i / across) % 2 ? "0 -40%" : "-40% 0" }) as CSSProperties;
 
 /** The cloth: a patch for each kind of merchant between woven ones. With `to`, each kind is a link. */
-const Cloth = ({ to }: { to?: (key: string) => string }) => <ul className="grid h-full grid-cols-4 grid-rows-4">{Array.from({ length: 16 }, (_, i) => {
+const Cloth = ({ to }: { to?: (key: string) => string }) => <ul className="grid h-full grid-cols-4 grid-rows-5">{Array.from({ length: CATEGORIES.length * 2 }, (_, i) => {
   if ((i + Math.floor(i / 4)) % 2) return <li key={i} aria-hidden="true" className="patch" style={lay(i, 4)}><Woven n={i >> 1} /></li>;
   const c = CATEGORIES[i >> 1], ink = c.look === "gold" ? "text-on-gold" : "text-white";
   const inside = <><Icon name={c.icon} className="size-9 xl:size-11" /><span className="font-head font-semibold leading-tight xl:text-[1.1rem]">{c.label}</span></>, look = `flex size-full flex-col justify-between p-3.5 xl:p-5 ${ink}`;
@@ -21,5 +21,5 @@ const Strip = () => <div aria-hidden="true" className="grid grid-cols-4 sm:grid-
 
 export const Quilt = ({ children, to }: { children: ReactNode; to?: (key: string) => string }) => <div className="quilt -mb-16 grid lg:grid-cols-[minmax(27rem,.8fr)_1fr]">
   <Strip /><div className="flex flex-col justify-center py-4 lg:py-8">{children}</div>
-  <div className="hidden overflow-clip lg:block"><div className="sticky top-16 h-[calc(100dvh-4rem)] min-h-[36rem]"><Cloth to={to} /></div></div>
+  <div className="hidden overflow-clip lg:block"><div className="sticky top-16 h-[calc(100dvh-4rem)] min-h-[40rem]"><Cloth to={to} /></div></div>
 </div>;

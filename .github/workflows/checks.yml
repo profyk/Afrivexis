@@ -68,6 +68,7 @@ jobs:
       ADMIN_URL: http://admin.localhost:3001
       NEXT_PUBLIC_API_URL: http://localhost:8000
       NEXT_PUBLIC_SUPABASE_URL: http://127.0.0.1:54321
+      REQUESTS_PER_SESSION: 1200 # one signed-in tester opens every admin page within half a minute; the real limit has its own backend test
       MUX_TOKEN_ID: stand-in # switches video upload on; the browser tests answer in place of Mux
       MUX_TOKEN_SECRET: stand-in
       MUX_WEBHOOK_SECRET: stand-in

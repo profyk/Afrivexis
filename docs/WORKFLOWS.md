@@ -80,19 +80,21 @@ Medicine is never sold. `app/medicine.py` refuses clear cases while the seller t
 
 Changing a warning or this check needs the permission `rules.manage`. Changing the introduction needs `taxonomy.edit`.
 
-## Truck and train companies
+## Transport companies
 
-1. A transport company opens a merchant account and chooses Transport. Its portal page **Trucks and trains** shows what is left to do.
-2. It adds a service: truck or train, route, load, how often, dangerous goods or not, and whether it carries the load itself or hires partners. It agrees to the rules for carriers: safe vehicles, rest for drivers, pay and conditions from the agreement that covers the workers, and freedom to join a union.
+1. A transport company opens a merchant account and chooses Transport. Its portal page **Transport services** shows what is left to do.
+2. It adds a service and says what kind it is: truck, train, aircraft, ship, freight forwarder, customs clearing agent, warehouse, port services, airport services or aircraft repair. The first four have a route. The others work at one place, and forwarders and clearing agents name the countries they serve. It agrees to the rules for transport companies: safe equipment, rest for workers, pay and conditions from the agreement that covers the workers, and freedom to join a union.
 3. The page then asks only for the papers that this work needs. Each one shows the law or labour agreement behind it, with the official source. The company answers in words and a number, or says why a paper does not apply.
 4. A reviewer confirms each paper with the office that gave it, under **Transport papers** in the admin panel, and writes down where and until when. Nobody can approve for their own organisation.
 5. The service is public only while every needed paper is confirmed and the company page is published. When one paper ends, only the services that need it leave the search.
 6. Thirty days before a paper ends, the company gets a reminder. A renewal waits beside the paper that is still valid.
-7. Clients search under **Find transport** by route, kind of load, weight or country, read which papers were confirmed, and write to the carrier. They agree the contract and pay directly.
+7. Clients search under **Find transport** by kind of service, route, kind of load, weight or country, read which papers were confirmed, and write to the company. They agree the contract and pay directly.
 
-The public page **Rules for carriers** lists the papers and the rules. The words live in the trade rules with the topic `transport`, so staff change them under Trade rules, and a rule past its check date is hidden until a person reads it again. We name unions and agreements only to say which rules hold, never as support for a company.
+**Borders.** Trucks and trains stay within Africa. Air and sea routes may start or end in any country on our list, as long as one end is in Africa. A flight inside the country and a flight across a border each need their own licence. A page about a route between two African countries links to what the African trade agreements say. Aircraft may carry people by charter only: single tickets are not sold here.
 
-A country without a list of papers stays closed: add its rows to `transport_requirements` after a person has read its law. Today that is South Africa only. The switch `transport` turns all of this off at once.
+The public page **Rules for transport companies** lists the papers and the rules. The words live in the trade rules with the topic `transport`, so staff change them under Trade rules, and a rule past its check date is hidden until a person reads it again. We name unions and agreements only to say which rules hold, never as support for a company.
+
+A country without a list of papers stays closed: add its rows to `transport_requirements` after a person has read its law. Today that is South Africa only: its companies can go anywhere, but a company from another country waits until its own rules are in. The switch `transport` turns all of this off at once.
 
 ## Farmers
 
@@ -107,6 +109,21 @@ Switch: `farming`. South Africa only, until a person has read the law of another
 7. The farmer sees open requests from buyers of farm products, finds a truck, and sends an invoice from the same page.
 
 We show the nearest town and never the place of the farm, because animals and equipment get stolen. The words of the law live in the trade rules with the topics `farming` and `farm_help`. The column `produce` says which kinds a rule is about, and an empty list means all. A rule past its check date is hidden until a person reads it again.
+
+## Mining, oil and gas
+
+Switch: `extractives`. South Africa only, until a person has read the law of another country and added its rows to `extractives_requirements`.
+
+1. A company opens a merchant account and chooses Mining, or Oil and gas.
+2. Under **Mining, oil and gas** it adds one advert for each kind of work. The first answer decides the other questions and the papers. It agrees to the rules for this work.
+3. It sends each paper. The steps, the staff desk and the reminders are the same code as for transport and farming, in `app/papers.py`.
+4. In the admin panel, under **Mining, oil and gas**, a reviewer confirms the papers, and then reads the advert. The approve button is there only when every paper is confirmed.
+5. The advert is public while every paper is confirmed, the advert is approved and the company page is public. A change of words, goods or place takes it down until a reviewer has read it again.
+6. Buyers search under **Mining, oil and gas** by industry, kind of work, mineral or fuel, and province. Each page shows which papers were confirmed and what to check before paying. Buyers write to the company, agree the terms and pay it directly.
+
+The page **Rules for mining, oil and gas** holds the papers, the law, how to become a supplier to a mine, and the common frauds. The words live in the trade rules with the topics `extractives`, `extractives_help` and `extractives_fraud`. A rule past its check date is hidden until a person reads it again.
+
+Goods that nobody may offer are in `app/forbidden.py`. To protect another form, call `refuse(field, *texts)` there.
 
 ## African trade rules
 

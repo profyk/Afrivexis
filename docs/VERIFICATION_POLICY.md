@@ -35,17 +35,28 @@ The checks last one year at most. When they expire, the page and its products le
 
 Each product is looked at by a person as well, before it is public and after every change. That review reads the words, pictures, price and delivery details. It is not a test of the product.
 
-## Truck and train companies
+## Transport companies
 
 This check stands apart from the levels, and it covers papers for the work, not the quality of the service. South Africa:
 
 | Work | Papers |
 |---|---|
 | Every truck company | Operator cards, professional driving permits, registration with the road freight bargaining council, letter of good standing |
-| Trucks across a border | Also a cross-border permit |
+| Trucks across a border | Also a cross-border permit, and the SARS licence for goods under customs control |
 | Trucks with dangerous goods | Also the dangerous goods paper |
 | Every train company | Railway safety permit, right to use the track, labour agreement for its workers, letter of good standing |
 | Trains with dangerous goods | Also the part of the safety permit that allows it |
+| Airlines and charter | Operating certificate, screening of cargo by a regulated agent, labour agreement. Inside the country also the air service licence. Across a border also the international licence and registration with SARS Customs |
+| Shipping lines | Ship registration and safety certificates, agreements with seafarers. Across a border also registration with SARS Customs |
+| Aircraft or ships with dangerous goods | Also the dangerous goods paper for air or sea |
+| Freight forwarders | Registration with SARS Customs, and the licence of whoever clears the goods when they serve other countries |
+| Customs clearing agents | SARS clearing agent licence, never confirmed past 31 December |
+| Warehouses | SARS warehouse licence when they keep imported goods before the duty is paid. A permit from the city or town for dangerous goods |
+| Port services | Licence from the National Ports Authority or agreement with it, labour agreement |
+| Airports and cargo handling | Aerodrome licence, approval as a regulated agent, labour agreement |
+| Aircraft workshops | Approval as an aircraft maintenance organisation |
+
+Every company also sends its letter of good standing, or says that nobody works for it.
 
 The reviewer asks the office that gave the paper, because false ones are common. A paper is confirmed for one year at most, and never past its own end date. "Does not apply" is an answer that the reviewer checks too, for example when every vehicle is 3,500 kg or lighter. The public sees that a paper is confirmed, where we checked and until when. Numbers, files and the company's own words stay private.
 
@@ -62,6 +73,29 @@ A reviewer confirms each paper with the office that gave it, under Farm papers. 
 | Everything else | None before it shows. The farmer agrees to the rules, and the buyer reads them on the page |
 
 A confirmed paper says nothing about quality, or about the health of an animal today. The owner states the health, and the page says so.
+
+## Mining, oil and gas
+
+Two people-made checks come before an advert is public. First a reviewer confirms each paper with the office that gave it. Then a reviewer reads the advert and compares it with what the papers allow. New words, goods or places go back to the reviewer. A new price or amount does not.
+
+| Work | Papers |
+|---|---|
+| Minerals from its own mine | Mining right or permit, environmental authorisation, water use licence |
+| Mineral trading | Where the minerals come from, with the right or permit of each mine |
+| Services for mines | Training and medical checks |
+| Blasting | Blasting certificates and permits, training and medical checks |
+| Equipment for mines | Safety of the equipment |
+| Refining, cutting and jewellery making | Licence from the diamond and precious metals regulator |
+| Fuel in bulk | Wholesale licence, the supplier and how fuel is tested |
+| Filling station | Site and retail licence, the supplier and how fuel is tested |
+| Cooking and heating gas | Wholesale licence or the reason why it does not apply, safe storage |
+| Gas installation | Registered gas practitioners |
+| Fuel storage and pipelines | Licence for storage, loading or pipelines |
+| All of them | Letter of good standing, or the reason why it does not apply |
+
+Nobody may offer or ask for gold, platinum, rough diamonds, explosives, mining rights, fuel allocations or uranium, not even with a licence. Those offers are mostly false, and the harm is large. The check covers these adverts, products, a merchant's own offers and requests for prices. Official notices may name these goods.
+
+A confirmed paper says nothing about the quality of a load, or whether a deal is good. Each page tells the buyer what to check before paying.
 
 ## Opportunities
 

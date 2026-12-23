@@ -280,17 +280,36 @@ test("a truck company advertises a route across a border, staff confirm the perm
   const town = `Francistown ${unique()}`, title = `Demo steel to ${town}`, carrier = await as(browser, "buyer"), staff = await as(browser, "review");
   await carrier.goto(`${PORTAL}/orgs`); const base = PORTAL + (await carrier.getByRole("main").getByRole("link", { name: "Demo Coastal Freight" }).getAttribute("href"));
   await carrier.goto(`${base}/transport`); await carrier.getByRole("button", { name: "Add a service" }).click(); const f = dialog(carrier);
-  await f.getByLabel("Carried by").selectOption("road"); await f.getByLabel("Title").fill(title); await f.getByLabel("What you offer").fill("Steel beams on flatbed trailers, every second week."); await f.getByLabel("From", { exact: true }).fill("Durban"); await f.getByLabel("To", { exact: true }).fill(town); await f.getByLabel("Country it ends in").selectOption("BW");
-  await f.getByLabel("How often").selectOption("on_request"); await f.getByLabel("Very large or heavy loads").check(); await f.getByLabel("Who carries the load?").selectOption("own"); await f.getByRole("button", { name: "Save" }).click();
-  await expect(f.getByText("Agree to the rules for carriers").first()).toBeVisible(); await f.getByLabel("We follow the rules for carriers").check(); await f.getByRole("button", { name: "Save" }).click();
-  const row = carrier.getByRole("listitem").filter({ hasText: title }); await expect(row.getByText("Papers needed")).toBeVisible(); await expect(row.getByText("Still needed: Cross-border permit.")).toBeVisible();
+  await f.getByLabel("Kind of service").selectOption("road"); await f.getByLabel("Title").fill(title); await f.getByLabel("What you offer").fill("Steel beams on flatbed trailers, every second week."); await f.getByLabel("From", { exact: true }).fill("Durban"); await f.getByLabel("To", { exact: true }).fill(town); await f.getByLabel("Country it ends in").selectOption("BW");
+  await f.getByLabel("How often").selectOption("on_request"); await f.getByLabel("Very large or heavy loads").check(); await f.getByLabel("Who does the work?").selectOption("own"); await f.getByRole("button", { name: "Save" }).click();
+  await expect(f.getByText("Agree to the rules for carriers").first()).toBeVisible(); await f.getByLabel("We follow the rules for transport companies").check(); await f.getByRole("button", { name: "Save" }).click();
+  const row = carrier.getByRole("listitem").filter({ hasText: title }); await expect(row.getByText("Papers needed")).toBeVisible(); await expect(row.getByText("Still needed: Cross-border permit, Licence to carry goods under customs control.")).toBeVisible();
   const paper = carrier.getByRole("listitem").filter({ hasText: "Cross-border permit" }).filter({ hasText: "Why we ask" }), number = `CB-${unique()}`; await paper.getByRole("button").first().click();
   await f.getByLabel("Your answer").fill(`Permit for Botswana, for all five trucks. Reference ${number}.`); await f.getByLabel("Number on the paper").fill(number); await f.getByRole("button", { name: "Send for checking" }).click(); await expect(f).toHaveCount(0);
   await staff.goto(`${ADMIN}/admin/transport`); const card = staff.getByRole("listitem").filter({ hasText: number }).filter({ has: staff.getByRole("heading", { level: 2 }) }); await card.getByRole("button", { name: "Confirm" }).click(); const d = dialog(staff);
   await d.getByLabel("Where did you confirm it?").fill("Made-up check in this test"); await d.getByLabel("Confirmed until").fill(new Date(Date.now() + 90 * 864e5).toISOString().slice(0, 10)); await d.getByLabel("Reason").fill("The permit covers Botswana"); await d.getByRole("button", { name: "Save" }).click(); await expect(card).toHaveCount(0);
+  const bond = carrier.getByRole("listitem").filter({ hasText: "Licence to carry goods under customs control" }).filter({ hasText: "Why we ask" }), answer = `Customs releases every load first. Reference ${unique()}.`; await bond.getByRole("button").first().click();
+  await f.getByLabel("This does not apply to us").check(); await f.getByLabel("Your answer").fill(answer); await f.getByRole("button", { name: "Send for checking" }).click(); await expect(f).toHaveCount(0);
+  await staff.reload(); const second = staff.getByRole("listitem").filter({ hasText: answer }).filter({ has: staff.getByRole("heading", { level: 2 }) }); await second.getByRole("button", { name: "Confirm" }).click();
+  await d.getByLabel("Where did you confirm it?").fill("Made-up check in this test"); await d.getByLabel("Confirmed until").fill(new Date(Date.now() + 90 * 864e5).toISOString().slice(0, 10)); await d.getByLabel("Reason").fill("Goods are released before loading"); await d.getByRole("button", { name: "Save" }).click(); await expect(second).toHaveCount(0);
   await carrier.reload(); await expect(row.getByText("Public", { exact: true })).toBeVisible();
   await page.goto("/transport"); await page.getByLabel("From", { exact: true }).fill("durban"); await page.getByLabel("To", { exact: true }).fill(town.toLowerCase()); await page.getByRole("button", { name: "Show results" }).click(); await page.getByRole("link", { name: title }).click();
-  await expect(page.getByText("Cross-Border Road Transport Act 4 of 1998")).toBeVisible(); await expect(page.getByText("It does not mean that a union supports a company")).toBeVisible(); await expect(page.getByText(number)).toHaveCount(0); await expect(page.getByRole("link", { name: "Sign in to ask the carrier" })).toBeVisible();
+  await expect(page.getByText("Cross-Border Road Transport Act 4 of 1998")).toBeVisible(); await expect(page.getByText("It does not mean that a union supports a company")).toBeVisible(); await expect(page.getByText(number)).toHaveCount(0); await expect(page.getByRole("link", { name: "Sign in to ask the company" })).toBeVisible();
+});
+
+test("an air cargo company adds a flight to China, and the form asks only what fits the kind of work", async ({ browser, page }) => {
+  const to = `Guangzhou ${unique()}`, title = `Demo parts to ${to}`, air = await as(browser, "buyer");
+  await air.goto(`${PORTAL}/orgs`); const base = PORTAL + (await air.getByRole("main").getByRole("link", { name: "Demo Highveld Air Cargo" }).getAttribute("href"));
+  await air.goto(`${base}/transport`); await air.getByRole("button", { name: "Add a service" }).click(); const f = dialog(air), kind = f.getByLabel("Kind of service");
+  await kind.selectOption("clearing"); await expect(f.getByLabel("Where you work")).toBeVisible(); await expect(f.getByLabel("How often")).toHaveCount(0); await expect(f.getByLabel("We take dangerous goods")).toHaveCount(0);
+  await kind.selectOption("sea"); await expect(f.getByLabel("People, by charter flight")).toHaveCount(0);
+  await kind.selectOption("air"); await f.getByLabel("Title").fill(title); await f.getByLabel("What you offer").fill("Machine parts and samples, twice a month."); await f.getByLabel("From", { exact: true }).fill("Johannesburg"); await f.getByLabel("To", { exact: true }).fill(to); await f.getByLabel("Country it ends in").selectOption("CN");
+  await f.getByLabel("How often").selectOption("weekly"); await f.getByLabel("General goods").check(); await f.getByLabel("Who does the work?").selectOption("own"); await f.getByLabel("We follow the rules for transport companies").check(); await f.getByRole("button", { name: "Save" }).click();
+  await expect(f).toHaveCount(0); await expect(air.getByRole("listitem").filter({ hasText: title }).getByText("Public", { exact: true })).toBeVisible();  // its papers for flights abroad are confirmed already
+  await page.goto("/transport"); await page.getByRole("navigation", { name: "Kinds of transport" }).getByRole("link", { name: "Airlines and air charter" }).click(); await page.waitForURL(/mode=air/);
+  await page.getByLabel("To", { exact: true }).fill(to.toLowerCase()); await page.getByRole("button", { name: "Show results" }).click(); await page.getByRole("link", { name: title }).click();
+  await expect(page.getByText("International Air Services Act 60 of 1993")).toBeVisible(); await expect(page.getByText("People pretend to be customs officials")).toBeVisible();
+  await page.goto("/transport/rules"); await page.getByRole("navigation", { name: "Kinds of transport" }).getByRole("link", { name: "Shipping lines" }).click(); await expect(page.locator("#for-sea").getByText("Agreements with seafarers")).toBeInViewport();
 });
 
 test("a visitor finds a gap and works out the numbers, a member keeps it as an idea, and staff check a figure again", async ({ browser, page }) => {
@@ -335,4 +354,20 @@ test("a visitor finds an industry and what it needs, and staff look at a health 
   const admin = await as(browser, "admin"), title = `Demo fact ${unique()}`; await admin.goto("/admin/industry-facts"); await admin.getByRole("button", { name: "Add a fact" }).click(); const d = dialog(admin);
   await d.getByLabel("Industry").selectOption({ label: "Forestry and timber" }); await d.getByLabel("Title").fill(title); await d.getByLabel("In plain words").fill("Made up for a test, and hidden from the public."); await d.getByLabel("Who says so").fill("Demo office"); await d.getByLabel("Show it").uncheck(); await d.getByLabel("Official page").fill("https://example.org/rule"); await d.getByLabel("Check again on").fill(day(90)); await d.getByLabel("What you checked").fill("Read for a test"); await d.getByRole("button", { name: "Save" }).click();
   await admin.getByRole("button", { name: "What the law asks" }).click(); await expect(admin.getByRole("listitem").filter({ hasText: title })).toContainText("Hidden");
+});
+
+test("a mining company cannot offer gold, staff read its ore advert first, and a visitor then finds it with checks to do before paying", async ({ browser, page }) => {
+  const title = `Demo manganese ${unique()}`, miner = await as(browser, "buyer"), staff = await as(browser, "review");
+  await miner.goto(`${PORTAL}/orgs`); const base = PORTAL + (await miner.getByRole("main").getByRole("link", { name: "Demo Ridge Minerals" }).getAttribute("href"));
+  await miner.goto(`${base}/extractives`); await miner.getByRole("button", { name: "Add an advert" }).click(); const f = dialog(miner);
+  await f.getByLabel("What do you do?").selectOption("traded_minerals"); await f.getByLabel("Manganese").check(); await f.getByLabel("Title").fill("Gold bars, 22 carat"); await f.getByLabel("Describe it").fill("Lumpy ore from one mine, loaded on your truck."); await f.getByLabel("Town or mine").fill("Hotazel"); await f.getByLabel("How does the buyer get it?").selectOption("collect");
+  await f.getByLabel("We follow the rules for this work").check(); await f.getByRole("button", { name: "Save" }).click(); await expect(f.getByText("Nobody may offer or ask for gold or platinum").first()).toBeVisible();
+  await f.getByLabel("Title").fill(title); await f.getByRole("button", { name: "Save" }).click(); await expect(f).toHaveCount(0);
+  const row = miner.getByRole("listitem").filter({ hasText: title }); await expect(row.getByText("In review")).toBeVisible();
+  // The website keeps a page for up to a minute, so this asks the backend.
+  const found = async () => (await (await page.request.get(`${process.env.E2E_API_URL ?? "http://localhost:8000"}/api/v1/extractives?q=${encodeURIComponent(title)}`)).json()).total; expect(await found()).toBe(0);
+  await staff.goto(`${ADMIN}/admin/extractives`); await staff.getByRole("button", { name: "Adverts" }).or(staff.getByRole("tab", { name: "Adverts" })).click(); const card = staff.getByRole("listitem").filter({ has: staff.getByRole("heading", { name: title }) }); await card.getByRole("button", { name: "Approve" }).click(); const d = dialog(staff);
+  await d.getByLabel("Reason").fill("It fits the paper about the source"); await d.getByRole("button", { name: "Save" }).click(); await expect(card).toHaveCount(0);
+  await miner.reload(); await expect(row.getByText("Public", { exact: true })).toBeVisible();
+  await page.goto(`/mining-oil-gas?q=${encodeURIComponent(title)}`); await page.getByRole("link", { name: title }).click(); await expect(page.getByRole("heading", { name: "Before you pay" })).toBeVisible(); await expect(page.getByText("DEMO-0000")).toHaveCount(0); await expect(page.getByText("never holds money")).toBeVisible();
 });

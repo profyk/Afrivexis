@@ -1,5 +1,5 @@
 "use client";
+import { CARRIERS, PAPER_WHEN } from "@afrivexis/shared";
 import { PaperDesk } from "./admin-papers";
 
-const MODE: Record<string, string> = { road: "Trucks", rail: "Trains", both: "Trucks and trains" };
-export const Transport = () => <PaperDesk title="Transport papers" path="/desk/transport" about={(p) => MODE[p.mode]} />;
+export const Transport = () => <PaperDesk title="Transport papers" path="/desk/transport" about={(p) => [CARRIERS[p.mode as keyof typeof CARRIERS], PAPER_WHEN[p.needed_for]].filter(Boolean).join(", ")} />;
