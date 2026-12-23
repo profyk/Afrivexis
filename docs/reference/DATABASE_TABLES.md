@@ -1,6 +1,6 @@
 # Database tables
 
-Made by `scripts/reference.py`. 136 tables in the private schema `app`. Row-level security is on for every one.
+Made by `scripts/reference.py`. 142 tables in the private schema `app`. Row-level security is on for every one.
 
 ## admin_cases
 
@@ -370,9 +370,9 @@ Rules: r (select). Indexes: legal_documents_pkey.
 
 ## media
 
-`id` uuid required, `organisation_id` uuid required → organisations, `story_id` uuid → stories, `opportunity_id` uuid → opportunities, `offering_id` uuid → company_offerings, `kind` text required, `about` text required, `path` text, `width` integer, `height` integer, `size_bytes` integer, `small_bytes` integer, `provider` text, `video_id` text, `upload_id` text, `asset_id` text, `seconds` integer, `status` text required, `reviewed_by` uuid → users, `reviewed_at` timestamp with time zone, `plays` integer required, `enquiries` integer required, `sort` integer required, `created_by` uuid required → users, `created_at` timestamp with time zone required
+`id` uuid required, `organisation_id` uuid required → organisations, `story_id` uuid → stories, `opportunity_id` uuid → opportunities, `offering_id` uuid → company_offerings, `kind` text required, `about` text required, `path` text, `width` integer, `height` integer, `size_bytes` integer, `small_bytes` integer, `provider` text, `video_id` text, `upload_id` text, `asset_id` text, `seconds` integer, `status` text required, `reviewed_by` uuid → users, `reviewed_at` timestamp with time zone, `plays` integer required, `enquiries` integer required, `sort` integer required, `created_by` uuid required → users, `created_at` timestamp with time zone required, `check_status` text required, `warnings` text[] required, `checked_at` timestamp with time zone, `check_tries` integer required, `check_next` timestamp with time zone required, `look` bit(64), `project_id` uuid → projects, `showcase_id` uuid → showcases, `stage` text
 
-Rules: r (select). Indexes: media_offering, media_opportunity, media_org, media_pkey, media_story, media_upload_id_key, media_waiting.
+Rules: r (select). Indexes: media_checks_due, media_offering, media_opportunity, media_org, media_pkey, media_project, media_same_video, media_showcase, media_story, media_upload_id_key, media_waiting.
 
 ## member_roles
 
@@ -458,6 +458,12 @@ Rules: opp_child_read (select), opp_child_submit (insert), opp_child_write (all)
 
 Rules: opp_child_read (select), opp_child_submit (insert), opp_child_write (all). Indexes: opp_by_sector, opportunity_sectors_pkey.
 
+## org_bans
+
+`id` uuid required, `organisation_id` uuid required → organisations, `case_id` uuid → project_cases, `registration_number` text, `people` uuid[] required, `created_at` timestamp with time zone required, `lifted_at` timestamp with time zone
+
+Rules: none, so only the system can reach it. Indexes: one_ban, org_bans_pkey.
+
 ## organisation_members
 
 `id` uuid required, `organisation_id` uuid required → organisations, `user_id` uuid required → users, `status` text required, `started_at` timestamp with time zone required, `ended_at` timestamp with time zone
@@ -466,7 +472,7 @@ Rules: members_read (select). Indexes: members_by_user, one_active_membership, o
 
 ## organisations
 
-`id` uuid required, `name` text required, `kind` text required, `institution_type` text, `buys` boolean required, `supplies` boolean required, `country_code` character(2) required → country_config, `registration_number` text, `official_url` text, `institution_status` text required, `status` text required, `verification_level` integer required, `verified_on` date, `verification_expires_on` date, `close_after` timestamp with time zone, `created_by` uuid required → users, `created_at` timestamp with time zone required, `updated_at` timestamp with time zone required, `caution_note` text, `caution_at` timestamp with time zone, `caution_by` uuid → users, `publisher_domains` text[] required, `publisher_until` date, `publisher_set_by` uuid → users, `publisher_evidence` text, `international` boolean required
+`id` uuid required, `name` text required, `kind` text required, `institution_type` text, `buys` boolean required, `supplies` boolean required, `country_code` character(2) required → country_config, `registration_number` text, `official_url` text, `institution_status` text required, `status` text required, `verification_level` integer required, `verified_on` date, `verification_expires_on` date, `close_after` timestamp with time zone, `created_by` uuid required → users, `created_at` timestamp with time zone required, `updated_at` timestamp with time zone required, `caution_note` text, `caution_at` timestamp with time zone, `caution_by` uuid → users, `publisher_domains` text[] required, `publisher_until` date, `publisher_set_by` uuid → users, `publisher_evidence` text, `international` boolean required, `work_hold_at` timestamp with time zone
 
 Rules: org_edit (update), org_read (select). Indexes: company_order, organisations_name_trgm, organisations_pkey.
 
@@ -506,6 +512,24 @@ Rules: out_read (select), out_write (insert). Indexes: procurement_outcomes_pkey
 
 Rules: prog_edit (all), prog_read (select). Indexes: programmes_pkey.
 
+## project_cases
+
+`id` uuid required, `project_id` uuid → projects, `organisation_id` uuid → organisations, `reason` text required, `details` text required, `opened_side` text required, `opened_by` uuid → users, `answer` text, `answered_at` timestamp with time zone, `answer_due` timestamp with time zone required, `status` text required, `outcome` text, `measure` text, `measure_org` uuid → organisations, `held_at` timestamp with time zone, `held_org` uuid → organisations, `note` text, `decided_by` uuid → users, `decided_at` timestamp with time zone, `second_by` uuid → users, `second_note` text, `appeal` text, `appealed_at` timestamp with time zone, `appeal_by` uuid → users, `appeal_result` text, `appeal_note` text, `created_at` timestamp with time zone required, `updated_at` timestamp with time zone required
+
+Rules: r (select). Indexes: one_open_case, project_cases_measure, project_cases_org, project_cases_pkey, project_cases_waiting.
+
+## project_events
+
+`id` bigint required, `project_id` uuid required → projects, `kind` text required, `side` text required, `actor_id` uuid → users, `note` text, `data` jsonb, `created_at` timestamp with time zone required
+
+Rules: r (select). Indexes: project_events_by, project_events_pkey.
+
+## projects
+
+`id` uuid required, `ref` text required, `origin` text required, `rfq_id` uuid → rfqs, `bid_id` uuid → bids, `opportunity_id` uuid → opportunities, `contractor_org` uuid required → organisations, `client_org` uuid → organisations, `client_name` text required, `kind` text required, `title` text required, `description` text, `country_code` character(2) required → country_config, `place` text, `value` numeric(18,2), `currency` character(3), `status` text required, `starts_at` timestamp with time zone, `due_at` timestamp with time zone, `first_due_at` timestamp with time zone, `started_at` timestamp with time zone, `finished_at` timestamp with time zone, `finish_sent_at` timestamp with time zone, `completed_at` timestamp with time zone, `completed_by` text, `progress` integer required, `proof_note` text, `proof_reference` text, `sent_back` integer required, `was_late` boolean required, `ask` jsonb, `rules_accepted_at` timestamp with time zone, `rules_accepted_by` uuid → users, `rules_version` text, `related` boolean required, `client_may_be_named` boolean required, `paid` text, `ended_reason` text, `ended_by` text, `fault` text, `late_warned_at` timestamp with time zone, `last_update_at` timestamp with time zone, `created_by` uuid → users, `created_at` timestamp with time zone required, `updated_at` timestamp with time zone required
+
+Rules: r (select). Indexes: projects_bid_id_key, projects_client, projects_contractor, projects_pkey, projects_ref_key, projects_rfq_id_key, projects_running.
+
 ## quotation_files
 
 `quotation_id` uuid required → quotations, `file_id` uuid required → files
@@ -529,6 +553,12 @@ Rules: quote_edit (update), quote_make (insert), quote_read (select). Indexes: q
 `id` uuid required, `country_code` character(2) required → country_config, `kind` text required, `title` text required, `guidance` text required, `official_url` text, `needed` text required, `sector_id` uuid → sectors, `per_bid` boolean required, `active` boolean required, `sort` integer required, `checked_by` uuid → users, `checked_on` date
 
 Rules: r (select), w (all). Indexes: readiness_items_pkey.
+
+## refused_media
+
+`id` bigint required, `organisation_id` uuid → organisations, `look` bit(64), `provider` text, `video_id` text, `created_at` timestamp with time zone required
+
+Rules: none, so only the system can reach it. Indexes: refused_media_org, refused_media_pkey.
 
 ## results
 
@@ -607,6 +637,12 @@ Rules: read_all (select), staff_sectors (all). Indexes: sectors_code_key, sector
 `code` text required, `name` text required, `description` text required, `price_minor` integer, `currency` character(3) required, `is_public` boolean required, `updated_at` timestamp with time zone required
 
 Rules: read_fees (select), staff_fees (all). Indexes: service_fees_pkey.
+
+## showcases
+
+`id` uuid required, `organisation_id` uuid required → organisations, `project_id` uuid → projects, `slug` text required, `title` text required, `summary` text required, `kind` text required, `stage` text required, `country_code` character(2) required → country_config, `place` text, `started_on` date, `finished_on` date, `client_name` text, `client_agreed` boolean required, `status` text required, `review_note` text, `reviewed_by` uuid → users, `reviewed_at` timestamp with time zone, `published_at` timestamp with time zone, `created_by` uuid required → users, `created_at` timestamp with time zone required, `updated_at` timestamp with time zone required
+
+Rules: r (select). Indexes: showcases_live, showcases_org, showcases_pkey, showcases_project_id_key, showcases_slug_key, showcases_waiting.
 
 ## site_changes
 

@@ -15,14 +15,21 @@
 | The admin panel has its own address | Profy | Kept apart from the public website |
 | Everyone who posts, business or individual, is a merchant with categories, in one merchant portal | Profy | One place to post anything. Searching, saving and learning need no merchant account |
 | The website, the admin panel and the merchant portal are three separate apps in one repository | Profy | No admin code reaches the public website, and each is released alone |
-| Uploading videos is only for merchants on a paid plan. Pictures and video links are free | Profy | Storing and playing videos costs money |
-| Mux stores and plays uploaded videos, starting on its free plan | Profy | Links to YouTube and Vimeo work beside it |
+| Merchants keep videos on their own YouTube or Vimeo channel and paste the link. Uploads stay switched off | Profy, 23 December 2026 | Free, and a copyright strike stays with the merchant. Replaces the choice for Mux made earlier that day |
+| Afrivexis runs its own YouTube channel for its best content | Profy | Never used to store every merchant's videos |
+| If uploads are ever switched on, they are only for paid plans | Profy | Storing and playing videos costs money |
+| One video link is free and paid plans have more, once plans are on sale | Build, **not confirmed by Profy** | Changed in the admin panel |
 | A person looks at every tutorial, news item, picture and video before it is public | Build, **not confirmed by Profy** | Scams, copyright and pictures of children |
+| Every job won here is followed from dates to proof, and winners who don't finish can be banned | Profy | Strict company policy, so people can trust a win |
+| The client or our team confirms a finish. Pictures alone are not enough | Build, **not confirmed by Profy** | Pictures can be old or from another site |
+| Warning after 7 days late, case after 14, two people for a ban, and an appeal | Build, **not confirmed by Profy** | A wrong ban harms a business and could be challenged. A lawyer must check |
+| Clients follow the same rules | Build, **not confirmed by Profy** | Late access or a silent client is not the winner's fault |
 | Companies outside Africa may show machinery and products to African businesses | Profy | African businesses can buy what they can't find on the continent |
 | African suppliers come first, and every seller from outside Africa carries a label with its country | Build, **not confirmed by Profy** | The platform exists for African business first |
 | A seller from outside Africa needs level 2 with four checks, repeated each year, and a paid plan before anything is public | Build, **not confirmed by Profy** | Distance makes fraud easier. The plan opens the listing and never changes a check |
 | US$99 a month for that plan | Build, **a guide price Profy has not approved** | A starting point to test. Changed in the admin panel |
 | African buyers write first, and requests for quotation stay with African suppliers unless the buyer says otherwise | Build, **not confirmed by Profy** | No mass selling to small businesses |
+| Pictures and videos get free automatic checks only, and the team looks at every item | Profy, 23 December 2026 | No cost, and no pictures sent to an outside service. Claude and Google SafeSearch were offered |
 | Governments and investors are merchants that keep their stricter checks | Build | Official notices still link to the official source, and investors are still checked |
 | One private schema with row-level security behind one API | Build | Two layers that both have to fail before data leaks |
 | Work queues in Postgres instead of a queue service | Build | One less service, and a crash loses nothing |

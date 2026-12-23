@@ -36,9 +36,10 @@ async def _legal(ctx: Public):
 
 @router.get("/plans")
 async def plans(ctx: Public):
+    """Uploading videos is left out while no video service is connected, so nobody is promised it."""
     return await ctx.db.all(
         """select p.*, coalesce(json_agg(json_build_object('key', e.key, 'value', e.value, 'label', e.label) order by e.label) filter (where e.key is not null), '[]') as entitlements
-           from subscription_plans p left join plan_entitlements e on e.plan_code = p.code group by p.code order by p.sort""")
+           from subscription_plans p left join plan_entitlements e on e.plan_code = p.code and (e.key <> 'video_uploads' or %(v)s) group by p.code order by p.sort""", v=settings().videos_enabled)
 
 
 PER_PART = 5000
@@ -47,6 +48,7 @@ LISTED = {
     "companies": "select '/companies/' || slug as path, null::timestamptz as changed, slug as made, slug as tie from public_companies",
     "products": "select '/products/' || id as path, updated_at as changed, updated_at as made, id::text as tie from public_products",
     "stories": "select '/news/' || s.slug as path, s.published_at as changed, s.published_at as made, s.id::text as tie from stories s join organisations o on o.id = s.organisation_id and o.status = 'active' where s.status = 'live'",
+    "showcases": "select '/work/' || s.slug as path, s.published_at as changed, s.published_at as made, s.id::text as tie from showcases s join organisations o on o.id = s.organisation_id and o.status = 'active' where s.status = 'live'",
     "content": "select case kind when 'lesson' then '/learn/' when 'guide' then '/guides/' when 'help' then '/help/' when 'legal' then '/legal/' end || slug as path, published_at as changed, published_at as made, id::text as tie from articles where status = 'published' and access = 'public' and kind in ('lesson','guide','help','legal')",
 }
 
@@ -63,7 +65,7 @@ async def sitemap(ctx: Public):
 
 
 @router.get("/sitemap/{kind}")
-async def sitemap_part(kind: Literal["opportunities", "companies", "products", "content", "stories"], ctx: Public, part: Annotated[int, Query(ge=1, le=10000)] = 1):
+async def sitemap_part(kind: Literal["opportunities", "companies", "products", "content", "stories", "showcases"], ctx: Public, part: Annotated[int, Query(ge=1, le=10000)] = 1):
     if kind != "content":
         await ctx.feature("companies" if kind == "products" else kind)
     async with ctx.db.system() as db:

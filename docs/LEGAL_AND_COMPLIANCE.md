@@ -14,6 +14,7 @@ The live version of this list is in the admin panel under **Legal and compliance
 | Publish the PAIA manual | Information Regulator rules |
 | Terms and disclaimer reviewed | Lawyer |
 | Written confirmation of the tender data licence | National Treasury |
+| Job rules, stops on new work, bans, appeals and public records of unfinished work | Lawyer |
 | Seller details required by section 43 of the ECT Act, before the first sale | Lawyer |
 
 | Before a feature opens | Ask a lawyer |
@@ -36,4 +37,4 @@ Also check the trade mark for the name, and buy the domain names early.
 
 ## Draft documents ready for the lawyer
 
-Terms of use, privacy notice, cookie notice, acceptable use rules, information disclaimer, PAIA manual and accessibility statement. The source texts are in `supabase/content/legal.md`. After launch, edit them in the admin panel.
+Terms of use, privacy notice, cookie notice, acceptable use rules, information disclaimer, PAIA manual, accessibility statement and job rules. The job rules start in a migration, the other source texts are in `supabase/content/legal.md`. After launch, edit them in the admin panel.

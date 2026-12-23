@@ -8,14 +8,14 @@ from uuid import UUID, uuid4
 from fastapi import APIRouter, Form, UploadFile
 from pydantic import Field, StringConstraints
 
-from .. import mux, pictures
+from .. import checks, mux, pictures
 from ..config import settings
 from ..context import Ctx, Public, User
 from ..errors import ApiError, conflict, forbidden, invalid, not_found
 from ..notify import notify_org
 from ..scam import caution
 from .common import In, Long, Page, Reason, Short, Size, Url, entitlement
-from .media import PLACE, place_of, public_picture, shown
+from .media import PERMISSION, PLACE, at, place_of, public_picture, shown
 
 router = APIRouter(tags=["stories"])
 KIND = Literal["tutorial", "news", "update"]
@@ -25,7 +25,9 @@ CARD = """s.id, s.slug, s.kind, s.title, s.summary, s.topic, s.minutes, s.promot
     (select m.path from app.media m where m.story_id = s.id and m.kind = 'picture' and m.status = 'shown' order by m.sort, m.created_at limit 1) as path,
     (select m.about from app.media m where m.story_id = s.id and m.kind = 'picture' and m.status = 'shown' order by m.sort, m.created_at limit 1) as picture_about,
     exists (select 1 from app.media m where m.story_id = s.id and m.kind = 'video' and m.status = 'shown') as has_video"""
-MOST = {"company": 30, "offering": 8, "opportunity": 8, "story": 20}
+OPEN = ["planned", "in_progress"]
+MOST = {"company": 30, "offering": 8, "opportunity": 8, "story": 20, "project": 60, "showcase": 24}
+STAGE = Literal["before", "during", "finished"]
 
 
 # ---------- Reading ----------
@@ -130,7 +132,7 @@ async def move(sid: UUID, body: Move, ctx: User):
     if s["status"] not in {"in_review": ("draft", "refused"), "draft": ("in_review", "hidden"), "hidden": ("live",)}[body.status]:
         raise conflict("not_now", "This step is not possible right now.")
     async with ctx.db.system() as db:
-        if body.status == "in_review" and not s["body"].strip() and not await db.val("select 1 from media where story_id = %(s)s and kind = 'video'", s=sid):
+        if body.status == "in_review" and not s["body"].strip() and not await db.val("select 1 from media where story_id = %(s)s and kind = 'video' and status <> 'broken'", s=sid):
             raise conflict("empty", "Write something or add a video first.")
         if body.status == "in_review" and await db.val("select 1 from media where story_id = %(s)s and status = 'processing'", s=sid):
             raise conflict("not_ready", "Your video is still being prepared. We tell you when it is ready, and then you can send this.")
@@ -168,57 +170,70 @@ def video(link: str) -> tuple[str, str]:
     raise invalid("url", "Paste the link of one YouTube or Vimeo video.")
 
 
-async def _room(ctx: Ctx, org: UUID, place: PLACE, target: UUID) -> dict[str, Any]:
+async def _room(ctx: Ctx, org: UUID, place: PLACE, target: UUID, stage: str | None = None) -> dict[str, Any]:
     """Checks that this place belongs to the merchant, that the person may change it, and that there is room for one more."""
     await ctx.feature("media")
     where = await place_of(ctx, org, place, target)
     async with ctx.db.system() as db:
         if place == "story" and await db.val("select 1 from stories where id = %(s)s and status = 'in_review'", s=target):
             raise conflict("in_review", "Our team is reading this now. Take it back first to add something.")
-        if (await db.val("select count(*) from media where organisation_id = %(o)s and story_id is not distinct from %(s)s and opportunity_id is not distinct from %(p)s and offering_id is not distinct from %(f)s", o=org, s=where.get("story_id"), p=where.get("opportunity_id"), f=where.get("offering_id"))) >= MOST[place]:
+        if place == "showcase" and await db.val("select 1 from showcases where id = %(s)s and status = 'in_review'", s=target):
+            raise conflict("in_review", "Our team is reading this now. Take it back first to add something.")
+        if place == "project" and not await db.val("select 1 from projects where id = %(p)s and status = any(%(s)s)", p=target, s=OPEN):
+            raise conflict("not_now", "Pictures can be added once the dates are agreed, and until the finished work is sent.")
+        if (await db.val(f"select count(*) from media where organisation_id = %(o)s and {at(where)}", o=org, **where)) >= MOST[place]:  # noqa: S608
             raise conflict("full", f"You can add up to {MOST[place]} here. Remove one first.")
         if await db.val("select count(*) from media where organisation_id = %(o)s", o=org) >= 300:
             raise conflict("full", "This account has 300 pictures and videos. Remove some first.")
-    return where
+    return where | ({"stage": stage} if place in ("project", "showcase") else {})
 
 
-async def _allowance(ctx: Ctx, org: UUID) -> tuple[int, int]:
-    """How many videos may be uploaded here, and how many there are. Only paid plans have a number.
-    A person's own plan also covers their business. It then counts the videos they uploaded anywhere, so one plan is not worth more with more accounts."""
-    most = await entitlement(ctx.db, "video_uploads", org=org)
-    own = 0 if most else await entitlement(ctx.db, "video_uploads", user=ctx.uid)
+async def _allowance(ctx: Ctx, org: UUID, key: Literal["video_uploads", "video_links"]) -> tuple[int, int]:
+    """How many videos the plan has room for, and how many there are.
+    A person's own plan also covers their business. It then counts the videos they added anywhere, so one plan is not worth more with more accounts."""
+    most, own = await entitlement(ctx.db, key, org=org), await entitlement(ctx.db, key, user=ctx.uid)
+    providers = ["mux"] if key == "video_uploads" else ["youtube", "vimeo"]
     async with ctx.db.system() as db:
-        used = await db.val(f"select count(*) from media where provider = 'mux' and {'created_by = %(u)s' if own else 'organisation_id = %(o)s'}", o=org, u=ctx.uid)  # noqa: S608
-    return most or own, used
+        used = await db.val(f"select count(*) from media where provider = any(%(p)s) and (project_id is null or provider = 'mux') and {'created_by = %(u)s' if own > most else 'organisation_id = %(o)s'}", p=providers, o=org, u=ctx.uid)  # noqa: S608
+    return max(most, own), used
+
+
+async def _links(ctx: Ctx, org: UUID, place: PLACE) -> dict[str, int | None]:
+    """Links have no limit of their own until paid plans are on sale. Proof on a job never counts: nobody pays to show that they finished."""
+    allowed, used = await _allowance(ctx, org, "video_links")
+    return {"allowed": allowed if place != "project" and await ctx.on("billing") else None, "used": used}
 
 
 @router.get("/organisations/{org}/media")
 async def own_media(org: UUID, ctx: User, place: PLACE = "company", target: UUID | None = None):
     where = await place_of(ctx, org, place, target or org)
     async with ctx.db.system() as db:
-        rows = await db.all("select id, kind, about, path, width, height, size_bytes, small_bytes, provider, video_id, seconds, status, plays, enquiries from media where organisation_id = %(o)s and story_id is not distinct from %(s)s and opportunity_id is not distinct from %(p)s and offering_id is not distinct from %(f)s order by sort, created_at",
-                            o=org, s=where.get("story_id"), p=where.get("opportunity_id"), f=where.get("offering_id"))
-    allowed, used = await _allowance(ctx, org)
-    return {"items": [public_picture(r) for r in rows], "most": MOST[place], "uploads": {"allowed": allowed, "used": used}}
+        rows = await db.all(f"select id, kind, about, path, width, height, size_bytes, small_bytes, provider, video_id, seconds, status, warnings, stage, plays, enquiries, project_id is not null as on_job from media where organisation_id = %(o)s and {at(where)} order by sort, created_at", o=org, **where)  # noqa: S608
+    allowed, used = await _allowance(ctx, org, "video_uploads")
+    for r in rows:  # the merchant learns why a link is broken, not what else our team looks at
+        r["broken"] = checks.BROKEN.get(next(iter(r["warnings"]), "")) if r["status"] == "broken" else None
+        del r["warnings"]
+    return {"items": [public_picture(r) for r in rows], "most": MOST[place], "uploads": {"allowed": allowed, "used": used}, "links": await _links(ctx, org, place)}
 
 
 RIGHTS = "Confirm that you may use this, and that the people in it agree."
 
 
 @router.post("/organisations/{org}/media/picture", status_code=201)
-async def add_picture(org: UUID, ctx: User, file: UploadFile, about: Annotated[About, Form()], rights: Annotated[bool, Form()] = False, place: Annotated[PLACE, Form()] = "company", target: Annotated[UUID | None, Form()] = None):
+async def add_picture(org: UUID, ctx: User, file: UploadFile, about: Annotated[About, Form()], rights: Annotated[bool, Form()] = False, place: Annotated[PLACE, Form()] = "company", target: Annotated[UUID | None, Form()] = None, stage: Annotated[STAGE | None, Form()] = None):
     if not rights:
         raise invalid("rights", RIGHTS)
-    where = await _room(ctx, org, place, target or org)
+    where = await _room(ctx, org, place, target or org, stage)
     await ctx.limit("picture", 60, 3600)
     data = await file.read(settings().max_upload_mb * 1024 * 1024 + 1)
     if len(data) > settings().max_upload_mb * 1024 * 1024:
         raise invalid("file", f"Pictures can be up to {settings().max_upload_mb} MB.")
-    saved = await pictures.save(data, org)
+    saved, poor = await pictures.save(data, org)
     async with ctx.db.system() as db:
         row = await db.insert("media", organisation_id=org, kind="picture", about=about, created_by=ctx.uid, **where, **saved)
+        await checks.store(db, {"id": row["id"], "organisation_id": org, "about": about, "look": saved["look"], "provider": None, "video_id": None}, more=poor)
     await ctx.audit("media.added", org=org, target=("media", row["id"]), changes={"place": place})
-    return row
+    return {**row, "poor": poor}
 
 
 class VideoIn(In):
@@ -227,6 +242,7 @@ class VideoIn(In):
     rights: bool = False
     place: PLACE = "company"
     target: UUID | None = None
+    stage: STAGE | None = None
 
 
 @router.post("/organisations/{org}/media/video", status_code=201)
@@ -234,10 +250,21 @@ async def add_video(org: UUID, body: VideoIn, ctx: User):
     if not body.rights:
         raise invalid("rights", RIGHTS)
     provider, key = video(body.url)
-    where = await _room(ctx, org, body.place, body.target or org)
+    where = await _room(ctx, org, body.place, body.target or org, body.stage)
+    links = await _links(ctx, org, body.place)
+    if links["allowed"] is not None and links["used"] >= links["allowed"]:
+        raise ApiError(402, "plan_limit", f"Your plan has room for {links['allowed']} video link{'' if links['allowed'] == 1 else 's'}. Remove one first, or choose a larger plan.")
     await ctx.limit("video", 60, 3600)
+    try:
+        why, words = await checks.ask_site(provider, key, seconds=6)
+    except checks.TryLater:  # the worker asks again
+        why, words = None, None
+    if why:
+        raise invalid("url", checks.BROKEN[why])
     async with ctx.db.system() as db:
         row = await db.insert("media", organisation_id=org, kind="video", about=body.about, provider=provider, video_id=key, created_by=ctx.uid, **where)
+        if words is not None:
+            await checks.store(db, {"id": row["id"], "organisation_id": org, "about": body.about, "look": None, "provider": provider, "video_id": key}, words)
     await ctx.audit("media.added", org=org, target=("media", row["id"]), changes={"place": body.place})
     return row
 
@@ -247,6 +274,7 @@ class UploadIn(In):
     rights: bool = False
     place: PLACE = "company"
     target: UUID | None = None
+    stage: STAGE | None = None
 
 
 @router.post("/organisations/{org}/media/upload", status_code=201)
@@ -257,15 +285,15 @@ async def upload_video(org: UUID, body: UploadIn, ctx: User):
         raise ApiError(503, "videos_off", "Videos cannot be uploaded yet. Add a YouTube or Vimeo link.")
     if not body.rights:
         raise invalid("rights", RIGHTS)
-    where = await _room(ctx, org, body.place, body.target or org)
-    if not (await _allowance(ctx, org))[0]:
+    where = await _room(ctx, org, body.place, body.target or org, body.stage)
+    if not (await _allowance(ctx, org, "video_uploads"))[0]:
         raise ApiError(402, "plan_limit", "Uploading your own videos comes with a paid plan. Pictures and YouTube or Vimeo links are free.")
     await ctx.limit("upload", 10, 86400)
     origin = ctx.request.headers.get("origin", "")
     mid = uuid4()
     async with ctx.db.system() as db:
         await db.run("select pg_advisory_xact_lock(hashtext('mux_room'))")  # two people cannot take the last place
-        allowed, used = await _allowance(ctx, org)
+        allowed, used = await _allowance(ctx, org, "video_uploads")
         if used >= allowed:
             raise conflict("full", f"Your plan has room for {allowed} uploaded videos. Remove one first, or add a YouTube or Vimeo link.")
         if await db.val("select count(*) from media where provider = 'mux'") >= s.mux_max_videos:
@@ -279,12 +307,34 @@ async def upload_video(org: UUID, body: UploadIn, ctx: User):
 @router.delete("/organisations/{org}/media/{mid}")
 async def drop_media(org: UUID, mid: UUID, ctx: User):
     async with ctx.db.system() as db:
-        m = await db.one("select opportunity_id from media where id = %(m)s and organisation_id = %(o)s", m=mid, o=org)
-    if not m or not await ctx.can(org, "opps.submit" if m["opportunity_id"] else "company.edit"):
+        m = await db.one("select m.opportunity_id, m.project_id, p.status from media m left join projects p on p.id = m.project_id where m.id = %(m)s and m.organisation_id = %(o)s", m=mid, o=org)
+    if not m or not await ctx.can(org, PERMISSION["opportunity"] if m["opportunity_id"] else PERMISSION["project"] if m["project_id"] else "company.edit"):
         raise not_found("This picture or video")
+    if m["project_id"] and m["status"] not in OPEN:
+        raise conflict("proof", "This picture is proof on a job, so it stays there. You can leave it out of the gallery.")
     async with ctx.db.system() as db:
         await db.run("delete from media where id = %(m)s", m=mid)
     await ctx.audit("media.deleted", org=org, target=("media", mid))
+    return {"ok": True}
+
+
+@router.post("/organisations/{org}/media/{mid}/again")
+async def check_again(org: UUID, mid: UUID, ctx: User):
+    """For a broken video link that the merchant repaired. It then waits for our team once more."""
+    async with ctx.db.system() as db:
+        m = await db.one("select opportunity_id, project_id, provider, video_id from media where id = %(m)s and organisation_id = %(o)s and status = 'broken'", m=mid, o=org)
+    if not m or not await ctx.can(org, "opps.submit" if m["opportunity_id"] else "projects.manage" if m["project_id"] else "company.edit"):
+        raise not_found("This video")
+    await ctx.limit("video", 60, 3600)
+    try:
+        why, _ = await checks.ask_site(m["provider"], m["video_id"], seconds=6)
+    except checks.TryLater as e:
+        raise ApiError(503, "video_site_silent", "The video’s site does not answer right now. Please try again later.") from e
+    if why:
+        raise conflict("still_broken", checks.BROKEN[why])
+    async with ctx.db.system() as db:
+        await db.run("update media set status = 'waiting', check_status = 'due', check_tries = 0, check_next = now(), warnings = '{}' where id = %(m)s and status = 'broken'", m=mid)
+    await ctx.audit("media.checked_again", org=org, target=("media", mid))
     return {"ok": True}
 
 
@@ -307,18 +357,24 @@ async def _outsider(ctx: Ctx, db: Any, org: UUID) -> None:
         raise forbidden("Someone outside the organisation must review this.")
 
 
+# A page that is not live yet is checked as a whole. Pictures that are only on a private job are nobody's business but the two sides'.
+WAITING = "m.status = 'waiting' and (s.id is null or s.status = 'live') and (w.id is null or w.status = 'live') and (m.project_id is null or w.id is not null)"
+
+
 @router.get("/desk/stories")
 async def queue(ctx: User, status: Literal["in_review", "live", "refused"] = "in_review"):
     await ctx.require_staff("content.publish")
     async with ctx.db.system() as db:
         rows = await db.all(f"select {CARD}, s.body, s.source_url, s.review_note, o.id as organisation_id, o.verification_level from app.stories s join app.organisations o on o.id = s.organisation_id where s.status = %(s)s order by s.updated_at limit 100", s=status)  # noqa: S608
-        found = await db.all("select id, story_id, kind, about, path, width, height, size_bytes, small_bytes, provider, video_id, seconds, status from media where story_id = any(%(i)s) order by sort, created_at", i=[r["id"] for r in rows])
-        media = [] if status != "in_review" else await db.all("""select m.id, m.kind, m.about, m.path, m.width, m.height, m.size_bytes, m.small_bytes, m.provider, m.video_id, m.seconds, m.status, m.created_at, o.id as organisation_id, o.name as merchant,
-              coalesce(s.title, p.title, f.name, 'Merchant page') as shown_on from media m join organisations o on o.id = m.organisation_id left join stories s on s.id = m.story_id left join opportunities p on p.id = m.opportunity_id left join company_offerings f on f.id = m.offering_id
-              where m.status = 'waiting' and (s.id is null or s.status = 'live') order by m.created_at limit 100""")
+        found = await db.all("select id, story_id, kind, about, path, width, height, size_bytes, small_bytes, provider, video_id, seconds, status, check_status, warnings from media where story_id = any(%(i)s) order by sort, created_at", i=[r["id"] for r in rows])
+        media = [] if status != "in_review" else await db.all(f"""select m.id, m.kind, m.about, m.path, m.width, m.height, m.size_bytes, m.small_bytes, m.provider, m.video_id, m.seconds, m.status, m.check_status, m.warnings, m.created_at, o.id as organisation_id, o.name as merchant,
+              coalesce(s.title, p.title, f.name, w.title, 'Merchant page') as shown_on from media m join organisations o on o.id = m.organisation_id left join stories s on s.id = m.story_id left join opportunities p on p.id = m.opportunity_id left join company_offerings f on f.id = m.offering_id left join showcases w on w.id = m.showcase_id
+              where {WAITING} order by cardinality(m.warnings) > 0 desc, m.created_at limit 100""")  # noqa: S608
     for r in rows:
         r.pop("path")
         r["media"] = [public_picture(m) for m in found if m["story_id"] == r["id"]]
+    for m in [*found, *media]:
+        m["warnings"] = checks.explain(m["warnings"])
     return {"stories": rows, "media": [public_picture(m) for m in media]}
 
 
@@ -364,13 +420,19 @@ async def look(mid: UUID, body: LookIn, ctx: User):
     if not body.approve and not body.note:
         raise invalid("note", "Tell the merchant why.")
     async with ctx.db.system() as db:
-        m = await db.one("select organisation_id, about, kind from media where id = %(m)s and status <> 'processing' for update", m=mid)
+        m = await db.one("select organisation_id, about, kind, look::text as look, provider, video_id, status, project_id from media where id = %(m)s and status <> 'processing' and (project_id is null or showcase_id is not null) for update", m=mid)
         if not m:
             raise not_found("This picture or video")
         await _outsider(ctx, db, m["organisation_id"])
         if body.approve:
+            if m["status"] == "broken":
+                raise conflict("broken", "This video does not play. The merchant must repair its link first.")
             await db.run("update media set status = 'shown', reviewed_by = %(u)s, reviewed_at = now() where id = %(m)s", u=ctx.uid, m=mid)
+        elif m["project_id"]:  # out of the gallery, but still proof on the job
+            await checks.remember(db, m)
+            await db.run("update media set showcase_id = null, status = case when status = 'broken' then status else 'waiting' end, reviewed_by = null, reviewed_at = null where id = %(m)s", m=mid)
         else:
+            await checks.remember(db, m)
             await db.run("delete from media where id = %(m)s", m=mid)
     await ctx.audit("media.approved" if body.approve else "media.refused", org=m["organisation_id"], target=("media", mid), reason=body.note)
     if not body.approve:

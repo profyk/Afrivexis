@@ -31,9 +31,11 @@ Everyone who posts has a merchant account: one person, an informal or registered
 
 ### Pictures, videos, tutorials and news
 
-- **Pictures and videos** go on the merchant's page, a product, an opportunity or a story. A picture is a JPG, PNG or WebP. A video is a YouTube or Vimeo link, or an upload when Mux is connected and the merchant has a paid plan. The upload waits when the connection drops and goes on from the same place.
+- **Pictures and videos** go on the merchant's page, a product, an opportunity or a story. A picture is a JPG, PNG or WebP. A video is a link to the merchant's own YouTube or Vimeo channel. Uploading is built but switched off, see [Integrations](INTEGRATIONS.md).
 - **Results.** Merchants see how often each video was played and how many connection requests came from people who had just watched it. We never keep who watched. Anyone signed in can report a video.
 - **Tutorials** teach and never sell. **News** links to where it comes from. A **business update** is about the merchant, and carries the label "Advertisement" when it promotes something.
+- **The automatic check** runs before a person looks. It is free, sends no picture to anyone and never approves or refuses a picture. It puts a warning on: a copy of another merchant's picture or video, something our team refused before, scam words in the description or video title, a merchant with a caution or three refusals in 30 days, and a picture that is dark, blurred or one plain colour. Items with a warning come first in the list. It can't see what a picture shows, so nudity, violence, children and ID papers are for the person to find.
+- **Video links** must play. One that is private, deleted or closed to other websites is refused when it is added. Public ones are asked again about once a week. One that stopped playing is taken down and the merchant is told. After repairing it, the merchant presses Check again and our team looks once more.
 - A person with the right to publish looks at everything first, under Tutorials, news and pictures in the admin panel. Nobody can approve for their own organisation. A change to a story makes it a draft again.
 - What we refuse is deleted with its files, and the merchant reads why.
 - With low data on, pictures wait for a press and show their size. Uploaded videos then play in a small size.
@@ -68,6 +70,31 @@ stateDiagram-v2
 ```
 
 Buyers can shortlist while a request is open, and can choose only after it closes, so each supplier gets the same time. Suppliers never see each other's quotations. Contracts and payment happen outside Afrivexis.
+
+## Jobs, from won to finished
+
+```mermaid
+stateDiagram-v2
+  [*] --> Won: quotation chosen, bid marked as won, or job recorded
+  Won --> Agreed: both sides accept the dates and the rules
+  Agreed --> InProgress: work starts
+  InProgress --> Checking: finished, with proof
+  Checking --> InProgress: sent back with a reason and a date
+  Checking --> Confirmed: client or our team confirms
+  InProgress --> Ended: both sides or our team end it
+```
+
+- Official tenders are awarded outside Afrivexis, so we know a winner only when the business or the client says so. A choice made on a request for quotations opens the job by itself.
+- Proof is a description with pictures, or the number of a signed paper. Pictures alone never finish a job: the client confirms, or our team does when the client is not here or stays silent for 10 days.
+- Late work: a reminder on the first day, a written warning after 7 days, a case after 14. No new quotations while a job is that late. The days are changed in the admin panel under Jobs and cases.
+- A person decides each case after asking for the other side. The answers are nothing, a warning, a stop on new work, or a ban. A ban needs a second person. Fraud can stop new work at once. An appeal goes to somebody who took no part.
+- A ban also stops the owners from opening another merchant account. Clients are held to the same rules.
+- Staff open a job only while it has a case, and never see the price.
+- A company page counts confirmed, on-time and unfinished jobs. Jobs between businesses that share people never count.
+
+### Sites and finished work
+
+Merchants show factories, roads under construction and completed work under Sites and finished work. "Finish confirmed" appears only when the page comes from a confirmed job. The client is named only with the client's agreement. Staff check each page and picture first.
 
 ## Company verification
 

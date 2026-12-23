@@ -422,7 +422,7 @@ report_router = APIRouter(prefix="/reports", tags=["reports"])
 
 
 class ReportIn(In):
-    target_type: Literal["opportunity", "company", "article", "rfq", "message", "user", "event", "group_post", "assistant_answer", "story", "media"]
+    target_type: Literal["opportunity", "company", "article", "rfq", "message", "user", "event", "group_post", "assistant_answer", "story", "media", "showcase"]
     target_id: UUID
     reason: Literal["outdated", "inaccurate", "scam", "abuse", "spam", "copyright", "privacy", "other"]
     details: Reason | None = None
