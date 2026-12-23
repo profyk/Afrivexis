@@ -18,8 +18,8 @@ async def meta(ctx: Public):
         "countries": await db.all("select code, name, currency, timezone, languages, authorities, status, coverage_note from country_config where continent = 'Africa' order by status = 'active' desc, name"),
         "seller_countries": await db.all("select code, name, continent from country_config where may_sell order by name") if await ctx.on("international_sellers") else [],
         "regions": await db.all("select id, country_code, code, name from country_regions order by name"),
-        "sectors": await db.all("select id, code, name, parent_id, featured, intro from sectors where status = 'active' order by parent_id nulls first, sort"),
-        "sector_fields": await db.all("select id, sector_id, key, label, help, kind, unit, options, filterable from sector_fields where active order by sort"),
+        "sectors": await db.all("select id, code, name, parent_id, featured, intro, area, check_first from sectors where status = 'active' order by parent_id nulls first, sort"),
+        "sector_fields": await db.all("select id, sector_id, key, label, help, kind, unit, options, filterable, register_name, register_url from sector_fields where active order by sort"),
         "org_roles": await db.all("select code, name, description from roles where scope = 'organisation' order by sort"),
         "features": {r["key"]: r["enabled"] or (r["staff_preview"] and ctx.staff) for r in await db.all("select key, enabled, staff_preview from feature_flags")},
         "legal_versions": await _legal(ctx),
@@ -43,11 +43,13 @@ async def plans(ctx: Public):
 
 
 PER_PART = 5000
+FLAG = {"products": "companies", "farmers": "farming"}  # lists whose feature has another name
 LISTED = {
     "opportunities": "select '/opportunities/' || id as path, greatest(updated_at, last_checked_at) as changed, created_at as made, id as tie from opportunities where status in ('verified_active','unverified_lead','upcoming') and coalesce(closes_at, 'infinity') > now()",
     "companies": "select '/companies/' || slug as path, null::timestamptz as changed, slug as made, slug as tie from public_companies",
     "products": "select '/products/' || id as path, updated_at as changed, updated_at as made, id::text as tie from public_products",
     "transport": "select '/transport/' || id as path, updated_at as changed, updated_at as made, id::text as tie from public_transport",
+    "farmers": "select '/farmers/' || id as path, updated_at as changed, updated_at as made, id::text as tie from public_produce",
     "stories": "select '/news/' || s.slug as path, s.published_at as changed, s.published_at as made, s.id::text as tie from stories s join organisations o on o.id = s.organisation_id and o.status = 'active' where s.status = 'live'",
     "showcases": "select '/work/' || s.slug as path, s.published_at as changed, s.published_at as made, s.id::text as tie from showcases s join organisations o on o.id = s.organisation_id and o.status = 'active' where s.status = 'live'",
     "content": "select case kind when 'lesson' then '/learn/' when 'guide' then '/guides/' when 'help' then '/help/' when 'legal' then '/legal/' end || slug as path, published_at as changed, published_at as made, id::text as tie from articles where status = 'published' and access = 'public' and kind in ('lesson','guide','help','legal')",
@@ -59,16 +61,16 @@ async def sitemap(ctx: Public):
     """How many files the sitemap needs for each kind of page."""
     out = {}
     for kind, sql in LISTED.items():
-        open_ = kind == "content" or await ctx.on("companies" if kind == "products" else kind)
+        open_ = kind == "content" or await ctx.on(FLAG.get(kind, kind))
         async with ctx.db.system() as db:  # each list names its own public condition
             out[kind] = -(-(await db.val(f"select count(*) from ({sql}) x")) // PER_PART) if open_ else 0  # noqa: S608
     return out
 
 
 @router.get("/sitemap/{kind}")
-async def sitemap_part(kind: Literal["opportunities", "companies", "products", "transport", "content", "stories", "showcases"], ctx: Public, part: Annotated[int, Query(ge=1, le=10000)] = 1):
+async def sitemap_part(kind: Literal["opportunities", "companies", "products", "transport", "farmers", "content", "stories", "showcases"], ctx: Public, part: Annotated[int, Query(ge=1, le=10000)] = 1):
     if kind != "content":
-        await ctx.feature("companies" if kind == "products" else kind)
+        await ctx.feature(FLAG.get(kind, kind))
     async with ctx.db.system() as db:
         return await db.all(f"select path, changed from ({LISTED[kind]}) x order by made, tie limit {PER_PART} offset %(o)s", o=(part - 1) * PER_PART)  # noqa: S608
 

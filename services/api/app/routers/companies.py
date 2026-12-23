@@ -13,11 +13,14 @@ from ..config import settings
 from ..context import Ctx, Public, User
 from ..errors import ApiError, conflict, forbidden, invalid, not_found
 from ..jobs import refresh_level
+from ..medicine import refuse_medicine
 from ..notify import notify_org
+from ..papers import EVERY
 from ..projects import record
 from ..scam import caution, note, warnings
 from ..search import COUNTED
 from .common import In, Long, Page, Reason, Short, Size, Text, Url
+from .farming import farm
 from .media import shown
 from .products import check_product
 from .sectors import clean, filters
@@ -75,6 +78,7 @@ async def company(slug: str, ctx: Public):
             raise not_found("This company")
         o = c["id"]
         c["sectors"] = await db.all("select s.id, s.name from company_sectors x join sectors s on s.id = x.sector_id where x.organisation_id = %(o)s order by s.name", o=o)
+        c["sector_cautions"] = await db.all("select distinct coalesce(p.name, s.name) as name, coalesce(s.caution, p.caution) as text from company_sectors x join sectors s on s.id = x.sector_id left join sectors p on p.id = s.parent_id where x.organisation_id = %(o)s and coalesce(s.caution, p.caution) is not null", o=o)
         c["offerings"] = await db.all("select id, kind, name, category, description, condition, price_from::float8 as price_from, currency, price_unit from company_offerings where organisation_id = %(o)s and is_public and (review_status = 'approved' or (review_status = 'not_needed' and not %(abroad)s)) order by kind, name", o=o, abroad=c["international"])
         c["certifications"] = await db.all("select name, issuer, valid_until, checked_on, valid_until < current_date as expired from company_certifications where organisation_id = %(o)s and is_public order by name", o=o)
         c["references"] = await db.all("select project, client_name, year, description from company_references where organisation_id = %(o)s and is_public and client_permission order by year desc nulls last", o=o)
@@ -89,6 +93,7 @@ async def company(slug: str, ctx: Public):
         c["record"] = await record(db, o) if await ctx.on("projects") else None
         c["checks"] = await _public_checks(db, o)
         c["transport"] = await carrier(ctx, db, o, "logistics" in c["company_types"])
+        c["farming"] = await farm(ctx, db, o)
         c["level"] = LEVELS[c["verification_level"]]
         c["disclaimer"] = DISCLAIMER
         c["caution"] = await caution(db, o)
@@ -261,6 +266,7 @@ def _child(path: str, table: str, model: type[In]) -> None:
         if (await ctx.db.val(f"select count(*) from {table} where organisation_id = %(o)s", o=org)) >= 200:  # noqa: S608
             raise conflict("too_many", "You have reached the limit of 200 entries.")
         if isinstance(body, OfferingIn):
+            refuse_medicine(body.name, body.category, body.description)
             await check_product(ctx, org, body)
         return await ctx.db.insert(table, organisation_id=org, **body.model_dump())
 
@@ -270,6 +276,7 @@ def _child(path: str, table: str, model: type[In]) -> None:
             raise invalid("client_permission", "Confirm the client agreed before showing a reference.")
         await _own_file(ctx, org, getattr(body, "file_id", None))
         if isinstance(body, OfferingIn):
+            refuse_medicine(body.name, body.category, body.description)
             await check_product(ctx, org, body, iid)
         if table == "company_certifications":  # an edited certificate loses its earlier check
             async with ctx.db.system() as db:
@@ -347,8 +354,9 @@ async def drop_file(org: UUID, fid: UUID, ctx: User):
             raise conflict("in_use", "This file is part of a quotation you sent.")
         if await db.val("select 1 from verification_files v join verification_cases c on c.id = v.case_id where v.file_id = %(f)s and c.status in ('submitted','in_review','info_requested')", f=fid):
             raise conflict("in_use", "This file is part of an open verification request.")
-        if await db.val("select 1 from transport_papers where file_id = %(f)s and status = 'waiting'", f=fid):
-            raise conflict("in_use", "This file belongs to a transport paper we are checking.")
+        for p in EVERY:
+            if await db.val(f"select 1 from {p.table} where file_id = %(f)s and status = 'waiting'", f=fid):  # noqa: S608
+                raise conflict("in_use", f"This file belongs to a {p.name} paper we are checking.")
         row = await db.one("delete from files where id = %(f)s and organisation_id = %(o)s returning path", f=fid, o=org)
     if not row:
         raise not_found("This file")

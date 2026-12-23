@@ -1,6 +1,6 @@
 # API endpoints
 
-Made by `scripts/reference.py`. 538 endpoints.
+Made by `scripts/reference.py`. 557 endpoints.
 
 ## Admin
 
@@ -193,6 +193,22 @@ Made by `scripts/reference.py`. 538 endpoints.
 | POST | `/api/v1/desk/email/preview` | Shows the email with example words. With `send`, it also goes to the person's own inbox, and to nobody else. |
 | GET | `/api/v1/desk/email/log` | Whether emails arrived. Addresses are shortened and the text is never shown, because it belongs to the member. |
 | POST | `/api/v1/desk/email/log/{eid}/retry` | Retry |
+
+## Farming
+
+| Method | Address | What it does |
+|---|---|---|
+| GET | `/api/v1/farming` | What is ready first comes first. A check of the company is shown, but does not push a small farmer down. |
+| GET | `/api/v1/farming/rules` | The rules for selling farm products, the papers we confirm, and where a farmer finds help. A rule past its check date is left out until a person reads it again. |
+| GET | `/api/v1/farming/{fid}` | One |
+| GET | `/api/v1/organisations/{org}/farming` | Mine |
+| PUT | `/api/v1/organisations/{org}/farming/papers/{code}` | Send Paper |
+| POST | `/api/v1/organisations/{org}/farming/produce` | Add |
+| PUT | `/api/v1/organisations/{org}/farming/produce/{fid}` | Change |
+| PATCH | `/api/v1/organisations/{org}/farming/produce/{fid}` | Left |
+| DELETE | `/api/v1/organisations/{org}/farming/produce/{fid}` | Drop |
+| GET | `/api/v1/desk/farming` | Queue |
+| POST | `/api/v1/desk/farming/{pid}` | Review |
 
 ## Gaps
 
@@ -643,8 +659,16 @@ Made by `scripts/reference.py`. 538 endpoints.
 
 | Method | Address | What it does |
 |---|---|---|
-| GET | `/api/v1/sectors/{code}` | Sector |
+| GET | `/api/v1/sectors/{code}` | Everything Afrivexis holds about one industry. A part of an industry also shows what its parent says. |
 | PUT | `/api/v1/admin/sectors/{sid}/page` | Edit Page |
+| GET | `/api/v1/admin/industries` | Everything staff can change about an industry, also what is hidden or late. |
+| POST | `/api/v1/admin/industry-facts` | Add Fact |
+| PUT | `/api/v1/admin/industry-facts/{fid}` | Change Fact |
+| PUT | `/api/v1/admin/sectors/{sid}/needs/{other}` | Link |
+| DELETE | `/api/v1/admin/sectors/{sid}/needs/{other}` | Unlink |
+| POST | `/api/v1/admin/sectors/{sid}/doors` | Add Tool |
+| PUT | `/api/v1/admin/sectors/{sid}/doors/{tid}` | Change Tool |
+| DELETE | `/api/v1/admin/sectors/{sid}/doors/{tid}` | Drop Tool |
 | GET | `/api/v1/admin/sector-fields` | Fields |
 | POST | `/api/v1/admin/sector-fields` | Add Field |
 | PUT | `/api/v1/admin/sector-fields/{fid}` | The key and type never change, so answers already given keep their meaning. |
