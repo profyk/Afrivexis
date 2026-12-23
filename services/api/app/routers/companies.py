@@ -150,7 +150,7 @@ async def own(org: UUID, ctx: User):
     c = await db.one("select c.*, o.name, o.kind, o.country_code, o.international, o.verification_level, o.verification_expires_on from company_profiles c join organisations o on o.id = c.organisation_id where c.organisation_id = %(o)s", o=org)
     assert c
     c["sectors"] = [r["sector_id"] for r in await db.all("select sector_id from company_sectors where organisation_id = %(o)s", o=org)]
-    c["offerings"] = await db.all("select id, kind, name, category, description, is_public, sector_id, condition, made_in, price_from::float8 as price_from, currency, price_unit, minimum_order, lead_time_days, delivers_to, delivery_terms, hs_code, warranty, after_sales, lawful, review_status, review_note from company_offerings where organisation_id = %(o)s order by kind, name", o=org)
+    c["offerings"] = await db.all("select id, kind, name, category, description, is_public, sector_id, condition, made_in, origin_proof, price_from::float8 as price_from, currency, price_unit, minimum_order, lead_time_days, delivers_to, delivery_terms, hs_code, warranty, after_sales, lawful, review_status, review_note from company_offerings where organisation_id = %(o)s order by kind, name", o=org)
     c["certifications"] = await db.all("select id, name, issuer, number, valid_until, is_public, checked_on, file_id from company_certifications where organisation_id = %(o)s order by name", o=org)
     c["references"] = await db.all("select id, project, client_name, year, description, client_permission, is_public from company_references where organisation_id = %(o)s order by year desc nulls last", o=org)
     c["completeness"] = completeness(c)
@@ -225,6 +225,7 @@ class OfferingIn(In):
     warranty: Annotated[str, Field(max_length=500)] | None = None
     after_sales: Annotated[str, Field(max_length=1000)] | None = None
     lawful: bool = False
+    origin_proof: Annotated[list[str], Field(max_length=10)] = []
 
 
 class CertIn(In):

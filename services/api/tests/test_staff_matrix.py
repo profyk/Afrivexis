@@ -10,7 +10,7 @@ DESKS = {
     "/admin/sponsored": {"sponsor.manage"}, "/admin/audit": {"audit.read"}, "/admin/health": {"integrations.read"}, "/admin/staff": {"workforce.read"}, "/admin/tasks": {"workforce.read"}, "/admin/partners": {"partners.manage"},
     "/admin/dashboard": {"dashboard.read"}, "/research/opportunities": {"opps.edit"}, "/research/sources": {"sources.edit"}, "/research/reports": {"corrections.handle", "reports.handle"}, "/research/verification": {"verify.decide"},
     "/desk/content": {"content.edit"}, "/desk/site/fields": {"site.edit"}, "/desk/site/inbox": {"inbox.handle"}, "/desk/compliance": {"compliance.manage", "legal.publish"}, "/desk/diligence": {"diligence.do"},
-    "/desk/campaigns": {"content.publish"}, "/desk/products": {"content.publish"}, "/admin/seller-countries": {"country.manage"}, "/desk/results": {"impact.record"}, "/desk/safety": {"reports.handle"}, "/impact/observations": {"impact.record"},
+    "/desk/campaigns": {"content.publish"}, "/desk/products": {"content.publish"}, "/admin/seller-countries": {"country.manage"}, "/desk/trade": {"rules.manage"}, "/desk/results": {"impact.record"}, "/desk/safety": {"reports.handle"}, "/impact/observations": {"impact.record"},
 }
 ROLES = ["super_admin", "researcher", "reviewer", "content_editor", "moderator", "support", "regional_manager", "partnerships_manager", "diligence_analyst", "compliance_officer", "auditor"]
 

@@ -50,6 +50,7 @@ from .routers import (
     sectors,
     site,
     stories,
+    trade,
     whatsapp,
     workforce,
 )
@@ -199,7 +200,7 @@ async def ready() -> dict[str, bool]:
 
 
 v1 = APIRouter(prefix="/api/v1")
-for r in (meta.router, site.router, me.router, orgs.router, merchants.router, stories.router, opportunities.router, opportunities.report_router, companies.router, companies.staff, products.router, products.desk, research_desk.router, network.router, procurement.router, bids.router, impact.router,
+for r in (meta.router, site.router, me.router, orgs.router, merchants.router, stories.router, opportunities.router, opportunities.report_router, companies.router, companies.staff, products.router, products.desk, trade.router, trade.desk, research_desk.router, network.router, procurement.router, bids.router, impact.router,
           content.router, content.desk, assistant.router, growth.router, investment.router, investment.desk, site.desk, site.legal, workforce.router, admin.router, integrations.router,
           campaigns.router, publishers.router, readiness.router, results.router, safety.router, sectors.router, languages.router, whatsapp.router):
     v1.include_router(r)
