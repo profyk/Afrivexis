@@ -1,10 +1,12 @@
-import { CATEGORY, COMPANY_TYPE, CURRENCIES, GROUPS, INSTITUTION, ORG_KIND, OWNERSHIP, PAPER, PAY, RESULT, STAGE, STORY, TOPIC, TYPES, INVESTOR, opts, type Option } from "./labels";
+import { abroad, CATEGORY, COMPANY_TYPE, CONDITION, CURRENCIES, DELIVERY_TERMS, GROUPS, INSTITUTION, ORG_KIND, OWNERSHIP, PAPER, PAY, RESULT, STAGE, STORY, TOPIC, TYPES, INVESTOR, opts, type Option } from "./labels";
 import type { Row } from "./api";
 
 /** One description of a form, drawn by the website and the phone app. */
 export type Field = {
   name: string; label: string; help?: string; required?: boolean; max?: number;
   kind?: "text" | "long" | "email" | "url" | "tel" | "number" | "money" | "date" | "moment" | "select" | "many" | "check" | "password" | "list" | "country" | "region" | "sector" | "sectors" | "countries" | "rows";
+  /** A country list that also holds the countries sellers from abroad may come from. */
+  world?: boolean;
   options?: Option[]; optionsFor?: (v: Row) => Option[]; of?: Field[]; addLabel?: string; when?: (v: Row) => boolean; placeholder?: string; group?: string;
 };
 const s = (name: string, label: string, options: Record<string, string>, extra: Partial<Field> = {}): Field => ({ name, label, kind: "select", options: opts(options), ...extra });
@@ -13,13 +15,14 @@ const currency: Field = { name: "currency", label: "Currency", kind: "select", o
 
 export const organisationForm: Field[] = [
   { name: "name", label: "Name", required: true, help: "The name customers know. For yourself, use your own name or a trade name. People see it on what you post." },
-  s("kind", "Who is it for?", ORG_KIND, { required: true, help: "You do not need to be registered to start." }),
-  s("institution_type", "Type of institution", INSTITUTION, { required: true, when: (v) => v.kind === "institution" }),
-  m("company_types", "Categories", COMPANY_TYPE, { required: true, when: (v) => v.kind !== "institution", help: "Choose all that fit. You can change them later." }),
-  { name: "official_url", label: "Official website", kind: "url", required: true, help: "We use it to confirm who you are.", when: (v) => v.kind === "institution" },
-  { name: "country_code", label: "Country", kind: "country", required: true },
-  { name: "registration_number", label: "Registration number", when: (v) => !["individual", "informal"].includes(v.kind), help: "Private unless you choose to show it." },
-  { name: "supplies", label: "We sell products or services", kind: "check" }, { name: "buys", label: "We buy from suppliers", kind: "check" },
+  { name: "country_code", label: "Country", kind: "country", world: true, required: true, help: "Where the business is registered or works." },
+  s("kind", "Who is it for?", ORG_KIND, { required: true, when: (v) => !abroad(v.country_code), help: "You do not need to be registered to start." }),
+  s("institution_type", "Type of institution", INSTITUTION, { required: true, when: (v) => v.kind === "institution" && !abroad(v.country_code) }),
+  m("company_types", "Categories", COMPANY_TYPE, { required: true, when: (v) => v.kind !== "institution" || abroad(v.country_code), help: "Choose all that fit. You can change them later." }),
+  { name: "official_url", label: "Official website", kind: "url", required: true, help: "We use it to confirm who you are.", when: (v) => v.kind === "institution" || abroad(v.country_code) },
+  { name: "registration_number", label: "Company registration number", required: true, when: (v) => abroad(v.country_code), help: "From your country’s company register. We check it. It stays private unless you choose to show it." },
+  { name: "registration_number", label: "Registration number", when: (v) => !["individual", "informal"].includes(v.kind) && !abroad(v.country_code), help: "Private unless you choose to show it." },
+  { name: "supplies", label: "We sell products or services", kind: "check", when: (v) => !abroad(v.country_code) }, { name: "buys", label: "We buy from suppliers", kind: "check", when: (v) => !abroad(v.country_code) },
 ];
 export const opportunityForm: Field[] = [
   s("category", "What are you sharing?", CATEGORY, { required: true, group: "The notice" }),
@@ -48,7 +51,17 @@ export const companyForm: Field[] = [
   m("ownership_labels", "Ownership, if you want to say", OWNERSHIP),
 ];
 export const SHOWABLE = { website: "Website", public_email: "Email", public_phone: "Phone", address: "Address", registration_number: "Registration number", size_range: "Number of people", ownership_labels: "Ownership" };
-export const offeringForm: Field[] = [s("kind", "Kind", { product: "Product", service: "Service", capability: "Capability" }, { required: true }), { name: "name", label: "Name", required: true }, { name: "category", label: "Category" }, { name: "description", label: "Description", kind: "long" }, { name: "is_public", label: "Show on our page", kind: "check" }];
+export const offeringForm: Field[] = [s("kind", "Kind", { product: "Product", service: "Service", capability: "Capability" }, { required: true }), { name: "name", label: "Name", required: true }, { name: "category", label: "Category" }, { name: "description", label: "Description", kind: "long" },
+  { name: "sector_id", label: "Sector", kind: "sector", when: (v) => v.kind === "product" }, s("condition", "Condition", CONDITION, { when: (v) => v.kind === "product" }), { name: "price_from", label: "Price from", kind: "money" }, { ...currency, when: (v) => !!v.price_from }, { name: "price_unit", label: "Price for", placeholder: "each, tonne, box of 12", when: (v) => !!v.price_from },
+  { name: "minimum_order", label: "Smallest order", when: (v) => v.kind === "product" }, { name: "delivers_to", label: "Countries you deliver to", kind: "countries", when: (v) => v.kind === "product" }, { name: "is_public", label: "Show on our page and in the product search", kind: "check" }];
+/** A product from a seller outside Africa. Buyers cannot visit, so it says more, and a person at Afrivexis looks at it first. */
+export const importForm: Field[] = [
+  { name: "name", label: "Product or machine", required: true, group: "The product", help: "Say what it is, with its size or model." }, { name: "sector_id", label: "Sector", kind: "sector", required: true }, { name: "category", label: "Kind of product", placeholder: "Maize mill" },
+  { name: "description", label: "What it does, and what comes with it", kind: "long", required: true, help: "Power supply, size, output and standards. Buyers compare these." }, s("condition", "Condition", CONDITION, { required: true, help: "Many African countries limit or forbid used goods." }), { name: "made_in", label: "Made in", kind: "country", world: true, required: true },
+  { name: "price_from", label: "Price from", kind: "money", group: "Price and delivery" }, { ...currency, when: (v) => !!v.price_from, required: true }, { name: "price_unit", label: "Price for", placeholder: "each", when: (v) => !!v.price_from }, { name: "minimum_order", label: "Smallest order" }, { name: "lead_time_days", label: "Days from order to dispatch", kind: "number" },
+  { name: "delivers_to", label: "African countries you deliver to", kind: "countries", required: true }, s("delivery_terms", "What the price covers", DELIVERY_TERMS, { required: true, help: "The international delivery terms, Incoterms 2020." }), { name: "hs_code", label: "HS code", help: "Six to ten digits. Buyers need it to look up the import duty." },
+  { name: "warranty", label: "Warranty", group: "After the sale" }, { name: "after_sales", label: "Spare parts, installation and repairs in Africa", kind: "long", help: "Say honestly when there is no local support." },
+  { name: "lawful", label: "This product is real, ours to sell and legal to export", kind: "check", help: "Never weapons, drugs, copies of a brand, hazardous waste, wildlife, or goods under sanctions." }, { name: "is_public", label: "Show it to buyers once it is approved", kind: "check" }];
 export const certificationForm: Field[] = [{ name: "name", label: "Certificate", required: true }, { name: "issuer", label: "Issued by" }, { name: "number", label: "Number", help: "Never shown to the public." }, { name: "valid_until", label: "Valid until", kind: "date" }, { name: "is_public", label: "Show on our page", kind: "check" }];
 export const referenceForm: Field[] = [{ name: "project", label: "Project", required: true }, { name: "client_name", label: "Client" }, { name: "year", label: "Year", kind: "number" }, { name: "description", label: "What you did", kind: "long" }, { name: "client_permission", label: "The client agreed to be named", kind: "check" }, { name: "is_public", label: "Show on our page", kind: "check" }];
 export const paperForm: Field[] = [s("kind", "Kind", PAPER, { required: true }), { name: "name", label: "Name", required: true }, { name: "reference", label: "Reference", help: "Do not add a PIN or password." }, { name: "issued_on", label: "Issued on", kind: "date" }, { name: "valid_until", label: "Valid until", kind: "date", help: "We remind you before this date." }];
@@ -59,6 +72,7 @@ export const rfqForm: Field[] = [
   s("delivery", "Delivery", { supplier_delivers: "The supplier delivers", buyer_collects: "We collect", separate_transport: "We need a separate transport company" }, { required: true }),
   { name: "collect_from", label: "Collect from", when: (v) => v.delivery !== "supplier_delivers" }, { name: "delivery_location", label: "Deliver to" }, { name: "delivery_terms", label: "Delivery terms" }, { name: "quality_requirements", label: "Quality needed", kind: "long" },
   { name: "closes_at", label: "Quotations close at", kind: "moment", required: true }, s("visibility", "Who can see it", { invited: "Only companies we invite", public: "Any company on Afrivexis" }, { required: true }),
+  { name: "international", label: "Checked sellers outside Africa may quote too", kind: "check", help: "Leave this empty to ask African suppliers only. From abroad, count shipping, customs duty and VAT on top." },
 ];
 export const resultForm: Field[] = [
   s("kind", "What happened?", RESULT, { required: true }), { name: "title", label: "Short title", required: true }, { name: "happened_on", label: "Date", kind: "date", required: true },

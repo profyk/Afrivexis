@@ -1,5 +1,5 @@
 import Link from "./link";
-import { CATEGORY, categoryLook, COMPANY_TYPE, count, day, initials, INVESTOR, money, plural, TYPES, words, type Row } from "@afrivexis/shared";
+import { CATEGORY, CONDITION, categoryLook, COMPANY_TYPE, count, day, initials, INVESTOR, money, plural, TYPES, words, type Row } from "@afrivexis/shared";
 import { Tile } from "./icon";
 import { Badge, Closing, Status } from "./ui";
 
@@ -12,8 +12,17 @@ export function OppRow({ o, regions = [], children }: { o: Row; regions?: Row[];
     {o.excerpt && <p className="skip-low mt-1 line-clamp-2 max-w-3xl">{o.excerpt}</p>}{children}</div></li>;
 }
 export const Level = ({ level }: { level: number }) => level > 0 ? <Badge tone="gold">Verified, level {level}</Badge> : <Badge>Not verified</Badge>;
+const nation = (code: string) => { try { return new Intl.DisplayNames(["en"], { type: "region" }).of(code) ?? code; } catch { return code; } };
+/** Says plainly that a seller is outside Africa. It is a fact about the place, not a mark of quality. */
+export const Abroad = ({ from }: { from: string }) => <Badge tone="info">International seller, {nation(from)}</Badge>;
+export const price = (p: Row) => p.price_from ? `From ${money(p.price_from, p.currency)}${p.price_unit ? ` ${/^(each|per )/.test(p.price_unit) ? "" : "per "}${p.price_unit}` : ""}` : "Ask for a price";
+export function ProductCard({ p }: { p: Row }) {
+  return <li className="card card-link flex flex-col overflow-hidden !p-0">{p.picture ? <img src={p.picture.small} alt={p.picture.about} loading="lazy" decoding="async" className="skip-low aspect-[4/3] w-full bg-mist object-cover" /> : <span className="skip-low flex h-28 w-full items-center justify-center bg-mist"><Tile icon="pricetag-outline" look="gold" big /></span>}
+    <div className="flex grow flex-col p-4"><h3 className="text-[1.1rem]"><Link href={`/products/${p.id}`} className="cover hover:underline">{p.name}</Link></h3><p className="mt-1 font-semibold">{price(p)}</p><p className="mt-1 text-soft">{p.company}{p.international ? "" : `, ${[p.city, nation(p.country_code)].filter(Boolean).join(", ")}`}</p>
+      <p className="mt-auto flex flex-wrap gap-2 pt-3">{p.international && <Abroad from={p.country_code} />}<Level level={p.verification_level} />{p.condition && p.condition !== "new" && <Badge tone="warn">{CONDITION[p.condition as keyof typeof CONDITION]}</Badge>}</p></div></li>;
+}
 export function CompanyRow({ c, regions = [], children }: { c: Row; regions?: Row[]; children?: React.ReactNode }) {
-  return <li className="card card-link flex gap-4"><Tile text={initials(c.name)} look="gold" /><div className="min-w-0 grow"><div className="flex flex-wrap items-center gap-2"><h3 className="text-[1.1rem]"><Link href={`/companies/${c.slug}`} className="cover hover:underline">{c.name}</Link></h3><Level level={c.verification_level} />{c.institution_status === "pending" && <Badge tone="warn">Institution not confirmed</Badge>}</div>
+  return <li className="card card-link flex gap-4"><Tile text={initials(c.name)} look="gold" /><div className="min-w-0 grow"><div className="flex flex-wrap items-center gap-2"><h3 className="text-[1.1rem]"><Link href={`/companies/${c.slug}`} className="cover hover:underline">{c.name}</Link></h3>{c.international && <Abroad from={c.country_code} />}<Level level={c.verification_level} />{c.institution_status === "pending" && <Badge tone="warn">Institution not confirmed</Badge>}</div>
     {c.tagline && <p className="mt-0.5">{c.tagline}</p>}<p className="mt-0.5 text-soft">{[[c.city, regions.find((r) => r.id === c.region_id)?.name].filter(Boolean).join(", "), ...(c.company_types ?? []).map((x: string) => COMPANY_TYPE[x as keyof typeof COMPANY_TYPE] ?? words(x))].filter(Boolean).join(" · ")}</p>{children}</div></li>;
 }
 export function InvestorRow({ i }: { i: Row }) {

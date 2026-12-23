@@ -10,4 +10,6 @@ runs:
       with: { version: "0.14.0", python-version: "3.15", working-directory: services/api, enable-cache: true, cache-dependency-glob: services/api/uv.lock }
     - { run: pnpm install --frozen-lockfile, shell: bash }
     - { run: uv sync --frozen, shell: bash, working-directory: services/api }
+    # Linux may give these ports to any outgoing connection, and then Supabase can't start. Keep them free.
+    - { run: "sudo sysctl -w net.ipv4.ip_local_reserved_ports=54320-54329", shell: bash }
     - { run: "pnpm exec supabase start -x realtime,imgproxy,postgres-meta,studio,edge-runtime,logflare,vector,supavisor", shell: bash }

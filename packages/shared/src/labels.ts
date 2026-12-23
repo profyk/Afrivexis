@@ -19,6 +19,9 @@ export const STATUS: Record<string, { label: string; tone: Tone; means: string }
   suspended: { label: "On hold", tone: "bad", means: "Hidden while we check a problem." },
   archived: { label: "Archived", tone: "plain", means: "Kept for the record." },
   draft: { label: "Draft", tone: "plain", means: "Not published." },
+  waiting: { label: "In review", tone: "info", means: "A person at Afrivexis will look at it." },
+  approved: { label: "Approved", tone: "good", means: "A person at Afrivexis looked at it." },
+  refused: { label: "Sent back", tone: "bad", means: "Read the note, change it and it is looked at again." },
   under_review: { label: "In review", tone: "info", means: "Waiting for a reviewer." },
 };
 export type Tone = "good" | "warn" | "bad" | "info" | "plain" | "gold";
@@ -30,10 +33,16 @@ export const OWNERSHIP = { women_owned: "Women-owned", youth_owned: "Youth-owned
 export const PERSON = { entrepreneur: "Entrepreneur", youth_entrepreneur: "Young entrepreneur", student: "Student", professional: "Professional", job_seeker: "Looking for work", artisan: "Artisan", informal_business: "Informal business", sme: "Small business owner", supplier: "Supplier", buyer: "Buyer", exporter: "Exporter", farmer: "Farmer", investor: "Investor", mentor: "Mentor", researcher: "Researcher", ngo: "NGO worker", government: "Government official" };
 export const INSTITUTION = { government: "Government body", ngo: "NGO", chamber: "Business chamber", funder: "Funder", university: "University or college", support_organisation: "Business support organisation", bank: "Bank", insurer: "Insurer", telecom: "Telecoms company", corporate: "Large company" };
 export const ORG_KIND = { individual: "Individual", informal: "Informal business", registered: "Registered business", institution: "Institution or government body" };
+/** The countries of Africa. A company anywhere else is a seller from abroad, with its own steps. */
+export const AFRICA = "DZ AO BJ BW BF BI CV CM CF TD KM CG CD CI DJ EG GQ ER SZ ET GA GM GH GN GW KE LS LR LY MG MW ML MR MU MA MZ NA NE NG RW ST SN SC SL SO ZA SS SD TZ TG TN UG ZM ZW".split(" ");
+export const abroad = (country?: string | null) => !!country && !AFRICA.includes(country);
+export const CONDITION = { new: "New", refurbished: "Refurbished", used: "Used" };
+/** Incoterms 2020, in plain words. */
+export const DELIVERY_TERMS = { EXW: "EXW: the buyer collects at the factory", FCA: "FCA: handed to the buyer’s carrier", FAS: "FAS: placed beside the ship", FOB: "FOB: loaded on the ship", CFR: "CFR: sea freight paid to the port", CIF: "CIF: sea freight and insurance paid to the port", CPT: "CPT: freight paid to a named place", CIP: "CIP: freight and insurance paid to a named place", DAP: "DAP: delivered, duty not paid", DPU: "DPU: delivered and unloaded, duty not paid", DDP: "DDP: delivered with duty paid" };
 export const PAPER = { company_registration: "Company registration", tax_status: "Tax status", csd: "Central Supplier Database", bbbee: "B-BBEE", cidb: "CIDB", coida: "COIDA letter", industry_licence: "Industry licence", insurance: "Insurance", bank_letter: "Bank letter", certificate: "Certificate", other: "Other" };
 export const INVESTOR = { individual: "Individual investor", angel_group: "Angel group", fund: "Investment fund", corporate: "Company investor", development_finance: "Development finance", diaspora: "Diaspora group", incubator: "Incubator", accelerator: "Accelerator" };
 export const RESULT = { contract_won: "Contract won", sale: "Sale", export_deal: "Export deal", money_raised: "Money raised", jobs_created: "Jobs created", job_found: "Found work", business_registered: "Business registered" };
 export const TOPIC = { money: "Money basics", saving: "Saving", debt: "Debt", banking: "Banking", insurance: "Insurance", business: "Business", digital: "Digital skills", safety: "Staying safe" };
 export const STORY = { tutorial: "Tutorial", news: "News", update: "Business update" };
-export const CURRENCIES = ["ZAR", "USD", "EUR", "GBP", "KES", "NGN", "GHS", "BWP", "NAD", "ZMW", "TZS", "UGX", "RWF", "XOF", "XAF", "EGP", "MAD", "ETB"].map((c) => ({ value: c, label: c }));
+export const CURRENCIES = ["ZAR", "USD", "EUR", "GBP", "KES", "NGN", "GHS", "BWP", "NAD", "ZMW", "TZS", "UGX", "RWF", "XOF", "XAF", "EGP", "MAD", "ETB", "CNY", "INR", "JPY", "AED", "TRY", "BRL"].map((c) => ({ value: c, label: c }));
 export const READY: Record<string, { label: string; tone: Tone }> = { ready: { label: "Ready", tone: "good" }, expiring: { label: "Ready, expires soon", tone: "warn" }, check_date: { label: "Add an expiry date", tone: "warn" }, expires_first: { label: "Expires before closing", tone: "bad" }, expired: { label: "Expired", tone: "bad" }, missing: { label: "Missing", tone: "bad" }, each_bid: { label: "Do for each bid", tone: "info" } };

@@ -20,6 +20,21 @@ A level says which checks were done and when. It says nothing about honesty, qua
 6. A refusal gives a reason and can be appealed. A different person decides the appeal.
 7. A fraud finding removes the level at once. The page can carry a public caution.
 
+## Sellers from outside Africa
+
+They need level 2 before their page or any product is public, and level 2 asks for more than it does from an African company. All four checks must pass:
+
+| Check | What the reviewer looks at |
+|---|---|
+| Company register | The official register of the seller's own country |
+| Identity | The person who manages the account, and that they may act for the company |
+| Address | A real place of business |
+| Sanctions | The company and its owners against the [United Nations list published by the FIC](https://www.fic.gov.za/targeted-financial-sanctions/) and any other list our lawyer names |
+
+The checks last one year at most. When they expire, the page and its products leave the public list by themselves. Staff can also close one country to new sellers and hide its companies, under **Seller countries** in the admin panel.
+
+Each product is looked at by a person as well, before it is public and after every change. That review reads the words, pictures, price and delivery details. It is not a test of the product.
+
 ## Opportunities
 
 "Verified active" means a person opened the original notice and compared the title, buyer, closing time and link. The page shows the date. After 14 days the notice joins the queue for a fresh check. "Unverified lead" means it was imported and nobody has compared it yet.

@@ -54,10 +54,10 @@ async def me(ctx: Public):
     out["sectors"] = [r["sector_id"] for r in await db.all("select sector_id from user_sectors where user_id = %(u)s", u=u["id"])]
     async with db.system():
         out["organisations"] = await db.all(
-            """select o.id, o.name, o.kind, o.status, o.buys, o.supplies, o.country_code, o.verification_level, o.institution_status, c.company_types,
+            """select o.id, o.name, o.kind, o.status, o.buys, o.supplies, o.country_code, o.verification_level, o.institution_status, o.international, c.company_types,
                  array_agg(distinct r.role_code) as roles, array_agg(distinct rp.permission_code) as permissions
                from organisation_members m join organisations o on o.id = m.organisation_id join member_roles r on r.membership_id = m.id left join company_profiles c on c.organisation_id = o.id
-               join role_permissions rp on rp.role_code = r.role_code
+               join role_permissions rp on rp.role_code = r.role_code join permissions p on p.code = rp.permission_code and (p.international or not o.international)
                where m.user_id = %(u)s and m.status = 'active' and o.status <> 'closed' group by o.id, c.organisation_id order by o.name""", u=u["id"])
         out["invitations"] = await db.all(
             """select i.id, o.name as organisation, i.role_codes, i.expires_at, p.display_name as invited_by from invitations i

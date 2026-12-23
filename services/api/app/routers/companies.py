@@ -1,10 +1,12 @@
 """Company pages, the directory, private files and verification."""
 from datetime import UTC, date, datetime, timedelta
+from decimal import Decimal
 from typing import Annotated, Any, Literal
 from uuid import UUID
 
 from fastapi import APIRouter, Form, Query, UploadFile
 from psycopg.types.json import Jsonb
+from pydantic import Field
 
 from .. import files
 from ..config import settings
@@ -16,6 +18,7 @@ from ..scam import caution, note, warnings
 from ..search import COUNTED
 from .common import In, Long, Page, Reason, Short, Size, Text, Url
 from .media import shown
+from .products import check_product
 from .sectors import clean, filters
 
 router = APIRouter(tags=["companies"])
@@ -27,25 +30,25 @@ LEVELS = [
     {"level": 4, "name": "Enhanced review", "means": "Independent references or further checks were completed under a written process."},
 ]
 DISCLAIMER = "Verification shows that named checks were done on a stated date. It does not guarantee honesty, solvency, product quality, delivery, legal compliance or future performance."
-CARD = "c.id, c.slug, c.name, c.kind, c.institution_type, c.institution_status, c.buys, c.supplies, c.country_code, c.city, c.region_id, c.tagline, c.company_types, c.verification_level, c.verified_on, c.ownership_labels, (select coalesce(array_agg(s.name order by s.name), '{}') from app.company_sectors x join app.sectors s on s.id = x.sector_id where x.organisation_id = c.id) as sectors"
+CARD = "c.id, c.slug, c.name, c.kind, c.institution_type, c.institution_status, c.buys, c.supplies, c.country_code, c.city, c.region_id, c.tagline, c.company_types, c.verification_level, c.verified_on, c.international, c.ownership_labels, (select coalesce(array_agg(s.name order by s.name), '{}') from app.company_sectors x join app.sectors s on s.id = x.sector_id where x.organisation_id = c.id) as sectors"
 
 
 @router.get("/companies")
 async def search(ctx: Public, q: str | None = None, country: str | None = None, region_id: UUID | None = None, sector_id: UUID | None = None, company_type: str | None = None, certification: str | None = None,
-                 export_market: str | None = None, min_level: int = 0, role: Literal["buys", "supplies"] | None = None, size_range: str | None = None, label: str | None = None, detail: Annotated[list[str] | None, Query()] = None, page: Page = 1, size: Size = 20):
+                 export_market: str | None = None, min_level: int = 0, role: Literal["buys", "supplies"] | None = None, size_range: str | None = None, label: str | None = None, origin: Literal["africa", "international"] | None = None, detail: Annotated[list[str] | None, Query()] = None, page: Page = 1, size: Size = 20):
     await ctx.feature("companies")
     extra, params = await filters(ctx.db, detail or [])
     async with ctx.db.system() as db:  # reads only the public view and public child rows
         cond = f"""(%(q)s::text is null or c.id in (select organisation_id from app.company_profiles where search @@ websearch_to_tsquery('english', %(q)s) union select id from app.organisations where name ilike '%%' || %(q)s || '%%'))
               and (%(country)s::text is null or c.country_code = %(country)s or %(country)s = any(c.operating_countries)) and (%(region)s::uuid is null or c.region_id = %(region)s)
               and (%(sector)s::uuid is null or exists (select 1 from app.company_sectors x join app.sectors s on s.id = x.sector_id where x.organisation_id = c.id and %(sector)s in (s.id, s.parent_id)))
-              and (%(ct)s::text is null or %(ct)s = any(c.company_types)) and (%(em)s::text is null or %(em)s = any(c.export_markets)) and c.verification_level >= %(lvl)s
+              and (%(ct)s::text is null or %(ct)s = any(c.company_types)) and (%(em)s::text is null or %(em)s = any(c.export_markets)) and c.verification_level >= %(lvl)s and (%(origin)s::text is null or c.international = (%(origin)s = 'international'))
               and (%(role)s::text is null or (%(role)s = 'buys' and c.buys) or (%(role)s = 'supplies' and c.supplies)) and (%(sz)s::text is null or c.size_range = %(sz)s) and (%(lb)s::text is null or %(lb)s = any(c.ownership_labels))
               and (%(cert)s::text is null or exists (select 1 from app.company_certifications x where x.organisation_id = c.id and x.is_public and x.name ilike '%%' || %(cert)s || '%%' and (x.valid_until is null or x.valid_until >= current_date))) {extra}"""  # noqa: S608
-        params |= {"q": q.strip()[:200] if q and q.strip() else None, "country": country, "region": region_id, "sector": sector_id, "ct": company_type, "em": export_market, "lvl": min_level, "role": role, "sz": size_range, "lb": label, "cert": certification}
+        params |= {"q": q.strip()[:200] if q and q.strip() else None, "country": country, "region": region_id, "sector": sector_id, "ct": company_type, "em": export_market, "lvl": min_level, "role": role, "sz": size_range, "lb": label, "cert": certification, "origin": origin}
         total = await db.val(f"select count(*) from (select 1 from app.public_companies c where {cond} limit {COUNTED + 1}) x", **params)  # noqa: S608
         start = (page - 1) * size
-        items = [] if start >= min(total, COUNTED) else await db.all(f"select {CARD}, c.sector_details from app.public_companies c where {cond} order by c.verification_level desc, c.name, c.id limit %(limit_)s offset %(offset_)s", limit_=size, offset_=start, **params)  # noqa: S608
+        items = [] if start >= min(total, COUNTED) else await db.all(f"select {CARD}, c.sector_details from app.public_companies c where {cond} order by c.international, c.verification_level desc, c.name, c.id limit %(limit_)s offset %(offset_)s", limit_=size, offset_=start, **params)  # noqa: S608
     return {"items": items, "total": min(total, COUNTED), "more": total > COUNTED, "page": page, "size": size}
 
 
@@ -69,7 +72,7 @@ async def company(slug: str, ctx: Public):
             raise not_found("This company")
         o = c["id"]
         c["sectors"] = await db.all("select s.id, s.name from company_sectors x join sectors s on s.id = x.sector_id where x.organisation_id = %(o)s order by s.name", o=o)
-        c["offerings"] = await db.all("select id, kind, name, category, description from company_offerings where organisation_id = %(o)s and is_public order by kind, name", o=o)
+        c["offerings"] = await db.all("select id, kind, name, category, description, condition, price_from::float8 as price_from, currency, price_unit from company_offerings where organisation_id = %(o)s and is_public and (review_status = 'approved' or (review_status = 'not_needed' and not %(abroad)s)) order by kind, name", o=o, abroad=c["international"])
         c["certifications"] = await db.all("select name, issuer, valid_until, checked_on, valid_until < current_date as expired from company_certifications where organisation_id = %(o)s and is_public order by name", o=o)
         c["references"] = await db.all("select project, client_name, year, description from company_references where organisation_id = %(o)s and is_public and client_permission order by year desc nulls last", o=o)
         c["media"] = await shown(ctx, "company", o)
@@ -144,10 +147,10 @@ def completeness(c: dict[str, Any]) -> dict[str, Any]:
 async def own(org: UUID, ctx: User):
     await ctx.require(org, "org.read")
     db = ctx.db
-    c = await db.one("select c.*, o.name, o.kind, o.verification_level, o.verification_expires_on from company_profiles c join organisations o on o.id = c.organisation_id where c.organisation_id = %(o)s", o=org)
+    c = await db.one("select c.*, o.name, o.kind, o.country_code, o.international, o.verification_level, o.verification_expires_on from company_profiles c join organisations o on o.id = c.organisation_id where c.organisation_id = %(o)s", o=org)
     assert c
     c["sectors"] = [r["sector_id"] for r in await db.all("select sector_id from company_sectors where organisation_id = %(o)s", o=org)]
-    c["offerings"] = await db.all("select id, kind, name, category, description, is_public from company_offerings where organisation_id = %(o)s order by kind, name", o=org)
+    c["offerings"] = await db.all("select id, kind, name, category, description, is_public, sector_id, condition, made_in, price_from::float8 as price_from, currency, price_unit, minimum_order, lead_time_days, delivers_to, delivery_terms, hs_code, warranty, after_sales, lawful, review_status, review_note from company_offerings where organisation_id = %(o)s order by kind, name", o=org)
     c["certifications"] = await db.all("select id, name, issuer, number, valid_until, is_public, checked_on, file_id from company_certifications where organisation_id = %(o)s order by name", o=org)
     c["references"] = await db.all("select id, project, client_name, year, description, client_permission, is_public from company_references where organisation_id = %(o)s order by year desc nulls last", o=org)
     c["completeness"] = completeness(c)
@@ -187,6 +190,10 @@ async def publish(org: UUID, body: PublishIn, ctx: User):
     c = await own(org, ctx)
     if body.published and not (c["tagline"] and c["description"] and c["sectors"]):
         raise conflict("not_ready", "Add a summary, a description and at least one sector before publishing.")
+    if body.published and c["international"]:
+        async with ctx.db.system() as db:
+            if not await db.val("select app.may_sell_here(%(o)s)", o=org):
+                raise conflict("not_ready", "Your page opens after your company check is approved and your plan has started. You can prepare everything now.")
     await ctx.db.update("company_profiles", {"organisation_id": org}, {"published": body.published}, "slug")
     await ctx.audit("company.published" if body.published else "company.hidden", org=org)
     if body.published and c["verification_level"] == 0 and (c["public_email"] or "").lower() == ctx.user["email"].lower():
@@ -199,11 +206,25 @@ async def publish(org: UUID, body: PublishIn, ctx: User):
 
 
 class OfferingIn(In):
-    kind: Literal["product", "service", "capability"]
+    kind: Literal["product", "service", "capability"] = "product"
     name: Short
-    category: str | None = None
-    description: str | None = None
+    category: Annotated[str, Field(max_length=200)] | None = None
+    description: Annotated[str, Field(max_length=5000)] | None = None
     is_public: bool = True
+    sector_id: UUID | None = None
+    condition: Literal["new", "refurbished", "used"] | None = None
+    made_in: Annotated[str, Field(pattern="^[A-Z]{2}$")] | None = None
+    price_from: Annotated[Decimal, Field(gt=0, le=10**12)] | None = None
+    currency: Annotated[str, Field(pattern="^[A-Z]{3}$")] | None = None
+    price_unit: Annotated[str, Field(max_length=60)] | None = None
+    minimum_order: Annotated[str, Field(max_length=200)] | None = None
+    lead_time_days: Annotated[int, Field(ge=0, le=3650)] | None = None
+    delivers_to: Annotated[list[str], Field(max_length=54)] = []
+    delivery_terms: Literal["EXW", "FCA", "FAS", "FOB", "CFR", "CIF", "CPT", "CIP", "DAP", "DPU", "DDP"] | None = None
+    hs_code: Annotated[str, Field(pattern="^[0-9]{6,10}$")] | None = None
+    warranty: Annotated[str, Field(max_length=500)] | None = None
+    after_sales: Annotated[str, Field(max_length=1000)] | None = None
+    lawful: bool = False
 
 
 class CertIn(In):
@@ -232,6 +253,8 @@ def _child(path: str, table: str, model: type[In]) -> None:
         await _own_file(ctx, org, getattr(body, "file_id", None))
         if (await ctx.db.val(f"select count(*) from {table} where organisation_id = %(o)s", o=org)) >= 200:  # noqa: S608
             raise conflict("too_many", "You have reached the limit of 200 entries.")
+        if isinstance(body, OfferingIn):
+            await check_product(ctx, org, body)
         return await ctx.db.insert(table, organisation_id=org, **body.model_dump())
 
     async def change(org: UUID, iid: UUID, body: In, ctx: User):
@@ -239,6 +262,8 @@ def _child(path: str, table: str, model: type[In]) -> None:
         if getattr(body, "is_public", False) and not getattr(body, "client_permission", True):
             raise invalid("client_permission", "Confirm the client agreed before showing a reference.")
         await _own_file(ctx, org, getattr(body, "file_id", None))
+        if isinstance(body, OfferingIn):
+            await check_product(ctx, org, body, iid)
         if table == "company_certifications":  # an edited certificate loses its earlier check
             async with ctx.db.system() as db:
                 await db.run("update company_certifications set checked_on = null where id = %(i)s and organisation_id = %(o)s", i=iid, o=org)
@@ -348,6 +373,8 @@ async def request(org: UUID, body: VerifyIn, ctx: User):
         await _own_file(ctx, org, f)
     async with ctx.db.system() as db:
         kind = await db.val("select kind from organisations where id = %(o)s", o=org)
+        if body.level > 2 and await db.val("select o.international and o.verification_level < 2 from organisations o where o.id = %(o)s", o=org):
+            raise conflict("level_2_first", "Ask for level 2 first. It checks the company itself.")
         if kind in ("individual", "informal") and body.level == 2:
             raise conflict("informal", "Level 2 checks a company registration. Without a registration you can ask for level 1 or 3.")
         if await db.val("select 1 from verification_cases where organisation_id = %(o)s and status in ('submitted','in_review','info_requested')", o=org):
@@ -414,7 +441,7 @@ async def take(cid: UUID, ctx: User):
 async def one(cid: UUID, ctx: User):
     await ctx.require_staff("verify.decide")
     async with ctx.db.system() as db:
-        c = await db.one("select c.*, o.name, o.kind, o.country_code, o.registration_number, o.official_url from verification_cases c join organisations o on o.id = c.organisation_id where c.id = %(c)s", c=cid)
+        c = await db.one("select c.*, o.name, o.kind, o.country_code, o.international, o.registration_number, o.official_url from verification_cases c join organisations o on o.id = c.organisation_id where c.id = %(c)s", c=cid)
     if not c:
         raise not_found("This request")
     c["checks"] = await ctx.db.all("select * from verification_checks where case_id = %(c)s order by checked_at", c=cid)
@@ -425,7 +452,7 @@ async def one(cid: UUID, ctx: User):
 
 
 class CheckIn(In):
-    check_type: Literal["email", "phone", "identity", "company_register", "tax", "licence", "certificate", "reference", "address", "other"]
+    check_type: Literal["email", "phone", "identity", "company_register", "tax", "licence", "certificate", "reference", "address", "sanctions", "other"]
     what_was_checked: Short
     method: Short
     result: Literal["confirmed", "not_confirmed"]
@@ -455,6 +482,7 @@ async def add_check(cid: UUID, body: CheckIn, ctx: User):
 
 
 NEEDED = {1: {"email", "phone"}, 2: {"identity", "company_register"}, 3: {"licence", "certificate"}, 4: {"reference"}}
+ABROAD = {"company_register", "identity", "address", "sanctions"}  # a seller outside Africa needs every one of these for level 2
 
 
 class DecideIn(In):
@@ -473,6 +501,11 @@ async def decide(cid: UUID, body: DecideIn, ctx: User):
             kinds = {r["check_type"] for r in await db.all("select check_type from verification_checks where case_id = %(c)s and result = 'confirmed'", c=cid)}
             if not kinds & NEEDED[c["level"]]:
                 raise conflict("checks_missing", f"Record at least one confirmed check of this kind first: {', '.join(sorted(NEEDED[c['level']]))}.")
+            abroad = await db.val("select international from organisations where id = %(o)s", o=org)
+            if abroad and c["level"] == 2 and (left := ABROAD - kinds):
+                raise conflict("checks_missing", f"A seller outside Africa needs all of these confirmed first. Still missing: {', '.join(x.replace('_', ' ') for x in sorted(left))}.")
+            if abroad and body.valid_days > 365:
+                raise invalid("valid_days", "A seller outside Africa is checked again every year. Choose 365 days or fewer.")
             if not 1 <= body.valid_days <= 730:
                 raise invalid("valid_days", "Choose between 1 and 730 days.")
         done = body.decision != "info_requested"

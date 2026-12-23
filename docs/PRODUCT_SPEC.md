@@ -13,6 +13,7 @@
 | Merchant: anyone who posts, a business or one person | Open an account with one or more categories, post from one place, follow answers in My posts |
 | Business owner and team | Company page, matches, tender readiness, bids, quotations, team roles, results |
 | Buyer | Find suppliers, ask for quotations, compare them side by side, record a decision |
+| Seller from outside Africa | After stricter checks and with a plan, show machinery and products, and answer African buyers |
 | Investor, incubator or accelerator | Edit and publish its own page, pass checks, receive introductions |
 | Government or official body | Post notices that always link to its own official page |
 | Bank or other sponsor | Run labelled education campaigns after staff review |
@@ -25,6 +26,7 @@
 |---|---|---|
 | Opportunities, saved searches, alerts, reports of errors | `opportunities` | On |
 | Company pages, directory, verification | `companies` | On |
+| Products from African suppliers, and from checked sellers outside Africa | `companies`, `international_sellers` | On. Staff look at each product from abroad first |
 | Sector pages, including manufacturing and logistics fields | `sector_pages` | On |
 | Quotations | `rfqs` | On |
 | Bid workspace and document vault | `bids` | On. File upload waits for a virus scanner |

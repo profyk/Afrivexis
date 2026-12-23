@@ -91,6 +91,8 @@ async def mine(org: UUID, ctx: User):
 async def create(org: UUID, body: StoryIn, ctx: User):
     await ctx.feature("stories")
     await ctx.require(org, "company.edit")
+    if await ctx.db.val("select international from organisations where id = %(o)s", o=org):
+        raise forbidden("Sellers outside Africa show products only. Tutorials and news come from African members.")
     await ctx.limit("story", 20, 86400)
     _check(body)
     slug = (re.sub(r"[^a-z0-9]+", "-", body.title.lower()).strip("-")[:70] or "story") + "-" + uuid4().hex[:5]

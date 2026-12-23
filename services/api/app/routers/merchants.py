@@ -22,7 +22,7 @@ POSTS: list[tuple[str, str]] = [
     ("events.manage", """select 'event', e.id, e.title, case when e.status = 'published' and e.ends_at < now() then 'finished' else e.status end, e.created_at, e.starts_at, e.kind,
         (select count(*) from event_registrations g where g.event_id = e.id and g.status in ('registered','attended')), 0, '/orgs/' || %(t)s::text || '/events/' || e.id
         from events e where e.organisation_id = %(o)s"""),
-    ("company.edit", """select 'offering', f.id, f.name, case when f.is_public and p.published then 'published' else 'hidden' end, f.created_at, null, f.kind, null, 0, '/orgs/' || %(t)s::text || '/company'
+    ("company.edit", """select 'offering', f.id, f.name, case when f.review_status = 'waiting' and f.is_public then 'in_review' when f.review_status = 'refused' then 'refused' when f.is_public and p.published and (f.review_status = 'not_needed' or app.may_sell_here(f.organisation_id)) then 'published' else 'hidden' end, f.created_at, null, f.kind, null, 0, '/orgs/' || %(t)s::text || '/company'
         from company_offerings f join company_profiles p on p.organisation_id = f.organisation_id where f.organisation_id = %(o)s"""),
     ("company.edit", """select 'story', s.id, s.title, s.status, s.created_at, null, s.kind, null, 0, '/orgs/' || %(t)s::text || '/stories/' || s.id
         from stories s where s.organisation_id = %(o)s"""),
@@ -46,5 +46,5 @@ async def posts(org: UUID, ctx: User) -> dict[str, Any]:
     if not parts:
         return {"items": [], "total": 0, "waiting": 0, "live": 0}
     async with ctx.db.system() as db:  # permission is checked above, and every part names this one organisation
-        rows = await db.all(f"select * from ({' union all '.join(parts)}) x order by created_at desc limit 300", o=org, t=str(org))  # noqa: S608
+        rows = await db.all(f"select * from ({' union all '.join(parts)}) x(kind, id, title, status, created_at, closes_at, detail, answers, waiting, link) order by created_at desc limit 300", o=org, t=str(org))  # noqa: S608
     return {"items": rows, "total": len(rows), "waiting": sum(r["waiting"] for r in rows), "live": sum(r["status"] in ("verified_active", "unverified_lead", "open", "published", "live", "active") for r in rows)}

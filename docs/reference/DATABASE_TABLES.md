@@ -124,9 +124,9 @@ Rules: member_read (select), member_write (all). Indexes: company_certifications
 
 ## company_offerings
 
-`id` uuid required, `organisation_id` uuid required → organisations, `kind` text required, `name` text required, `category` text, `description` text, `is_public` boolean required, `created_at` timestamp with time zone required
+`id` uuid required, `organisation_id` uuid required → organisations, `kind` text required, `name` text required, `category` text, `description` text, `is_public` boolean required, `created_at` timestamp with time zone required, `sector_id` uuid → sectors, `condition` text, `made_in` character(2), `price_from` numeric(16,2), `currency` character(3), `price_unit` text, `minimum_order` text, `lead_time_days` integer, `delivers_to` text[] required, `delivery_terms` text, `hs_code` text, `warranty` text, `after_sales` text, `lawful` boolean required, `review_status` text required, `review_note` text, `reviewed_by` uuid → users, `reviewed_at` timestamp with time zone, `updated_at` timestamp with time zone required, `search` tsvector
 
-Rules: member_read (select), member_write (all). Indexes: company_offerings_pkey, offerings_org.
+Rules: member_read (select), member_write (all). Indexes: company_offerings_pkey, offerings_org, offerings_search, offerings_sector, offerings_waiting.
 
 ## company_profiles
 
@@ -190,7 +190,7 @@ Rules: conv_read (select). Indexes: conversations_pkey.
 
 ## country_config
 
-`code` character(2) required, `name` text required, `currency` character(3) required, `timezone` text required, `languages` text[] required, `authorities` jsonb required, `privacy_notes` text, `opportunity_categories` text[] required, `status` text required, `coverage_note` text, `updated_at` timestamp with time zone required
+`code` character(2) required, `name` text required, `currency` character(3) required, `timezone` text required, `languages` text[] required, `authorities` jsonb required, `privacy_notes` text, `opportunity_categories` text[] required, `status` text required, `coverage_note` text, `updated_at` timestamp with time zone required, `continent` text required, `may_sell` boolean required
 
 Rules: read_all (select), staff_country (update). Indexes: country_config_pkey.
 
@@ -466,7 +466,7 @@ Rules: members_read (select). Indexes: members_by_user, one_active_membership, o
 
 ## organisations
 
-`id` uuid required, `name` text required, `kind` text required, `institution_type` text, `buys` boolean required, `supplies` boolean required, `country_code` character(2) required → country_config, `registration_number` text, `official_url` text, `institution_status` text required, `status` text required, `verification_level` integer required, `verified_on` date, `verification_expires_on` date, `close_after` timestamp with time zone, `created_by` uuid required → users, `created_at` timestamp with time zone required, `updated_at` timestamp with time zone required, `caution_note` text, `caution_at` timestamp with time zone, `caution_by` uuid → users, `publisher_domains` text[] required, `publisher_until` date, `publisher_set_by` uuid → users, `publisher_evidence` text
+`id` uuid required, `name` text required, `kind` text required, `institution_type` text, `buys` boolean required, `supplies` boolean required, `country_code` character(2) required → country_config, `registration_number` text, `official_url` text, `institution_status` text required, `status` text required, `verification_level` integer required, `verified_on` date, `verification_expires_on` date, `close_after` timestamp with time zone, `created_by` uuid required → users, `created_at` timestamp with time zone required, `updated_at` timestamp with time zone required, `caution_note` text, `caution_at` timestamp with time zone, `caution_by` uuid → users, `publisher_domains` text[] required, `publisher_until` date, `publisher_set_by` uuid → users, `publisher_evidence` text, `international` boolean required
 
 Rules: org_edit (update), org_read (select). Indexes: company_order, organisations_name_trgm, organisations_pkey.
 
@@ -478,7 +478,7 @@ Rules: partner_rw (all). Indexes: partners_pkey.
 
 ## permissions
 
-`code` text required, `scope` text required, `description` text required, `read_only` boolean required
+`code` text required, `scope` text required, `description` text required, `read_only` boolean required, `international` boolean required
 
 Rules: read_all (select). Indexes: permissions_pkey.
 
@@ -556,7 +556,7 @@ Rules: r (select), w (all). Indexes: rfq_sectors_pkey.
 
 ## rfqs
 
-`id` uuid required, `ref` text required, `organisation_id` uuid required → organisations, `title` text required, `description` text required, `visibility` text required, `status` text required, `country_code` character(2) required → country_config, `delivery_location` text, `delivery_terms` text, `quality_requirements` text, `currency` character(3) required, `closes_at` timestamp with time zone, `created_by` uuid required → users, `created_at` timestamp with time zone required, `updated_at` timestamp with time zone required, `delivery` text required, `collect_from` text, `goods_rfq_id` uuid → rfqs
+`id` uuid required, `ref` text required, `organisation_id` uuid required → organisations, `title` text required, `description` text required, `visibility` text required, `status` text required, `country_code` character(2) required → country_config, `delivery_location` text, `delivery_terms` text, `quality_requirements` text, `currency` character(3) required, `closes_at` timestamp with time zone, `created_by` uuid required → users, `created_at` timestamp with time zone required, `updated_at` timestamp with time zone required, `delivery` text required, `collect_from` text, `goods_rfq_id` uuid → rfqs, `international` boolean required
 
 Rules: rfq_read (select), rfq_write (all). Indexes: rfqs_org, rfqs_pkey, rfqs_public, rfqs_ref_key.
 

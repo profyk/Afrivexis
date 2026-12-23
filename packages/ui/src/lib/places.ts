@@ -11,7 +11,7 @@ const STAFF = /^\/admin(\/|$)/, WORK = /^\/(portal|orgs|rfqs|investment\/mine)(\
 const ALSO: Record<Place, RegExp> = {
   site: /^\//,
   admin: /^\/(sign-in|reset-password|auth|account\/security|soon)(\/|$)/,
-  portal: /^\/(sign-in|sign-up|reset-password|auth|invitations|welcome|soon|account|messages|people|opportunities|companies|investment|sectors|events)(\/|$)/,
+  portal: /^\/(sign-in|sign-up|reset-password|auth|invitations|welcome|soon|account|messages|people|opportunities|companies|products|investment|sectors|events)(\/|$)/,
 };
 /** The address a page belongs to, for someone who is at `place` now. */
 export function owner(path: string, place: Place): Place {

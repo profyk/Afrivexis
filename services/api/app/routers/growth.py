@@ -13,7 +13,7 @@ router = APIRouter(tags=["growth"])
 @router.get("/growth/countries/{code}")
 async def country(code: str, ctx: Public):
     await ctx.feature("country_figures")
-    c = await ctx.db.one("select code, name, currency, languages, authorities, status, coverage_note from country_config where code = %(c)s", c=code.upper())
+    c = await ctx.db.one("select code, name, currency, languages, authorities, status, coverage_note from country_config where code = %(c)s and continent = 'Africa'", c=code.upper())
     if not c:
         raise not_found("This country")
     rows = await ctx.db.all("select code, name, unit, year, value, source, url, retrieved_at from country_indicators where country_code = %(c)s order by code, year", c=c["code"])
