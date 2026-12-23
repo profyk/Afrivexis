@@ -17,7 +17,7 @@ def link(kind: str) -> str:
 
 
 PAGES = {  # file -> (heading, text, button or code)
-    "confirmation": ("Confirm your email", "Welcome to Afrivexis. Press the button to finish joining. It works once, for one hour.", mail.button(link("email"), "Confirm my email") + '<p style="margin:0">If the page asks for a code, type this one:</p>' + mail.code("{{ .Token }}")),
+    "confirmation": ("Confirm your email", "Welcome to Afrivexis. Type this code on the page where you made your account. It works for one hour.", mail.code("{{ .Token }}")),
     "recovery": ("Choose a new password", "Someone asked to reset the password for this email. If it was you, press the button. If not, ignore this message and nothing changes.", mail.button(link("recovery"), "Choose a new password")),
     "email_change": ("Confirm the change of email", "Press the button to confirm this change. If you did not ask for it, sign in and change your password now.", mail.button(link("email_change"), "Confirm the change")),
     "magic_link": ("Confirm it is you", "You asked for a code to confirm it is you on Afrivexis. It works for one hour. If you did not ask, ignore this email.", mail.code("{{ .Token }}")),  # for people who joined with Google or Apple and have no password

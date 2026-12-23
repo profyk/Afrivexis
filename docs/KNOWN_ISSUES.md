@@ -38,3 +38,4 @@
 | Messages refresh every 20 seconds | A short delay | Live updates are on the roadmap |
 | The app icon holds the full name | Hard to read when small | Ask a designer for the symbol alone |
 | No outside security test | Unknown faults may remain | Before launch |
+| Google and Apple sign-in were tried only with stand-ins | Something may differ with real accounts, above all in the phone app | Follow [Integrations](INTEGRATIONS.md), then try both on the website, the portal and a phone |

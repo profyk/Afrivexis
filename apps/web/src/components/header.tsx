@@ -2,6 +2,7 @@
 import type { Key } from "@afrivexis/shared";
 import { useApp } from "@afrivexis/ui/client";
 import { Bar, type Item } from "@afrivexis/ui/header";
+import { joinAs } from "@afrivexis/ui/lib/places";
 import { memberMenu } from "@afrivexis/ui/lib/menu";
 
 /** The last part names the feature that must be switched on. */
@@ -10,5 +11,5 @@ const MAIN: [Key, string, string?][] = [["nav.opportunities", "/opportunities"],
 export function Header() {
   const { me, meta: { features: f }, t } = useApp();
   const more: [string, string, string?][] = [["/products", "Products and machinery", "companies"], ["/portal", "Merchant portal"], ["/work", "Sites and finished work", "showcases"], ["/news", "Tutorials and news", "stories"], ["/events", t("nav.events"), "events"], ["/assistant", t("nav.assistant"), "assistant"], ["/countries", t("nav.countries"), "country_figures"]];
-  return <Bar main={MAIN.filter(([, , k]) => !k || f[k]).map(([k, href]): Item => [href, t(k)])} mine={memberMenu(me, f, t)} more={more.filter(([, , k]) => !k || f[k]).map(([href, l]): Item => [href, l])} />;
+  return <Bar aside={[joinAs(), "Sell or invest"]} main={MAIN.filter(([, , k]) => !k || f[k]).map(([k, href]): Item => [href, t(k)])} mine={memberMenu(me, f, t)} more={more.filter(([, , k]) => !k || f[k]).map(([href, l]): Item => [href, l])} />;
 }

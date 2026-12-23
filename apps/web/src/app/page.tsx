@@ -4,6 +4,8 @@ import { categoryLook, count, daysLeft, sectorIcon, type Look, type PageOf, type
 import { Icon, Tile } from "@afrivexis/ui/icon";
 import { CATEGORY } from "@afrivexis/ui/lists";
 import { CONNECTED, SITE } from "@afrivexis/ui/lib/env";
+import { joinAs } from "@afrivexis/ui/lib/places";
+import { Woven } from "@afrivexis/ui/woven";
 import { maybe, meta, NONE, site, words } from "@afrivexis/ui/lib/server";
 
 export const metadata: Metadata = { alternates: { canonical: "/" } };
@@ -14,6 +16,9 @@ function Left({ at }: { at?: string | null }) {
   const d = daysLeft(at), n = d && /^\d+/.exec(d.text)?.[0];
   return <span className={`flex min-h-16 w-[4.5rem] shrink-0 flex-col items-center justify-center rounded-[10px] px-1 text-center leading-tight ${d?.soon ? "bg-sun text-warn" : "bg-sky text-head"}`}>{n ? <><span className="font-head text-[1.5rem] font-semibold leading-none tabular-nums">{n}</span><span className="mt-1 text-[.8125rem] font-semibold">{d.text.replace(/^\d+ /, "")}</span></> : <span className="text-[.875rem] font-semibold">{d?.text ?? "Open"}</span>}</span>;
 }
+/** The two ways into the merchant portal. */
+const JOIN = [{ title: "Become a merchant", text: "Sell products and services, hire people, ask for prices and show your work. For businesses and individuals.", go: "Open a merchant account", icon: "storefront-outline", paper: "#8f3a17", patch: 3, as: undefined }, { title: "Become an investor", text: "Write what you look for and meet businesses that need funding. We check the key facts on both sides.", go: "Join as an investor", icon: "trending-up-outline", paper: "#0b5c66", patch: 0, as: "investor" }];
+
 export default async function Home() {
   const [s, m, { t }, soon, growth] = await Promise.all([site(), meta(), words(), maybe<PageOf>("/opportunities?sort=closing&size=6", NONE), maybe<Row>("/growth/countries/ZA", { open_opportunities: [] })]);
   const f = s.fields, open: Row = Object.fromEntries(growth.open_opportunities.map((x: Row) => [x.category, x.open]));
@@ -32,6 +37,10 @@ export default async function Home() {
     {CONNECTED ? <section className="wrap py-14"><div className="flex flex-wrap items-baseline justify-between gap-x-4 gap-y-1"><h2>Closing soon</h2><Link className="link" href="/opportunities">See all open listings</Link></div>
       {soon.items.length ? <ul className="mt-5 grid gap-3 md:grid-cols-2 lg:gap-4 2xl:grid-cols-3">{soon.items.map((o) => <li key={o.id} className="card card-link flex items-center gap-4 !p-3.5"><Left at={o.closes_at} /><span className="min-w-0"><Link href={`/opportunities/${o.id}`} className="cover block font-semibold">{o.title}</Link><span className="block text-soft">{o.buyer_name}</span></span></li>)}</ul> : <p className="mt-4 text-soft">No open listings yet. New ones appear here as soon as they are checked.</p>}
     </section> : <div className="h-14" />}
+
+    <section aria-labelledby="business" className="wrap pb-14"><h2 id="business">Do business on Afrivexis</h2><ul className="mt-5 grid gap-4 md:grid-cols-2">{JOIN.map((x) => <li key={x.title} className="on-navy card-link flex overflow-hidden rounded-[14px] text-white" style={{ background: x.paper }}>
+      <div className="flex grow flex-col items-start p-6 lg:p-8"><Icon name={x.icon} className="size-9" /><h3 className="font-head mt-4 text-[1.45rem]">{x.title}</h3><p className="mb-6 mt-2 max-w-sm">{x.text}</p><a href={joinAs(x.as)} className="cover btn btn-gold mt-auto">{x.go}</a></div>
+      <div aria-hidden="true" className="hidden w-28 shrink-0 grid-rows-2 sm:grid lg:w-36"><Woven n={x.patch} /><Woven n={x.patch + 1} /></div></li>)}</ul></section>
 
     <section className="bg-mist py-14"><div className="wrap"><h2>Who it is for</h2><ul className="mt-5 grid gap-3 sm:grid-cols-2 lg:grid-cols-3 lg:gap-4">{(f["home.audiences"] ?? []).map((a: Row) => <li key={a.url} className="card card-link flex gap-4 lg:p-5"><Tile {...audience(a.url)} /><span><Link href={a.url} className="cover font-head block font-semibold">{a.title}</Link><span className="mt-1 block text-soft">{a.text}</span></span></li>)}</ul></div></section>
 

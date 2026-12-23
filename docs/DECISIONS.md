@@ -14,6 +14,9 @@
 | Official channels stay the source for government notices | Profy | Afrivexis adds visibility |
 | Investors edit their own pages, Afrivexis checks both sides | Profy | |
 | Starting prices in rand | Profy | Untested, changed in the admin panel |
+| A six-digit code by email before an account opens | Profy | Proves the address belongs to the person |
+| Google and Apple sign-in for users and merchants, not for staff | Profy | Quicker joining. Staff need an invitation and an authenticator app |
+| Merchants and investors join in the portal, users on the website, which points to the app | Profy | |
 | The admin panel has its own address | Profy | Kept apart from the public website |
 | Everyone who posts, business or individual, is a merchant with categories, in one merchant portal | Profy | One place to post anything. Searching, saving and learning need no merchant account |
 | The website, the admin panel and the merchant portal are three separate apps in one repository | Profy | No admin code reaches the public website, and each is released alone |
