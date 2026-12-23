@@ -15,7 +15,7 @@ test("each admin sees and reaches only what the role opens", async ({ browser })
   await expect(menu(desk).getByRole("link", { name: /Help desk/ })).toBeVisible();
   for (const hidden of ["Money overview", "Plans and prices", "Invitations and access", "Sign-in security", "Audit record", "Email design"]) await expect(menu(desk).getByRole("link", { name: hidden })).toHaveCount(0);
   await desk.goto(`${ADMIN}/admin/finance`); await expect(desk.getByText("Your role does not include this page")).toBeVisible();
-  for (const shut of ["/admin/finance", "/admin/finance/subscriptions", "/admin/staff-invitations", "/admin/security", "/admin/audit", "/desk/email"]) expect(await status(desk, shut), shut).toBe(403);
+  for (const shut of ["/admin/finance", "/admin/finance/subscriptions", "/admin/invoices", "/admin/staff-invitations", "/admin/security", "/admin/audit", "/desk/email"]) expect(await status(desk, shut), shut).toBe(403);
   expect(await status(desk, "/desk/support")).toBe(200);
   const money = await as(browser, "money"); await money.goto(`${ADMIN}/admin/finance`);
   await expect(money.getByRole("heading", { name: "Money overview" })).toBeVisible(); expect(await status(money, "/admin/users")).toBe(403);

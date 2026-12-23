@@ -20,6 +20,8 @@ The admin panel shows under **System health** which services are connected. A mi
 
 ## Notes
 
+*Payment provider*: when one is chosen, its confirmed payment message calls `invoices.mark_paid` in `services/api/app/invoices.py`. Numbering, PDF and emails then work as they do now.
+
 **Resend.** Confirm your domain first (SPF, DKIM and DMARC). Add the webhook `https://<api>/webhooks/resend`, so addresses that bounce or complain are not written to again. In Supabase, set Resend as the SMTP service for sign-in emails. All emails share one Afrivexis design. Staff change the wording, sender name and footer under **Email design** in the admin panel. The sign-in emails live in `supabase/templates`, see [Deployment](DEPLOYMENT.md).
 
 **Google and Apple sign-in.** Tried only with stand-ins, never with a real account. The apps ask Supabase which ones are on, so a button appears as soon as it is switched on there. Never used for the admin panel. An address that Google or Apple has confirmed needs no code. The return address for both is `https://<supabase project>.supabase.co/auth/v1/callback`.

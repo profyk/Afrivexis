@@ -5,6 +5,7 @@ import { day, moment, money, opts, ORG_KIND, ORG_ROLE, plural, words, type Field
 import { FormButton, Head } from "@afrivexis/ui/area";
 import { Act, Modal, useApp, useLoad, View } from "@afrivexis/ui/client";
 import { Form } from "@afrivexis/ui/form";
+import { InvoiceList, InvoicePage } from "@afrivexis/ui/invoices";
 import type { OrgProps } from "./org";
 import { Badge, Empty, Facts, Note, Status } from "@afrivexis/ui/ui";
 
@@ -18,8 +19,9 @@ export function Team({ org, can }: OrgProps) {
 }
 export function Plan({ org }: OrgProps) {
   const l = useLoad(`/organisations/${org}/billing`);
-  return <><Head title="Plan" /><View from={l}>{(d) => <><h2>{d.plan.name}</h2><p className="text-soft">{d.plan.description}</p><p className="mt-2 font-semibold">{d.plan.price_minor === null ? "Price agreed with you" : d.plan.price_minor === 0 ? "Free" : `${money(d.plan.price_minor / 100, d.plan.currency)} a month`}</p>{d.subscription && <p>Since {day(d.subscription.starts_at)}{d.subscription.ends_at && `, until ${day(d.subscription.ends_at)}`}</p>}<div className="mt-6"><Facts items={d.limits.map((x: Row) => [x.label, x.key === "members" ? `${d.used.members} of ${x.value} used` : x.key === "open_bids" ? `${d.used.open_bids} of ${x.value} used` : x.key === "video_uploads" ? `${d.used.videos} of ${x.value} used` : x.key === "video_links" ? `${d.used.links} of ${x.value} used` : x.value === 1 ? "Included" : x.value])} /></div>{!d.payments_open && <div className="mt-8"><Note title="Paid plans are not on sale yet">Nobody is charged today. <Link className="link" href="/pricing">See the plans</Link> or <Link className="link" href="/contact?topic=partnership">ask for a pilot</Link>.</Note></div>}</>}</View></>;
+  return <><Head title="Plan" /><View from={l}>{(d) => <><h2>{d.plan.name}</h2><p className="text-soft">{d.plan.description}</p><p className="mt-2 font-semibold">{d.plan.price_minor === null ? "Price agreed with you" : d.plan.price_minor === 0 ? "Free" : `${money(d.plan.price_minor / 100, d.plan.currency)} a month`}</p>{d.subscription && <p>Since {day(d.subscription.starts_at)}{d.subscription.ends_at && `, until ${day(d.subscription.ends_at)}`}</p>}<div className="mt-6"><Facts items={d.limits.map((x: Row) => [x.label, x.key === "members" ? `${d.used.members} of ${x.value} used` : x.key === "open_bids" ? `${d.used.open_bids} of ${x.value} used` : x.key === "video_uploads" ? `${d.used.videos} of ${x.value} used` : x.key === "video_links" ? `${d.used.links} of ${x.value} used` : x.value === 1 ? "Included" : x.value])} /></div><p className="mt-6"><Link className="link" href={`/orgs/${org}/invoices`}>See your invoices</Link></p>{!d.payments_open && <div className="mt-8"><Note title="Paid plans are not on sale yet">Nobody is charged today. <Link className="link" href="/pricing">See the plans</Link> or <Link className="link" href="/contact?topic=partnership">ask for a pilot</Link>.</Note></div>}</>}</View></>;
 }
+export function Invoices({ org, can, path }: OrgProps) { return path[0] ? <InvoicePage id={path[0]} back={`/orgs/${org}/invoices`} /> : <InvoiceList api={`/organisations/${org}`} at={`/orgs/${org}/invoices`} edit={can("billing.manage")} />; }
 const SCOPES = { "opportunities:read": "Read opportunities", "companies:read": "Read public company pages", "notices:write": "Post official notices" };
 const HOOKS = { "opportunity.published": "A new opportunity", "opportunity.changed": "An opportunity changed", "rfq.invited": "You are invited to quote", "quotation.received": "A quotation arrived" };
 export function Integrations({ org }: OrgProps) {

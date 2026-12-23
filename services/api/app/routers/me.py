@@ -321,6 +321,8 @@ EXPORT = {
     "events": "select e.title, r.status from event_registrations r join events e on e.id = r.event_id where r.user_id = %(u)s",
     "assistant_questions": "select question, answer, created_at from assistant_queries where user_id = %(u)s",
     "questions_to_support": "select t.ref, t.subject, t.status, m.side, m.body, m.created_at from support_tickets t join support_messages m on m.ticket_id = t.id and not m.internal where t.user_id = %(u)s order by m.id",
+    "invoice_details": "select name, address, vat_number, email, reference from billing_profiles where user_id = %(u)s",
+    "invoices": "select kind, number, status, issued_on, due_on, paid_on, currency, lines, net_minor, vat_minor, total_minor, buyer from invoices where user_id = %(u)s and status <> 'draft' order by issued_on, number",
     "staff_roles": "select role_code, created_at, ended_at from staff_roles where user_id = %(u)s order by created_at",
     "staff_access_to_your_details": "select action, reason, created_at from audit_logs where target_type = 'user' and target_id = %(u)s::text and action = 'staff.contact_revealed'",
 }

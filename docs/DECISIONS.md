@@ -41,6 +41,13 @@
 | Governments and investors are merchants that keep their stricter checks | Build | Official notices still link to the official source, and investors are still checked |
 | One private schema with row-level security behind one API | Build | Two layers that both have to fail before data leaks |
 | Work queues in Postgres instead of a queue service | Build | One less service, and a crash loses nothing |
+| Invoices for paid plans | Profy, 23 December 2026 | |
+| Merchants can invoice their own clients | Profy, 23 December 2026 | |
+| We email these only for a checked business, at most 50 a day | Build, **not confirmed by Profy** | False invoices are a common fraud |
+| Invoices to clients are free for every merchant | Build, **not confirmed by Profy** | Can become part of a paid plan |
+| Invoice numbers without gaps, and a credit note instead of a change | Build | What tax law and an accountant expect |
+| Nothing can be sent until the company, bank account and VAT are filled in | Build | No made-up details on a legal paper |
+| Seven days to pay | Build, **not confirmed by Profy** | Can be changed in the admin panel |
 | Search in Postgres | Build | Quick at 500,000 notices. Move to a search service when it isn't |
 | The owner can do every task, and still can't publish their own notice | Build | Full control for the owner, and two people for each notice |
 | Only the owner invites at first. The CEO can be allowed later | Build, told to Profy | A small start |

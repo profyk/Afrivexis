@@ -50,7 +50,7 @@ async def notify(db: Db, user_id: UUID, category: str, title: str, body: str = "
             )
 
 
-async def notify_org(db: Db, org: UUID, perm: str, category: str, title: str, body: str = "", link: str | None = None, dedupe: str | None = None, skip: UUID | None = None) -> None:
+async def notify_org(db: Db, org: UUID, perm: str, category: str, title: str, body: str = "", link: str | None = None, dedupe: str | None = None, skip: UUID | None = None, email: bool = True) -> None:
     async with db.system():
         people: list[dict[str, Any]] = await db.all(
             """select distinct m.user_id from organisation_members m join member_roles r on r.membership_id = m.id
@@ -58,7 +58,7 @@ async def notify_org(db: Db, org: UUID, perm: str, category: str, title: str, bo
                where m.organisation_id = %(o)s and m.status = 'active'""", o=org, p=perm)
     for p in people:
         if p["user_id"] != skip:
-            await notify(db, p["user_id"], category, title, body, link, dedupe)
+            await notify(db, p["user_id"], category, title, body, link, dedupe, email)
 
 
 async def queue_email(db: Db, to: str, category: str, subject: str, body: str, link: str | None) -> None:
