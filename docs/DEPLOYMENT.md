@@ -23,17 +23,17 @@ Give both the settings listed in `services/api/.env.example`. For live systems, 
 
 ## 3. Vercel
 
-One project serves three addresses. Add all three to it under Settings, Domains:
+Three apps, three projects. Each has its own code, its own releases and its own settings, so a change to one leaves the others alone. The admin panel is not part of the public website.
 
-| Address | For | On Vercel now |
-|---|---|---|
-| `afrivexis.com` | Everyone | `afrivexis.vercel.app` |
-| `portal.afrivexis.com` | Merchants: everyone who posts | `afrivexis-portal.vercel.app` |
-| `admin.afrivexis.com` | Staff | `afrivexis-admin.vercel.app` |
+| Project | Root folder | For | Address | On Vercel for now |
+|---|---|---|---|---|
+| `afrivexis` | `apps/web` | Everyone | `afrivexis.com` | `afrivexis.vercel.app` |
+| `afrivexis-portal` | `apps/portal` | Merchants: everyone who posts | `portal.afrivexis.com` | `afrivexis-portal.vercel.app` |
+| `afrivexis-admin` | `apps/admin` | Staff | `admin.afrivexis.com` | `afrivexis-admin.vercel.app` |
 
-The website works out the other two from its own address. Set `NEXT_PUBLIC_ADMIN_URL` and `NEXT_PUBLIC_PORTAL_URL` only to use different names. Preview releases keep everything on one address. On your own computer they are `admin.localhost:3000` and `portal.localhost:3000`. Each address keeps its own sign-in.
+Each app works out the other two addresses from its own. Set `NEXT_PUBLIC_ADMIN_URL` and `NEXT_PUBLIC_PORTAL_URL` only to use different names. A preview release does not know the other two, so its links to them stay inside the preview and lead nowhere. On your own computer they are `admin.localhost:3001` and `portal.localhost:3002`. Each address keeps its own sign-in.
 
-Root folder `apps/web`. Settings are in `apps/web/.env.example`. `WEB_SERVER_KEY` must be the same long random text as on Railway. On staging set `NEXT_PUBLIC_INDEX=off`, so search engines stay away. Turn off automatic releases in Vercel and Railway, because GitHub does them in the right order.
+Settings are in the `.env.example` of each app, and are the same for all three. `WEB_SERVER_KEY` must be the same long random text as on Railway. On staging set `NEXT_PUBLIC_INDEX=off`, so search engines stay away. Turn off automatic releases in Vercel and Railway, because GitHub does them in the right order.
 
 The private test version is the exception. There, Railway and Vercel follow `main` themselves, with Railway's "Wait for CI" on. The last job in `checks.yml` updates the test database once every check has passed, and Railway waits for it. That job needs one secret, `DATABASE_URL`, in the GitHub environment `staging`, and does nothing without it. Don't also run the Release workflow for staging, or the same change goes out twice.
 
@@ -45,7 +45,7 @@ Without the settings the website still opens: Home, Start here, For institutions
 
 Create the environments `staging` and `production`. Add a required reviewer to production. In each one:
 
-- **Secrets:** `DATABASE_URL`, `RAILWAY_TOKEN`, `VERCEL_TOKEN`, `VERCEL_ORG_ID`, `VERCEL_PROJECT_ID`, and `EXPO_TOKEN` for the app
+- **Secrets:** `DATABASE_URL`, `RAILWAY_TOKEN`, `VERCEL_TOKEN`, `VERCEL_ORG_ID`, `VERCEL_PROJECT_ID_WEB`, `VERCEL_PROJECT_ID_ADMIN`, `VERCEL_PROJECT_ID_PORTAL`, and `EXPO_TOKEN` for the app
 - **Variables:** `API_URL`, `SITE_URL`
 
 Then run **Release** under Actions. See [CI/CD](CI_CD.md).

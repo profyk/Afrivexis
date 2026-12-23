@@ -1,8 +1,8 @@
 import type { Metadata } from "next";
-import Link from "@/components/link";
+import Link from "@afrivexis/ui/link";
 import { words, type Row } from "@afrivexis/shared";
-import { Empty, Out, PageHead } from "@/components/ui";
-import { need } from "@/lib/server";
+import { Empty, Out, PageHead } from "@afrivexis/ui/ui";
+import { need } from "@afrivexis/ui/lib/server";
 export const metadata: Metadata = { title: "Partners", description: "Organisations that work with Afrivexis, and how to join them.", alternates: { canonical: "/partners" } };
 export default async function Partners() {
   const l = await need<Row[]>("/meta/partners");

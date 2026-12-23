@@ -1,8 +1,8 @@
 import type { Metadata } from "next";
-import Link from "@/components/link";
+import Link from "@afrivexis/ui/link";
 import { day, type Row } from "@afrivexis/shared";
-import { Badge, Note, Out, PageHead } from "@/components/ui";
-import { need } from "@/lib/server";
+import { Badge, Note, Out, PageHead } from "@afrivexis/ui/ui";
+import { need } from "@afrivexis/ui/lib/server";
 export const metadata: Metadata = { title: "Are you ready to tender?", description: "The papers buyers usually ask for in South Africa, what each one is, and where to get it.", alternates: { canonical: "/readiness" } };
 export default async function Readiness() {
   const r = await need("/readiness?country=ZA");

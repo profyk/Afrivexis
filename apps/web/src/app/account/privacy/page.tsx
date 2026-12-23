@@ -1,2 +1,1 @@
-import { Privacy } from "@/components/account";
-export default function Page() { return <Privacy />; }
+export { default } from "@afrivexis/ui/pages/account-privacy";

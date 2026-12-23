@@ -126,7 +126,7 @@ async def billing(org: UUID, ctx: User):
     sub = await ctx.db.one("select plan_code, starts_at, ends_at, origin from subscriptions where organisation_id = %(o)s and status = 'active' and (ends_at is null or ends_at > now())", o=org)
     code = sub["plan_code"] if sub else "business_free"
     async with ctx.db.system() as db:
-        used = await db.one("select (select count(*) from organisation_members where organisation_id = %(o)s and status = 'active') as members, (select count(*) from bids where organisation_id = %(o)s and stage in ('deciding','preparing','ready')) as open_bids", o=org)
+        used = await db.one("select (select count(*) from organisation_members where organisation_id = %(o)s and status = 'active') as members, (select count(*) from bids where organisation_id = %(o)s and stage in ('deciding','preparing','ready')) as open_bids, (select count(*) from media where organisation_id = %(o)s and provider = 'mux') as videos", o=org)
     return {"plan": await ctx.db.one("select * from subscription_plans where code = %(c)s", c=code), "subscription": sub, "limits": await ctx.db.all("select key, value, label from plan_entitlements where plan_code = %(c)s order by label", c=code), "used": used,
             "payments_open": bool(await ctx.db.val("select enabled from feature_flags where key = 'billing'"))}
 

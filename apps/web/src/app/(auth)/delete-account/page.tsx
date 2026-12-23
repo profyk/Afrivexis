@@ -1,5 +1,5 @@
 import type { Metadata } from "next";
-import Link from "@/components/link";
-import { PageHead } from "@/components/ui";
+import Link from "@afrivexis/ui/link";
+import { PageHead } from "@afrivexis/ui/ui";
 export const metadata: Metadata = { title: "Delete your account", description: "How to delete your Afrivexis account and what happens to your data.", alternates: { canonical: "/delete-account" } };
 export default function Page() { return <div className="wrap max-w-3xl py-8"><PageHead title="Delete your account"><Link className="btn btn-main" href="/account/privacy">Sign in and delete</Link></PageHead><div className="prose"><p>You can delete your account in the app or on this website, under Account, then Privacy. You choose to delete it now, or in 30 days with time to change your mind.</p><h2>What is deleted</h2><p>Your name, email, profile, skills, saved listings, alerts, ideas and notifications.</p><h2>What stays</h2><p>Records that belong to an organisation, such as its bids and quotations, stay with that organisation without your name. We keep a short record that the account was deleted, and anything the law tells us to keep. The <Link href="/legal/privacy">privacy notice</Link> gives the periods.</p><h2>If you cannot sign in</h2><p><Link href="/contact?topic=privacy">Send us a request</Link> from the email address on the account. We check that it is you before we delete anything.</p></div></div>; }

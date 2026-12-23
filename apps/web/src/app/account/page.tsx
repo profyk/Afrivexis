@@ -1,2 +1,1 @@
-import { AccountHome } from "@/components/account";
-export default function Page() { return <AccountHome />; }
+export { default } from "@afrivexis/ui/pages/account";

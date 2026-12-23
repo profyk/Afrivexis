@@ -28,7 +28,7 @@ async def call(method: str, path: str, body: dict[str, Any] | None = None) -> di
 async def new_upload(media: Any, origin: str) -> tuple[str, str]:
     """A private address that takes one file. It stays open for a day, because a large video takes long on a slow connection."""
     try:
-        up = await call("POST", "/uploads", {"cors_origin": origin, "timeout": 86400, "new_asset_settings": {"playback_policies": ["public"], "video_quality": "basic", "max_resolution_tier": "1080p", "passthrough": str(media)}})
+        up = await call("POST", "/uploads", {"cors_origin": origin, "timeout": 86400, "new_asset_settings": {"inputs": [{"generated_subtitles": [{"language_code": "auto", "name": "Automatic captions"}]}], "playback_policies": ["public"], "video_quality": "basic", "max_resolution_tier": "1080p", "passthrough": str(media)}})
     except httpx.HTTPError as e:
         raise ApiError(503, "videos_unavailable", "Video upload does not work right now. Try again later, or add a YouTube or Vimeo link.") from e
     if not up:

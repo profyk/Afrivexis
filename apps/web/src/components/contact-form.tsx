@@ -1,9 +1,9 @@
 "use client";
 import { useState } from "react";
 import { opts } from "@afrivexis/shared";
-import { useApp } from "./client";
-import { Form } from "./form";
-import { Note } from "./ui";
+import { useApp } from "@afrivexis/ui/client";
+import { Form } from "@afrivexis/ui/form";
+import { Note } from "@afrivexis/ui/ui";
 export function ContactForm({ topic }: { topic: string }) {
   const { api, me } = useApp();
   const [ref, setRef] = useState("");

@@ -1,10 +1,10 @@
 import type { Metadata } from "next";
-import Link from "@/components/link";
+import Link from "@afrivexis/ui/link";
 import { categoryLook, count, daysLeft, sectorIcon, type Look, type PageOf, type Row } from "@afrivexis/shared";
-import { Icon, Tile } from "@/components/icon";
-import { CATEGORY } from "@/components/lists";
-import { CONNECTED, SITE } from "@/lib/env";
-import { maybe, meta, NONE, site, words } from "@/lib/server";
+import { Icon, Tile } from "@afrivexis/ui/icon";
+import { CATEGORY } from "@afrivexis/ui/lists";
+import { CONNECTED, SITE } from "@afrivexis/ui/lib/env";
+import { maybe, meta, NONE, site, words } from "@afrivexis/ui/lib/server";
 
 export const metadata: Metadata = { alternates: { canonical: "/" } };
 /** The groups of people are edited in the admin panel. Those that lead to a page we know get its picture. */

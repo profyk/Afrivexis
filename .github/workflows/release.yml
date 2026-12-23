@@ -22,7 +22,9 @@ jobs:
       RAILWAY_TOKEN: ${{ secrets.RAILWAY_TOKEN }}
       VERCEL_TOKEN: ${{ secrets.VERCEL_TOKEN }}
       VERCEL_ORG_ID: ${{ secrets.VERCEL_ORG_ID }}
-      VERCEL_PROJECT_ID: ${{ secrets.VERCEL_PROJECT_ID }}
+      VERCEL_PROJECT_ID_WEB: ${{ secrets.VERCEL_PROJECT_ID_WEB }}
+      VERCEL_PROJECT_ID_ADMIN: ${{ secrets.VERCEL_PROJECT_ID_ADMIN }}
+      VERCEL_PROJECT_ID_PORTAL: ${{ secrets.VERCEL_PROJECT_ID_PORTAL }}
       API_URL: ${{ vars.API_URL }}
       SITE_URL: ${{ vars.SITE_URL }}
       PLACE: ${{ inputs.environment }}
@@ -30,7 +32,7 @@ jobs:
       - name: Everything needed is set
         run: |
           missing=""
-          for name in DATABASE_URL RAILWAY_TOKEN VERCEL_TOKEN VERCEL_ORG_ID VERCEL_PROJECT_ID API_URL SITE_URL; do [ -n "${!name}" ] || missing="$missing $name"; done
+          for name in DATABASE_URL RAILWAY_TOKEN VERCEL_TOKEN VERCEL_ORG_ID VERCEL_PROJECT_ID_WEB VERCEL_PROJECT_ID_ADMIN VERCEL_PROJECT_ID_PORTAL API_URL SITE_URL; do [ -n "${!name}" ] || missing="$missing $name"; done
           [ -z "$missing" ] || { echo "::error::Add these to the $PLACE environment first:$missing"; exit 1; }
           if [ "$PLACE" = production ] && [ "$GITHUB_REF_NAME" != main ]; then echo "::error::Production is released from main only."; exit 1; fi
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
@@ -49,14 +51,17 @@ jobs:
           npx --yes @railway/cli@5.91.2 up --ci --service api
           npx --yes @railway/cli@5.91.2 up --ci --service worker
           curl --fail --retry 20 --retry-delay 5 --retry-all-errors "$API_URL/readyz"
-      # 3. The website last, because it may use new backend addresses.
-      - name: Website
+      # 3. The website, admin panel and merchant portal last, because they may use new backend addresses.
+      - name: Website, admin panel and merchant portal
         run: |
           target=$([ "$PLACE" = production ] && echo production || echo preview); flag=$([ "$PLACE" = production ] && echo --prod || true)
-          npx --yes vercel@69.7.0 pull --yes --environment="$target" --token="$VERCEL_TOKEN"
-          npx --yes vercel@69.7.0 build $flag --token="$VERCEL_TOKEN"
-          npx --yes vercel@69.7.0 deploy --prebuilt $flag --token="$VERCEL_TOKEN" > address.txt
-          echo "Released to $(cat address.txt)" >> "$GITHUB_STEP_SUMMARY"
+          for app in WEB ADMIN PORTAL; do
+            id="VERCEL_PROJECT_ID_$app"; export VERCEL_PROJECT_ID="${!id}"; rm -rf .vercel
+            npx --yes vercel@69.7.0 pull --yes --environment="$target" --token="$VERCEL_TOKEN"
+            npx --yes vercel@69.7.0 build $flag --token="$VERCEL_TOKEN"
+            npx --yes vercel@69.7.0 deploy --prebuilt $flag --token="$VERCEL_TOKEN" > address.txt
+            echo "$app released to $(cat address.txt)" >> "$GITHUB_STEP_SUMMARY"
+          done
       - name: The live system answers
         run: |
           curl --fail --silent --show-error --output /dev/null "$SITE_URL/"

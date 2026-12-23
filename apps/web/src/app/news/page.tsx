@@ -1,9 +1,9 @@
 import type { Metadata } from "next";
-import Link from "@/components/link";
+import Link from "@afrivexis/ui/link";
 import { opts, query, STORY, TOPIC, type PageOf } from "@afrivexis/shared";
-import { StoryCard } from "@/components/story";
-import { Empty, PageHead, Pager } from "@/components/ui";
-import { need } from "@/lib/server";
+import { StoryCard } from "@afrivexis/ui/story";
+import { Empty, PageHead, Pager } from "@afrivexis/ui/ui";
+import { need } from "@afrivexis/ui/lib/server";
 export const metadata: Metadata = { title: "Tutorials and news", description: "Business tutorials, news and updates from merchants on Afrivexis. A person checks each one first.", alternates: { canonical: "/news" } };
 const KINDS = [{ value: "", label: "Everything" }, { value: "tutorial", label: "Tutorials" }, { value: "news", label: "News" }, { value: "update", label: "Business updates" }];
 export default async function News({ searchParams }: { searchParams: Promise<Record<string, string | undefined>> }) {

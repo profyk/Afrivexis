@@ -1,14 +1,14 @@
 "use client";
-import Link from "@/components/link";
+import Link from "@afrivexis/ui/link";
 import { useRouter } from "next/navigation";
 import type { ReactNode } from "react";
 import { day, opts, words, type Field, type PageOf, type Row } from "@afrivexis/shared";
-import { Crud, FormButton, Head } from "./area";
-import { AccountShell } from "./account";
-import { Act, useAct, useApp, useLoad, View } from "./client";
-import { Form } from "./form";
-import { ENTRY } from "./social";
-import { Badge, Empty, Note, PageHead, Status } from "./ui";
+import { Crud, FormButton, Head } from "@afrivexis/ui/area";
+import { AccountShell } from "@afrivexis/ui/account";
+import { Act, useAct, useApp, useLoad, View } from "@afrivexis/ui/client";
+import { Form } from "@afrivexis/ui/form";
+import { ENTRY } from "@afrivexis/ui/social";
+import { Badge, Empty, Note, PageHead, Status } from "@afrivexis/ui/ui";
 
 const TABS = [["/impact", "My plan"], ["/impact/ideas", "Ideas"], ["/impact/skills", "Skills profile"], ["/impact/mentors", "Mentors"]];
 const Shell = ({ here, children }: { here: string; children: ReactNode }) => <AccountShell><nav aria-label="My plan and skills" className="mb-6 flex flex-wrap gap-2">{TABS.map(([h, l]) => <Link key={h} href={h} aria-current={h === here ? "page" : undefined} className="btn btn-line btn-small aria-[current=page]:bg-navy aria-[current=page]:text-white">{l}</Link>)}</nav>{children}</AccountShell>;

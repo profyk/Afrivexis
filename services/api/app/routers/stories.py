@@ -14,7 +14,7 @@ from ..context import Ctx, Public, User
 from ..errors import ApiError, conflict, forbidden, invalid, not_found
 from ..notify import notify_org
 from ..scam import caution
-from .common import In, Long, Page, Reason, Short, Size, Url
+from .common import In, Long, Page, Reason, Short, Size, Url, entitlement
 from .media import PLACE, place_of, public_picture, shown
 
 router = APIRouter(tags=["stories"])
@@ -180,13 +180,24 @@ async def _room(ctx: Ctx, org: UUID, place: PLACE, target: UUID) -> dict[str, An
     return where
 
 
+async def _allowance(ctx: Ctx, org: UUID) -> tuple[int, int]:
+    """How many videos may be uploaded here, and how many there are. Only paid plans have a number.
+    A person's own plan also covers their business. It then counts the videos they uploaded anywhere, so one plan is not worth more with more accounts."""
+    most = await entitlement(ctx.db, "video_uploads", org=org)
+    own = 0 if most else await entitlement(ctx.db, "video_uploads", user=ctx.uid)
+    async with ctx.db.system() as db:
+        used = await db.val(f"select count(*) from media where provider = 'mux' and {'created_by = %(u)s' if own else 'organisation_id = %(o)s'}", o=org, u=ctx.uid)  # noqa: S608
+    return most or own, used
+
+
 @router.get("/organisations/{org}/media")
 async def own_media(org: UUID, ctx: User, place: PLACE = "company", target: UUID | None = None):
     where = await place_of(ctx, org, place, target or org)
     async with ctx.db.system() as db:
-        rows = await db.all("select id, kind, about, path, width, height, size_bytes, small_bytes, provider, video_id, seconds, status from media where organisation_id = %(o)s and story_id is not distinct from %(s)s and opportunity_id is not distinct from %(p)s and offering_id is not distinct from %(f)s order by sort, created_at",
+        rows = await db.all("select id, kind, about, path, width, height, size_bytes, small_bytes, provider, video_id, seconds, status, plays, enquiries from media where organisation_id = %(o)s and story_id is not distinct from %(s)s and opportunity_id is not distinct from %(p)s and offering_id is not distinct from %(f)s order by sort, created_at",
                             o=org, s=where.get("story_id"), p=where.get("opportunity_id"), f=where.get("offering_id"))
-    return {"items": [public_picture(r) for r in rows], "most": MOST[place]}
+    allowed, used = await _allowance(ctx, org)
+    return {"items": [public_picture(r) for r in rows], "most": MOST[place], "uploads": {"allowed": allowed, "used": used}}
 
 
 RIGHTS = "Confirm that you may use this, and that the people in it agree."
@@ -245,13 +256,16 @@ async def upload_video(org: UUID, body: UploadIn, ctx: User):
     if not body.rights:
         raise invalid("rights", RIGHTS)
     where = await _room(ctx, org, body.place, body.target or org)
+    if not (await _allowance(ctx, org))[0]:
+        raise ApiError(402, "plan_limit", "Uploading your own videos comes with a paid plan. Pictures and YouTube or Vimeo links are free.")
     await ctx.limit("upload", 10, 86400)
     origin = ctx.request.headers.get("origin", "")
     mid = uuid4()
     async with ctx.db.system() as db:
         await db.run("select pg_advisory_xact_lock(hashtext('mux_room'))")  # two people cannot take the last place
-        if await db.val("select count(*) from media where provider = 'mux' and organisation_id = %(o)s", o=org) >= s.mux_max_videos_each:
-            raise conflict("full", f"One account can upload {s.mux_max_videos_each} videos for now. Remove one first, or add a YouTube or Vimeo link.")
+        allowed, used = await _allowance(ctx, org)
+        if used >= allowed:
+            raise conflict("full", f"Your plan has room for {allowed} uploaded videos. Remove one first, or add a YouTube or Vimeo link.")
         if await db.val("select count(*) from media where provider = 'mux'") >= s.mux_max_videos:
             raise conflict("full", "There is no room for more uploaded videos right now. Add a YouTube or Vimeo link.")
         upload, url = await mux.new_upload(mid, origin if origin in s.cors_origins.split(",") else s.web_url)
@@ -269,6 +283,19 @@ async def drop_media(org: UUID, mid: UUID, ctx: User):
     async with ctx.db.system() as db:
         await db.run("delete from media where id = %(m)s", m=mid)
     await ctx.audit("media.deleted", org=org, target=("media", mid))
+    return {"ok": True}
+
+
+@router.post("/media/{mid}/played")
+async def played(mid: UUID, ctx: Public):
+    """Adds one to the merchant's total. We do not keep who watched, and one visitor counts once an hour for each video."""
+    await ctx.limit("played", 120, 3600)
+    try:
+        await ctx.limit(f"played:{mid}", 1, 3600)
+    except ApiError:
+        return {"ok": True}
+    async with ctx.db.system() as db:
+        await db.run("update media set plays = plays + 1 where id = %(m)s and kind = 'video' and status = 'shown'", m=mid)
     return {"ok": True}
 
 

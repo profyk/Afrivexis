@@ -17,7 +17,12 @@ expo-env.d.ts
 .DS_Store
 playwright-report/
 test-results/
-apps/web/e2e/.people/
+e2e/.people/
+
+# copied from packages/ui/public when an app starts or builds
+apps/web/public/
+apps/admin/public/
+apps/portal/public/
 
 # made by Expo when it builds the app
 apps/mobile/ios/

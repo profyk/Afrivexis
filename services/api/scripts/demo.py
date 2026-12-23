@@ -76,6 +76,8 @@ async def main() -> None:
             return o
 
         works = await org("owner", "Demo Furniture Works", "demo-furniture-works", ["manufacturing"], "Polokwane", "Limpopo", ["manufacturer"], "School desks and steel furniture, made in Limpopo", "We cut, weld and finish school and office furniture.", verification_level=2, verified_on=today, verification_expires_on=today + timedelta(days=300))
+        if not await db.val("select 1 from subscriptions where organisation_id = %(o)s and status = 'active'", o=works):
+            await db.insert("subscriptions", organisation_id=works, plan_code="business", note="Demo only", granted_by=ids["admin"])
         await org("buyer", "Demo Coastal Freight", "demo-coastal-freight", ["logistics"], "Durban", "KwaZulu-Natal", ["logistics"], "Refrigerated and dry loads from Durban to Gauteng", "A small fleet that runs weekly routes.")
         await org("buyer", "Demo Valley Growers", "demo-valley-growers", ["agriculture"], "Tzaneen", "Limpopo", ["producer", "exporter"], "Avocados and citrus from forty small farms", "A growers' group that packs and exports together.")
         bank = await org("bank", "Demo Community Bank", "demo-community-bank", ["finance_services"], "Johannesburg", "Gauteng", ["professional_services"], "Teaching people how money works", "A made-up bank.", kind="institution", institution_type="bank", institution_status="approved", official_url="https://demo.test")

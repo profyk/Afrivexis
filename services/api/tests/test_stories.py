@@ -153,6 +153,10 @@ def video_host(monkeypatch):
     return asked
 
 
+async def give_plan(org, plan="business"):
+    await sql("insert into app.subscriptions (organisation_id, plan_code) values (%(o)s, %(p)s) returning id", o=org, p=plan)
+
+
 async def tell(anon, kind, data, secret=b"c", age=0):
     raw, stamp = json.dumps({"id": f"e{time.time_ns()}", "type": kind, "data": data}).encode(), int(time.time()) - age
     sig = hmac.new(secret, f"{stamp}.".encode() + raw, hashlib.sha256).hexdigest()
@@ -162,6 +166,7 @@ async def tell(anon, kind, data, secret=b"c", age=0):
 async def test_an_uploaded_video_is_prepared_then_checked_and_leaves_mux_when_deleted(anon, video_host):
     p = await sign_up()
     org = await organisation(p)
+    await give_plan(org)
     s = await p.post(f"/organisations/{org}/stories", TUTORIAL)
     want = {"about": "How we bake", "rights": True, "place": "story", "target": s["id"]}
     v = await p.post(f"/organisations/{org}/media/upload", want)
@@ -184,12 +189,50 @@ async def test_videos_that_are_too_long_or_too_many_are_refused(anon, video_host
     p = await sign_up()
     org, body = await organisation(p), {"about": "Our workshop", "rights": True}
     assert (await p.call("POST", f"/organisations/{org}/media/upload", {**body, "rights": False})).status_code == 422
+    await give_plan(org, "business")
+    await sql("update app.plan_entitlements set value = 2 where plan_code = 'business' and key = 'video_uploads' returning value")
     first, second = [await p.post(f"/organisations/{org}/media/upload", body) for _ in range(2)]
     assert (await p.call("POST", f"/organisations/{org}/media/upload", body)).json()["error"]["code"] == "full"
     await tell(anon, "video.asset.ready", {"id": "a", "passthrough": first["id"], "duration": 3600, "playback_ids": [{"id": "x", "policy": "public"}]})
     assert [m["id"] for m in (await p.get(f"/organisations/{org}/media"))["items"]] == [second["id"]]
     monkeypatch.setattr(settings(), "mux_max_videos", 1)
     other = await sign_up()
-    assert (await other.call("POST", f"/organisations/{await organisation(other)}/media/upload", body)).json()["error"]["code"] == "full"
+    theirs = await organisation(other)
+    await give_plan(theirs)
+    assert (await other.call("POST", f"/organisations/{theirs}/media/upload", body)).json()["error"]["code"] == "full"
+    await sql("update app.plan_entitlements set value = 5 where plan_code = 'business' and key = 'video_uploads' returning value")
     monkeypatch.setattr(settings(), "mux_token_id", "")
     assert (await p.call("POST", f"/organisations/{org}/media/upload", body)).json()["error"]["code"] == "videos_off"
+
+
+async def test_only_a_paid_plan_opens_video_uploads_and_one_personal_plan_is_not_worth_more_with_more_accounts(anon, video_host):
+    p = await sign_up()
+    org, body = await organisation(p), {"about": "Our workshop", "rights": True}
+    path = f"/organisations/{org}/media"
+    assert (await p.get(path))["uploads"] == {"allowed": 0, "used": 0}
+    r = await p.call("POST", f"{path}/upload", body)
+    assert (r.status_code, r.json()["error"]["code"]) == (402, "plan_limit") and not video_host
+    assert (await p.post(f"{path}/video", {**body, "url": "https://youtu.be/abcdefghijk"}))["id"]  # links stay free
+    await sql("insert into app.subscriptions (user_id, plan_code) values (%(u)s, 'professional') returning id", u=p.id)
+    for _ in range(2):
+        await p.post(f"{path}/upload", body)
+    second = await organisation(p)
+    assert (await p.get(f"/organisations/{second}/media"))["uploads"] == {"allowed": 2, "used": 2}
+    assert (await p.call("POST", f"/organisations/{second}/media/upload", body)).json()["error"]["code"] == "full"
+    await sql("update app.subscriptions set ends_at = now() - interval '1 day' where user_id = %(u)s returning id", u=p.id)
+    assert (await p.get(path))["uploads"]["allowed"] == 0
+
+
+async def test_a_merchant_sees_plays_and_enquiries_but_not_who_watched(anon):
+    p, q = await sign_up(), await sign_up()
+    org, theirs = await organisation(p), await organisation(q)
+    v = await p.post(f"/organisations/{org}/media/video", {"about": "Our workshop", "rights": True, "url": "https://youtu.be/abcdefghijk"})
+    await anon.post(f"/media/{v['id']}/played")
+    assert await sql("select plays from app.media where id = %(m)s", m=v["id"]) == [{"plays": 0}]  # nobody has checked it yet
+    await sql("update app.media set status = 'shown', reviewed_by = %(u)s where id = %(m)s returning id", u=q.id, m=v["id"])
+    for _ in range(3):
+        await q.post(f"/media/{v['id']}/played")
+    await sql("update app.company_profiles set published = true where organisation_id = any(%(l)s::uuid[]) returning slug", l=[org, theirs])
+    await q.post("/connections", {"from_org": theirs, "to_org": org, "purpose": "We saw your film", "video": v["id"]})
+    m = (await p.get(f"/organisations/{org}/media"))["items"][0]
+    assert (m["plays"], m["enquiries"]) == (1, 1)

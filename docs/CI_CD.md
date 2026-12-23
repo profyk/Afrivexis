@@ -18,7 +18,7 @@ These need no secrets and touch no live system.
 ```mermaid
 flowchart LR
   A[Choose staging or production] --> B[All checks again] --> C{Second person approves}
-  C --> D[Database] --> E[API and worker] --> F[Website] --> G[Live pages answer]
+  C --> D[Database] --> E[API and worker] --> F[Website, admin panel, portal] --> G[Live pages answer]
 ```
 
 Each step waits for the one before. Production accepts only the `main` branch. If a setting is missing, the release stops first and names it. **This workflow has not run yet**, because the hosting accounts don't exist.

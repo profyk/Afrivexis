@@ -13,7 +13,7 @@ class Settings(BaseSettings):
     web_url: str = "http://localhost:3000"
     api_url: str = "http://localhost:8000"
     admin_url: str = ""  # when set, staff tools answer browsers only from this address
-    cors_origins: str = "http://localhost:3000,http://admin.localhost:3000,http://portal.localhost:3000,http://localhost:8081"
+    cors_origins: str = "http://localhost:3000,http://admin.localhost:3001,http://portal.localhost:3002,http://localhost:8081"
 
     supabase_url: str = "http://127.0.0.1:54321"
     supabase_secret_key: str = ""  # server only: storage and account deletion
@@ -48,7 +48,6 @@ class Settings(BaseSettings):
     mux_token_secret: str = ""
     mux_webhook_secret: str = ""
     mux_max_videos: int = 10  # all merchants together. Mux's free plan stores 10; raise this only with a paid plan
-    mux_max_videos_each: int = 2  # for one merchant
     mux_max_minutes: int = 20  # for one video
 
     web_server_key: str = ""  # shared with the website server, so its visitors do not share one limit

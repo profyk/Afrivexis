@@ -1,9 +1,9 @@
 import type { Metadata } from "next";
-import Link from "@/components/link";
+import Link from "@afrivexis/ui/link";
 import type { PageOf } from "@afrivexis/shared";
-import { OppRow } from "@/components/lists";
-import { Note, PageHead } from "@/components/ui";
-import { maybe, meta, need, NONE } from "@/lib/server";
+import { OppRow } from "@afrivexis/ui/lists";
+import { Note, PageHead } from "@afrivexis/ui/ui";
+import { maybe, meta, need, NONE } from "@afrivexis/ui/lib/server";
 export const metadata: Metadata = { title: "For governments", description: "Help tenders, scholarships, grants and development projects reach more people. Your official notice stays the source.", alternates: { canonical: "/governments" } };
 export default async function Governments() {
   await need("/meta");

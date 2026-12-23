@@ -1,8 +1,8 @@
 import type { Metadata } from "next";
-import Link from "@/components/link";
+import Link from "@afrivexis/ui/link";
 import type { Row } from "@afrivexis/shared";
-import { PageHead } from "@/components/ui";
-import { site } from "@/lib/server";
+import { PageHead } from "@afrivexis/ui/ui";
+import { site } from "@afrivexis/ui/lib/server";
 export const metadata: Metadata = { title: "About Afrivexis", alternates: { canonical: "/about" } };
 export default async function About() {
   const { fields: f, pages } = await site();

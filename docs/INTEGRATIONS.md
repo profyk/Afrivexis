@@ -30,7 +30,7 @@ The admin panel shows under **System health** which services are connected. A mi
 3. Under Settings, Webhooks, add `https://<api>/webhooks/mux`. Its signing secret is `MUX_WEBHOOK_SECRET`.
 4. Put the three on the API and the worker, then upload one short video.
 
-The browser sends the file straight to Mux, in parts, so a weak connection repeats one part and not the whole file. Limits: `MUX_MAX_VIDEOS` for everybody together (10), `MUX_MAX_VIDEOS_EACH` for one merchant (2), `MUX_MAX_MINUTES` for one video (20). When a video is deleted here, the worker deletes it at Mux too. Use a separate Mux environment for staging and for production.
+The browser sends the file straight to Mux, in parts, so a weak connection repeats one part and not the whole file. Limits: `MUX_MAX_VIDEOS` for everybody together (10), `MUX_MAX_MINUTES` for one video (20). How many one merchant may upload follows from the plan, and staff change it under Plans and prices. Without a paid plan it is none. Mux writes captions by itself when it knows the language. It covers English and Portuguese but no African languages yet. When a video is deleted here, the worker deletes it at Mux too. Use a separate Mux environment for staging and for production.
 
 **Claude.** The assistant uses `claude-opus-5-6`, which needs 30 days of data retention at Anthropic. Mention that in the privacy notice. If a request is declined for safety reasons, Anthropic's service can pass it to another Claude model. Each person has a daily limit from their plan.
 

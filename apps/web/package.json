@@ -2,30 +2,22 @@
   "name": "@afrivexis/web",
   "private": true,
   "scripts": {
-    "dev": "next dev -H 0.0.0.0",
-    "build": "next build",
-    "start": "next start -H 0.0.0.0",
+    "dev": "node ../../packages/ui/assets.mjs && next dev -H 0.0.0.0 -p 3000",
+    "build": "node ../../packages/ui/assets.mjs && next build",
+    "start": "next start -H 0.0.0.0 -p 3000",
     "lint": "eslint .",
-    "types": "next typegen && tsc --noEmit",
-    "e2e": "playwright test"
+    "types": "next typegen && tsc --noEmit"
   },
   "dependencies": {
     "@afrivexis/shared": "workspace:*",
-    "@supabase/ssr": "0.12.7",
-    "@supabase/supabase-js": "2.121.0",
+    "@afrivexis/ui": "workspace:*",
     "next": "16.5.3",
-    "qrcode": "^1.5.4",
     "react": "19.3.1",
-    "react-dom": "19.3.1",
-    "react-markdown": "^10.1.0",
-    "remark-gfm": "^4.0.1"
+    "react-dom": "19.3.1"
   },
   "devDependencies": {
-    "@axe-core/playwright": "^4.14.1",
-    "@playwright/test": "^1.66.1",
     "@tailwindcss/postcss": "4.3.5",
     "@types/node": "^22.20.8",
-    "@types/qrcode": "^1.5.6",
     "@types/react": "^19.3.4",
     "@types/react-dom": "^19.3.0",
     "eslint": "^9.39.5",

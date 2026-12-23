@@ -1,13 +1,13 @@
 import type { Metadata } from "next";
-import Link from "@/components/link";
+import Link from "@afrivexis/ui/link";
 import { day, moment, plural, TOPIC } from "@afrivexis/shared";
-import { Level } from "@/components/lists";
-import { Prose } from "@/components/markdown";
-import { Gallery } from "@/components/media";
-import { Report, Share } from "@/components/report";
-import { Labels } from "@/components/story";
-import { Badge, Note, Out, PageHead } from "@/components/ui";
-import { need } from "@/lib/server";
+import { Level } from "@afrivexis/ui/lists";
+import { Prose } from "@afrivexis/ui/markdown";
+import { Gallery } from "@afrivexis/ui/media";
+import { Report, Share } from "@afrivexis/ui/report";
+import { Labels } from "@afrivexis/ui/story";
+import { Badge, Note, Out, PageHead } from "@afrivexis/ui/ui";
+import { need } from "@afrivexis/ui/lib/server";
 type P = { params: Promise<{ slug: string }> };
 const load = async (p: P["params"]) => need(`/stories/${encodeURIComponent((await p).slug)}`);
 export async function generateMetadata({ params }: P): Promise<Metadata> { const s = await load(params), picture = s.media.find((m: { kind: string }) => m.kind === "picture"); return { title: s.title, description: s.summary, alternates: { canonical: `/news/${s.slug}` }, openGraph: picture ? { images: [picture.small] } : undefined }; }

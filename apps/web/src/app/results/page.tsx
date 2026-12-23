@@ -1,8 +1,8 @@
 import type { Metadata } from "next";
-import Link from "@/components/link";
+import Link from "@afrivexis/ui/link";
 import { count, day, money, query, type Row } from "@afrivexis/shared";
-import { PageHead } from "@/components/ui";
-import { need } from "@/lib/server";
+import { PageHead } from "@afrivexis/ui/ui";
+import { need } from "@afrivexis/ui/lib/server";
 export const metadata: Metadata = { title: "Our results", description: "Contracts, sales, funding and jobs that members say Afrivexis helped with, and how many we confirmed.", alternates: { canonical: "/results" } };
 export default async function Results({ searchParams }: { searchParams: Promise<Record<string, string | undefined>> }) {
   const p = await searchParams, q = query({ period_start: p.from, period_end: p.to }), [r, i] = await Promise.all([need(`/results/summary${q}`), need(`/impact/metrics${q}`)]);

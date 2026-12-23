@@ -1,8 +1,8 @@
 import type { Metadata } from "next";
-import Link from "@/components/link";
+import Link from "@afrivexis/ui/link";
 import { ContactForm } from "@/components/contact-form";
-import { Facts, PageHead } from "@/components/ui";
-import { site } from "@/lib/server";
+import { Facts, PageHead } from "@afrivexis/ui/ui";
+import { site } from "@afrivexis/ui/lib/server";
 export const metadata: Metadata = { title: "Contact us", alternates: { canonical: "/contact" } };
 export default async function Contact({ searchParams }: { searchParams: Promise<{ topic?: string }> }) {
   const [{ topic }, { fields: f }] = await Promise.all([searchParams, site()]);

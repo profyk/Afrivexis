@@ -30,7 +30,11 @@ flowchart TB
 
 | Folder | What is there |
 |---|---|
-| `apps/web` | Website, member area, admin panel, browser tests |
+| `apps/web` | Public website and member area |
+| `apps/admin` | Admin panel, for staff only |
+| `apps/portal` | Merchant portal: everything for people who post |
+| `packages/ui` | What two or more of these three share: colours, forms, sign-in, header, and pages that both the website and the portal show |
+| `e2e` | Browser tests that use all three together |
 | `apps/mobile` | Phone app |
 | `packages/shared` | API client, forms, labels, languages, text reader |
 | `services/api` | API, worker, importers, scripts, tests |

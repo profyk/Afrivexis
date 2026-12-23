@@ -1,9 +1,9 @@
 import type { Metadata } from "next";
-import Link from "@/components/link";
+import Link from "@afrivexis/ui/link";
 import { CATEGORY, count, type Row } from "@afrivexis/shared";
 import { Trend } from "@/components/trend";
-import { Note, Out, PageHead } from "@/components/ui";
-import { maybe, need } from "@/lib/server";
+import { Note, Out, PageHead } from "@afrivexis/ui/ui";
+import { maybe, need } from "@afrivexis/ui/lib/server";
 type P = { params: Promise<{ code: string }> };
 const load = async (p: P["params"]) => need(`/growth/countries/${encodeURIComponent((await p).code)}`);
 export async function generateMetadata({ params }: P): Promise<Metadata> { const c = await load(params); return { title: `${c.name}: figures, sectors and official offices`, alternates: { canonical: `/countries/${c.code}` } }; }

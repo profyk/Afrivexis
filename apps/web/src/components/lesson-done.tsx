@@ -1,6 +1,6 @@
 "use client";
-import Link from "@/components/link";
-import { Act, useApp } from "./client";
+import Link from "@afrivexis/ui/link";
+import { Act, useApp } from "@afrivexis/ui/client";
 export function LessonDone({ id, done }: { id: string; done?: boolean }) {
   const { api, signedIn } = useApp();
   if (signedIn === null) return null;

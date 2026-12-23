@@ -370,7 +370,7 @@ Rules: r (select). Indexes: legal_documents_pkey.
 
 ## media
 
-`id` uuid required, `organisation_id` uuid required → organisations, `story_id` uuid → stories, `opportunity_id` uuid → opportunities, `offering_id` uuid → company_offerings, `kind` text required, `about` text required, `path` text, `width` integer, `height` integer, `size_bytes` integer, `small_bytes` integer, `provider` text, `video_id` text, `upload_id` text, `asset_id` text, `seconds` integer, `status` text required, `reviewed_by` uuid → users, `reviewed_at` timestamp with time zone, `sort` integer required, `created_by` uuid required → users, `created_at` timestamp with time zone required
+`id` uuid required, `organisation_id` uuid required → organisations, `story_id` uuid → stories, `opportunity_id` uuid → opportunities, `offering_id` uuid → company_offerings, `kind` text required, `about` text required, `path` text, `width` integer, `height` integer, `size_bytes` integer, `small_bytes` integer, `provider` text, `video_id` text, `upload_id` text, `asset_id` text, `seconds` integer, `status` text required, `reviewed_by` uuid → users, `reviewed_at` timestamp with time zone, `plays` integer required, `enquiries` integer required, `sort` integer required, `created_by` uuid required → users, `created_at` timestamp with time zone required
 
 Rules: r (select). Indexes: media_offering, media_opportunity, media_org, media_pkey, media_story, media_upload_id_key, media_waiting.
 

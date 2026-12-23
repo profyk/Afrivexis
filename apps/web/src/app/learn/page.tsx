@@ -1,9 +1,9 @@
 import type { Metadata } from "next";
-import Link from "@/components/link";
+import Link from "@afrivexis/ui/link";
 import type { PageOf } from "@afrivexis/shared";
-import { LessonRow } from "@/components/lists";
-import { Empty, PageHead } from "@/components/ui";
-import { maybe, meta, NONE } from "@/lib/server";
+import { LessonRow } from "@afrivexis/ui/lists";
+import { Empty, PageHead } from "@afrivexis/ui/ui";
+import { maybe, meta, NONE } from "@afrivexis/ui/lib/server";
 export const metadata: Metadata = { title: "Lessons", description: "Short, plain lessons on money, business, bidding and skills.", alternates: { canonical: "/learn" } };
 const TOPIC: Record<string, string> = { living: "Everyday money and skills", start: "Finding and testing an idea", compliance: "Registering and papers", money: "Business money", growth: "Growing", tenders: "Tenders" };
 export default async function Learn() {

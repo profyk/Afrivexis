@@ -1,9 +1,9 @@
 "use client";
-import Link from "@/components/link";
+import Link from "@afrivexis/ui/link";
 import { useState, type FormEvent } from "react";
 import { moment, type Row } from "@afrivexis/shared";
-import { Act, useAct, useApp, useLoad, View } from "./client";
-import { Badge, Note } from "./ui";
+import { Act, useAct, useApp, useLoad, View } from "@afrivexis/ui/client";
+import { Badge, Note } from "@afrivexis/ui/ui";
 export function Assistant() {
   const { api, signedIn, meta } = useApp(), history = useLoad<Row[]>(signedIn ? "/assistant/history" : null), { act, busy } = useAct();
   const [q, setQ] = useState(""), [r, setR] = useState<Row | null>(null);

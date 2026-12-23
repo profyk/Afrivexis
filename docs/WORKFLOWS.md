@@ -31,7 +31,8 @@ Everyone who posts has a merchant account: one person, an informal or registered
 
 ### Pictures, videos, tutorials and news
 
-- **Pictures and videos** go on the merchant's page, a product, an opportunity or a story. A picture is a JPG, PNG or WebP. A video is a YouTube or Vimeo link, or an upload when Mux is connected.
+- **Pictures and videos** go on the merchant's page, a product, an opportunity or a story. A picture is a JPG, PNG or WebP. A video is a YouTube or Vimeo link, or an upload when Mux is connected and the merchant has a paid plan. The upload waits when the connection drops and goes on from the same place.
+- **Results.** Merchants see how often each video was played and how many connection requests came from people who had just watched it. We never keep who watched. Anyone signed in can report a video.
 - **Tutorials** teach and never sell. **News** links to where it comes from. A **business update** is about the merchant, and carries the label "Advertisement" when it promotes something.
 - A person with the right to publish looks at everything first, under Tutorials, news and pictures in the admin panel. Nobody can approve for their own organisation. A change to a story makes it a draft again.
 - What we refuse is deleted with its files, and the merchant reads why.

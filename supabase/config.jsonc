@@ -63,8 +63,8 @@
     "site_url": "http://localhost:3000",
     "additional_redirect_urls": [
       "http://localhost:3000/**",
-      "http://admin.localhost:3000",
-      "http://portal.localhost:3000",
+      "http://admin.localhost:3001",
+      "http://portal.localhost:3002",
       "afrivexis://**"
     ],
     "jwt_expiry": 3600,

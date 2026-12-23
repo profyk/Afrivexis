@@ -21,6 +21,7 @@ class ConnectIn(In):
     kind: Literal["connection", "introduction"] = "connection"
     purpose: Text
     opportunity_id: UUID | None = None
+    video: UUID | None = None  # the last video of this company that the person played before writing
 
 
 @router.get("/organisations/{org}/connections")
@@ -50,7 +51,10 @@ async def connect(body: ConnectIn, ctx: User):
         if await db.val("select count(*) from connections where from_org = %(a)s and to_org = %(b)s and created_at > now() - interval '30 days'", a=body.from_org, b=body.to_org) >= 3:
             raise conflict("too_many_requests", "You have contacted this company several times this month. Please wait for an answer.")
         mine = await db.val("select name from organisations where id = %(o)s", o=body.from_org)
-    row = await ctx.db.insert("connections", requested_by=ctx.uid, **body.model_dump())
+    row = await ctx.db.insert("connections", requested_by=ctx.uid, **body.model_dump(exclude={"video"}))
+    if body.video:
+        async with ctx.db.system() as db:
+            await db.run("update media set enquiries = enquiries + 1 where id = %(m)s and organisation_id = %(o)s and kind = 'video' and status = 'shown'", m=body.video, o=body.to_org)
     await ctx.audit("connection.requested", org=body.from_org, target=("connection", row["id"]), changes={"to": body.to_org, "kind": body.kind})
     await notify_org(ctx.db, body.to_org, "network.request", "connections", f"{mine} sent {'an introduction' if body.kind == 'introduction' else 'a connection'} request", body.purpose, f"/orgs/{body.to_org}/connections")
     return row

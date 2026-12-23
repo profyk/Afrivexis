@@ -26,6 +26,7 @@ create table app.media (
   upload_id text unique, asset_id text, seconds int,  -- only for videos uploaded here, which Mux stores and plays
   -- An uploaded video is 'processing' until Mux has it ready to play. What staff refuse is deleted, files included, and the merchant is told why.
   status text not null default 'waiting' check (status in ('processing','waiting','shown')), reviewed_by uuid references app.users, reviewed_at timestamptz,
+  plays int not null default 0, enquiries int not null default 0,  -- totals only. Nothing says who watched
   sort int not null default 0, created_by uuid not null references app.users, created_at timestamptz not null default now(),
   check (num_nonnulls(story_id, opportunity_id, offering_id) <= 1),
   check (case kind when 'picture' then num_nulls(path, width, height, size_bytes, small_bytes) = 0 and num_nonnulls(provider, video_id, upload_id) = 0 else path is null and provider is not null and (video_id is not null or status = 'processing') end),
@@ -62,3 +63,7 @@ insert into app.feature_flags (key, enabled, description, area, before_on) value
   ('media', true, 'Pictures and videos on posts, products and merchant pages, checked by staff first', 'Companies', null);
 insert into app.compliance_register (code, area, title, detail, authority, url, country_code, before_launch, sort) values
   ('member_media','Content','Confirm the rules for pictures, videos and articles from members','Ask a lawyer how to handle copyright complaints, pictures of people and children, and how fast to remove unlawful content.','Information Regulator','https://inforegulator.org.za/','ZA',true,46);
+-- Uploading a video is only for paid plans. Free plans have no line here, so their number is 0. Staff change the numbers under Plans and prices.
+insert into app.plan_entitlements (plan_code, key, value, label) values
+  ('professional', 'video_uploads', 2, 'Uploaded videos'), ('business', 'video_uploads', 5, 'Uploaded videos'),
+  ('corporate', 'video_uploads', 25, 'Uploaded videos'), ('institution', 'video_uploads', 25, 'Uploaded videos');

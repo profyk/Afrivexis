@@ -14,6 +14,8 @@
 | Starting prices in rand | Profy | Untested, changed in the admin panel |
 | The admin panel has its own address | Profy | Kept apart from the public website |
 | Everyone who posts, business or individual, is a merchant with categories, in one merchant portal | Profy | One place to post anything. Searching, saving and learning need no merchant account |
+| The website, the admin panel and the merchant portal are three separate apps in one repository | Profy | No admin code reaches the public website, and each is released alone |
+| Uploading videos is only for merchants on a paid plan. Pictures and video links are free | Profy | Storing and playing videos costs money |
 | Mux stores and plays uploaded videos, starting on its free plan | Profy | Links to YouTube and Vimeo work beside it |
 | A person looks at every tutorial, news item, picture and video before it is public | Build, **not confirmed by Profy** | Scams, copyright and pictures of children |
 | Governments and investors are merchants that keep their stricter checks | Build | Official notices still link to the official source, and investors are still checked |

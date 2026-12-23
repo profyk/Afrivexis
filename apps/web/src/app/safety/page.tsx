@@ -1,8 +1,8 @@
 import type { Metadata } from "next";
-import Link from "@/components/link";
+import Link from "@afrivexis/ui/link";
 import type { Row } from "@afrivexis/shared";
-import { Note, PageHead } from "@/components/ui";
-import { need } from "@/lib/server";
+import { Note, PageHead } from "@afrivexis/ui/ui";
+import { need } from "@afrivexis/ui/lib/server";
 export const metadata: Metadata = { title: "Stay safe from scams", description: "Signs of a fake tender, job or grant, and what to do.", alternates: { canonical: "/safety" } };
 export default async function Safety() {
   const s = await need("/safety/advice");
