@@ -64,6 +64,7 @@
     "additional_redirect_urls": [
       "http://localhost:3000/**",
       "http://admin.localhost:3001",
+      "http://portal.localhost:3002/**",
       "http://portal.localhost:3002",
       "afrivexis://**"
     ],
@@ -90,8 +91,12 @@
       "otp_expiry": 3600,
       "template": {
         "confirmation": {
-          "subject": "Confirm your email for Afrivexis",
+          "subject": "Your Afrivexis code to confirm your email",
           "content_path": "./supabase/templates/confirmation.html"
+        },
+        "magic_link": {
+          "subject": "Your Afrivexis code",
+          "content_path": "./supabase/templates/magic_link.html"
         },
         "recovery": {
           "subject": "Choose a new Afrivexis password",

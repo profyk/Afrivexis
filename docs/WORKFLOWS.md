@@ -16,7 +16,11 @@ Imported notices that nobody has checked appear as "Unverified lead". With `seco
 
 ## Joining
 
-Sign up with email, name, country, 18 or older and the terms. Confirm the email. Set interests. A merchant account can be opened at once. An institution can start straight away, labelled "Institution not confirmed" until staff approve it.
+**People** join on the website or in the app: name, email, password, country, 18 or older and the terms. We send a six-digit code, and the account exists only after it is typed. Then come interests, which can be skipped, and the links to the app stores ("Coming soon" until staff fill in the links under Website text, Phone app).
+
+**Merchants and investors** choose "Sell or invest" on the website and join in the portal, in five steps: about you, your email, your business, what you do, check and open. The answers about the business are kept on the device, so they can stop and go on later. Proof for the checks is asked for afterwards.
+
+Someone who leaves before typing the code gets a new one when they sign in. With Google or Apple there is no code when they have confirmed the address, but everyone still gives their age and accepts the terms. Staff join by invitation only. An institution can start straight away, labelled "Institution not confirmed" until staff approve it.
 
 ## Posting as a merchant
 

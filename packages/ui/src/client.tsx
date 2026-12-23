@@ -1,6 +1,7 @@
 "use client";
 import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import { ApiError, makeApi, translator, type Api, type ApiOptions, type Key, type Row, type T } from "@afrivexis/shared";
+import { EmailCode } from "./code";
 import { API } from "./lib/env";
 import { BASE, type Place } from "./lib/places";
 import { supabase } from "./lib/supabase";
@@ -100,8 +101,13 @@ export function Modal({ open, onClose, title, children, wide }: { open: boolean;
 }
 function Reauth({ email, done }: { email?: string; done: () => void }) {
   const [factor, setFactor] = useState<string | null>(), [value, setValue] = useState(""), [problem, setProblem] = useState(""), [busy, setBusy] = useState(false);
+  // Someone who joined with Google or Apple has no password, so we send them a code instead.
+  const [mail, setMail] = useState("");
+  useEffect(() => { const a = supabase().auth; a.getUser().then(({ data }: { data: { user: Row | null } }) => { const u = data.user; if (u?.email && !u.identities?.some((i: Row) => i.provider === "email")) setMail(u.email); }); }, []);
   useEffect(() => { supabase().auth.mfa.listFactors().then(({ data }: { data: { totp: { id: string }[] } | null }) => setFactor(data?.totp[0]?.id ?? null)); }, []);
+  const [sent, setSent] = useState(false);
   if (factor === undefined) return <Loading rows={1} />;
+  if (mail && !factor) return sent ? <EmailCode kind="again" email={mail} done={done} /> : <div className="space-y-4"><p>We will send a six-digit code to {mail}.</p>{problem && <p role="alert" className="font-semibold text-bad">{problem}</p>}<button type="button" className="btn btn-main" disabled={busy} onClick={async () => { setBusy(true); const { error } = await supabase().auth.signInWithOtp({ email: mail, options: { shouldCreateUser: false } }); setBusy(false); if (error) setProblem("We could not send it. Wait a minute and try again."); else setSent(true); }}>Send me a code</button></div>;
   return <form className="space-y-4" onSubmit={async (e) => { e.preventDefault(); setBusy(true); const a = supabase().auth; const { error } = factor ? await a.mfa.challengeAndVerify({ factorId: factor, code: value.trim() }) : await a.signInWithPassword({ email: email ?? (await a.getUser()).data.user?.email ?? "", password: value }); setBusy(false); if (error) setProblem(factor ? "That code did not work. Use the newest one." : "That password is not right."); else done(); }}>
     <label htmlFor="again" className="block font-semibold">{factor ? "Six-digit code from your authenticator app" : "Your password"}</label><input id="again" className="field" autoFocus required type={factor ? "text" : "password"} inputMode={factor ? "numeric" : undefined} autoComplete={factor ? "one-time-code" : "current-password"} value={value} onChange={(e) => setValue(e.target.value)} />{problem && <p role="alert" className="font-semibold text-bad">{problem}</p>}<button className="btn btn-main" disabled={busy}>Confirm</button></form>;
 }

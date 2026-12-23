@@ -6,7 +6,9 @@ import Link from "@afrivexis/ui/link";
 import { CATEGORIES, categoriesOf, postable, POSTED } from "@/lib/merchants";
 import { useApp, useLoad, View } from "@afrivexis/ui/client";
 import { Icon, Tile } from "@afrivexis/ui/icon";
+import { SignIn } from "@afrivexis/ui/auth";
 import { InvestorPages } from "./org-invest";
+import { Quilt } from "./quilt";
 import { Badge, Empty, Note, PageHead, Status } from "@afrivexis/ui/ui";
 
 /** The account someone works for. The choice is kept while the browser tab stays open. */
@@ -37,15 +39,17 @@ export function PortalHome() {
 }
 
 const STEPS: [string, string, string][] = [["storefront-outline", "Open an account", "For a registered or informal business, an institution, or just yourself. Pick one or more categories."], ["rocket-outline", "Post", "Products, jobs, trade offers, requests for prices, events and more, all from one place."], ["people-outline", "Answer and follow up", "See who answered, what is waiting for you, and what came of it."]];
-/** What a visitor sees: what the portal is for, and the categories to start from. */
+/** What a visitor sees: the way in, the kinds of merchant to start from, and how it works. */
 function Front({ joined }: { joined: boolean }) {
-  const { meta } = useApp();
-  return <div className="wrap py-10"><PageHead title="Merchant portal" intro="Everyone who posts on Afrivexis has a merchant account, businesses and individuals alike. It is free to open." />{joined ? <Link className="btn btn-main" href="/orgs/new">Open a merchant account</Link> : <Join next="/orgs/new" />}
-    <ol className="mt-10 grid gap-4 md:grid-cols-3">{STEPS.map(([icon, h, text], i) => <li key={h} className="card !p-6"><Tile icon={icon} look="navy" /><h2 className="mt-4 text-[1.2rem]">{i + 1}. {h}</h2><p className="mt-1 text-soft">{text}</p></li>)}</ol>
-    <h2 className="mt-12">Which one are you?</h2><p className="mt-1 text-soft">You can choose more than one, and change it later.</p>
-    <ul className="mt-5 grid gap-3 sm:grid-cols-2 lg:grid-cols-4">{CATEGORIES.map((c) => <li key={c.key} className="card card-link flex gap-4"><Tile icon={c.icon} look={c.look} /><div><Link className="cover font-head block font-semibold hover:underline" href={joined ? `/orgs/new?as=${c.key}` : `/sign-up?next=${encodeURIComponent(`/orgs/new?as=${c.key}`)}`}>{c.label}</Link><p className="mt-0.5 text-[.95rem] text-soft">{c.line}</p></div></li>)}</ul>
-    {!!meta.seller_countries?.length && <div className="mt-8"><Note title="Is your company outside Africa?">You can show products and machinery to African buyers after a company check. <Link className="link" href="/sell-to-africa">See how it works</Link></Note></div>}
-    <div className="mt-8"><Note>Government body, bank, NGO or chamber? Choose “Institution” when you open the account. You can start at once, and your posts say “Institution not confirmed” until our team has checked. People who only search, save or learn do not need a merchant account.</Note></div></div>;
+  const { meta } = useApp(), to = (key: string) => joined ? `/orgs/new?as=${key}` : `/sign-up?next=${encodeURIComponent(`/orgs/new?as=${key}`)}`;
+  return <><Quilt to={to}><div className="wrap"><h1>Sell, hire and get found</h1><p className="mt-3 text-[1.05rem] text-soft">Everyone who posts on Afrivexis has a merchant account, businesses and individuals alike. It is free to open.</p>
+      <Link className="btn btn-gold mt-5 w-full" href={joined ? "/orgs/new" : `/sign-up?next=${encodeURIComponent("/orgs/new")}`}>Open a merchant account</Link>
+      {!joined && <section className="mt-7 border-t border-line pt-6"><h2 className="mb-4 !text-[1.15rem]">Already have an account?</h2><SignIn join={false} /></section>}</div></Quilt>
+    <div className="wrap pt-28"><h2>How it works</h2><ol className="mt-5 grid gap-x-10 gap-y-7 md:grid-cols-3">{STEPS.map(([icon, h, text]) => <li key={h} className="flex gap-4"><Tile icon={icon} look="navy" /><div><h3 className="text-[1.15rem]">{h}</h3><p className="mt-1 text-soft">{text}</p></div></li>)}</ol>
+      <section className="mt-12 lg:hidden"><h2>Which one are you?</h2><p className="mt-1 text-soft">You can choose more than one, and change it later.</p>
+        <ul className="mt-5 grid gap-3 sm:grid-cols-2">{CATEGORIES.map((c) => <li key={c.key} className="card card-link flex gap-4"><Tile icon={c.icon} look={c.look} /><div><Link className="cover font-head block font-semibold hover:underline" href={to(c.key)}>{c.label}</Link><p className="mt-0.5 text-[.95rem] text-soft">{c.line}</p></div></li>)}</ul></section>
+      {!!meta.seller_countries?.length && <div className="mt-8"><Note title="Is your company outside Africa?">You can show products and machinery to African buyers after a company check. <Link className="link" href="/sell-to-africa">See how it works</Link></Note></div>}
+      <div className="mt-8"><Note>Government body, bank, NGO or chamber? Choose “Institution” when you open the account. You can start at once, and your posts say “Institution not confirmed” until our team has checked. People who only search, save or learn do not need a merchant account.</Note></div></div></>;
 }
 
 type Card = { icon: string; look: Look; title: string; text: string; to: string; show?: unknown };
