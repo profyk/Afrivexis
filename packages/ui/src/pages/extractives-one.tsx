@@ -25,7 +25,7 @@ export default async function ExtractiveOne({ params }: P) {
       <section><h2>Papers we confirmed</h2><Papers list={a.papers} /><NotAdvice /><p className="mt-2"><Link className="link" href="/mining-oil-gas/rules">All rules for mining, oil and gas</Link></p></section>
     </div>
     <aside className="space-y-5"><div className="box space-y-4"><p><strong className="font-head block text-[1.5rem] leading-tight">{a.price_from ? `From ${money(a.price_from, a.currency)}` : "Ask for a price"}</strong>{a.price_from && a.price_unit && <span className="text-soft">{price(a).split(money(a.price_from, a.currency))[1]}</span>}</p><CompanyActions c={{ id: a.organisation_id, slug: a.slug, name: a.company }} extractive={{ id: a.id, name: a.title, goods }} /><p className="text-[.95rem] text-soft">You agree on terms and pay the company directly. Afrivexis is not part of the sale, never holds money and never recommends an investment.</p></div>
-      {goods && <Note title="Do you need it moved?"><Link className="link" href={fuel ? "/transport?dangerous=true" : "/transport?goods=bulk"}>{fuel ? "Find a carrier that may move fuel and gas" : "Find a truck or train for loose goods"}</Link></Note>}
+      {goods && <Note title="Do you need it moved?"><Link className="link" href={fuel ? "/transport?dangerous=true" : "/transport?goods=bulk"}>{fuel ? "Find a carrier that may move fuel and gas" : "Find transport for loose goods"}</Link></Note>}
       <div className="flex flex-wrap gap-x-5 gap-y-2"><Report type="company" id={a.organisation_id} /><Share title={a.title} /></div></aside></div>
   </article>;
 }
