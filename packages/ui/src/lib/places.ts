@@ -11,7 +11,7 @@ const STAFF = /^\/admin(\/|$)/, WORK = /^\/(portal|orgs|rfqs|investment\/mine)(\
 const ALSO: Record<Place, RegExp> = {
   site: /^\//,
   admin: /^\/(sign-in|reset-password|auth|account\/security|join|recover|soon)(\/|$)/,
-  portal: /^\/(sign-in|sign-up|reset-password|auth|invitations|welcome|recover|support|soon|account|messages|people|opportunities|companies|products|transport|mining-oil-gas|investment|sectors|events)(\/|$)/,
+  portal: /^\/(sign-in|sign-up|reset-password|auth|invitations|welcome|recover|support|soon|account|messages|people|opportunities|companies|products|transport|mining-oil-gas|farmers|investment|sectors|events)(\/|$)/,
 };
 /** Where someone joins to post or invest: always the portal, and then on to the form for their business. */
 export const joinAs = (category?: string) => `${PORTAL}/sign-up?next=${encodeURIComponent(`/orgs/new${category ? `?as=${category}` : ""}`)}`;

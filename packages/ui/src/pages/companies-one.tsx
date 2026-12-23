@@ -5,6 +5,7 @@ import Link from "../link";
 import { Abroad, Level, price } from "../lists";
 import { Gallery } from "../media";
 import { CompanyExtractives } from "../extractives";
+import { CompanyFarm } from "../farming";
 import { CompanyTransport } from "../transport";
 import { Report, Share } from "../report";
 import { Labels } from "../story";
@@ -32,6 +33,7 @@ export default async function Company({ params }: P) {
       {!!c.media?.length && <section><h2 className="mb-3">Pictures and videos</h2><Gallery media={c.media} /></section>}
       {!!fields.length && <section><h2 className="mb-3">What they can do</h2><Facts items={fields.map((f: Row) => [f.label, show(f)])} /></section>}
       {!!c.offerings.length && <section><h2>Products and services</h2><ul className="rows mt-2">{c.offerings.map((o: Row) => <li key={o.id} className="py-3">{o.kind === "product" ? <Link className="font-semibold hover:underline" href={`/products/${o.id}`}>{o.name}</Link> : <strong>{o.name}</strong>}{o.price_from && <span className="font-medium"> {price(o)}</span>}{o.category && <span className="text-soft"> {o.category}</span>}<p>{o.description}</p>{!!o.media?.length && <div className="mt-3"><Gallery media={o.media} small /></div>}</li>)}</ul></section>}
+      {c.farming && <CompanyFarm f={c.farming} />}
       {c.transport && <CompanyTransport t={c.transport} />}
       {c.extractives && <CompanyExtractives x={c.extractives} />}
       {!!c.stories?.length && <section><h2>Tutorials and news</h2><ul className="rows mt-2">{c.stories.map((s: Row) => <li key={s.slug} className="py-3"><p className="flex flex-wrap items-center gap-2"><Link className="font-semibold hover:underline" href={`/news/${s.slug}`}>{s.title}</Link><Labels s={s} /></p><p>{s.summary}</p></li>)}</ul></section>}

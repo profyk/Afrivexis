@@ -130,7 +130,7 @@ async def test_what_the_form_refuses():
 async def test_forbidden_goods_are_refused_in_products_and_requests_too():
     p, org = await supplier("Plain Trading")
     sector = str((await sql("select id from sectors where code = 'mining'"))[0]["id"])
-    r = await p.call("POST", f"/organisations/{org}/products", {"name": "Gold dore bars", "description": "Gold bars of 22 carat, ready for export today.", "sector_id": sector})
+    r = await p.call("POST", f"/organisations/{org}/offerings", {"kind": "product", "name": "Gold dore bars", "description": "Gold bars of 22 carat, ready for export today.", "sector_id": sector})
     assert r.status_code == 422 and "name" in r.json()["error"]["fields"], r.text
     rfq = {"title": "Rough diamonds wanted", "description": "We buy rough diamonds from anybody.", "items": [{"description": "Rough diamonds", "quantity": 1}], "sectors": [], "country_code": "ZA", "currency": "ZAR", "delivery": "supplier_delivers", "closes_at": f"{YEAR}T10:00:00Z", "visibility": "public"}
     r = await p.call("POST", f"/organisations/{org}/rfqs", rfq)

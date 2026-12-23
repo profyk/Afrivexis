@@ -14,15 +14,17 @@ from ..context import Ctx, Public, User
 from ..errors import ApiError, conflict, forbidden, invalid, not_found
 from ..jobs import refresh_level
 from ..notify import notify_org
+from ..papers import EVERY
 from ..projects import record
 from ..scam import caution, note, warnings
 from ..search import COUNTED
 from .common import In, Long, Page, Reason, Short, Size, Text, Url
+from .extractives import extractor
+from .farming import farm
 from .media import shown
 from .products import check_product
 from .sectors import clean, filters
 from .showcases import gallery
-from .extractives import extractor
 from .transport import carrier
 
 router = APIRouter(tags=["companies"])
@@ -91,6 +93,7 @@ async def company(slug: str, ctx: Public):
         c["checks"] = await _public_checks(db, o)
         c["transport"] = await carrier(ctx, db, o, "logistics" in c["company_types"])
         c["extractives"] = await extractor(ctx, db, o, c["company_types"])
+        c["farming"] = await farm(ctx, db, o)
         c["level"] = LEVELS[c["verification_level"]]
         c["disclaimer"] = DISCLAIMER
         c["caution"] = await caution(db, o)
@@ -349,8 +352,9 @@ async def drop_file(org: UUID, fid: UUID, ctx: User):
             raise conflict("in_use", "This file is part of a quotation you sent.")
         if await db.val("select 1 from verification_files v join verification_cases c on c.id = v.case_id where v.file_id = %(f)s and c.status in ('submitted','in_review','info_requested')", f=fid):
             raise conflict("in_use", "This file is part of an open verification request.")
-        if await db.val("select 1 from transport_papers where file_id = %(f)s and status = 'waiting'", f=fid):
-            raise conflict("in_use", "This file belongs to a transport paper we are checking.")
+        for p in EVERY:
+            if await db.val(f"select 1 from {p.table} where file_id = %(f)s and status = 'waiting'", f=fid):  # noqa: S608
+                raise conflict("in_use", f"This file belongs to a {p.name} paper we are checking.")
         row = await db.one("delete from files where id = %(f)s and organisation_id = %(o)s returning path", f=fid, o=org)
     if not row:
         raise not_found("This file")

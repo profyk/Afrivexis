@@ -292,3 +292,18 @@ test("a truck company advertises a route across a border, staff confirm the perm
   await page.goto("/transport"); await page.getByLabel("From", { exact: true }).fill("durban"); await page.getByLabel("To", { exact: true }).fill(town.toLowerCase()); await page.getByRole("button", { name: "Show results" }).click(); await page.getByRole("link", { name: title }).click();
   await expect(page.getByText("Cross-Border Road Transport Act 4 of 1998")).toBeVisible(); await expect(page.getByText("It does not mean that a union supports a company")).toBeVisible(); await expect(page.getByText(number)).toHaveCount(0); await expect(page.getByRole("link", { name: "Sign in to ask the carrier" })).toBeVisible();
 });
+
+test("a mining company sends its paper, staff confirm it and read the advert, and a visitor finds it with checks to do before paying", async ({ browser, page }) => {
+  const title = `Demo manganese ${unique()}`, miner = await as(browser, "buyer"), staff = await as(browser, "review");
+  await miner.goto(`${PORTAL}/orgs`); const base = PORTAL + (await miner.getByRole("main").getByRole("link", { name: "Demo Ridge Minerals" }).getAttribute("href"));
+  await miner.goto(`${base}/extractives`); await miner.getByRole("button", { name: "Add an advert" }).click(); const f = dialog(miner);
+  await f.getByLabel("What do you do?").selectOption("traded_minerals"); await f.getByLabel("Manganese").check(); await f.getByLabel("Title").fill("Gold bars, 22 carat"); await f.getByLabel("Describe it").fill("Lumpy ore from one mine, loaded on your truck."); await f.getByLabel("Town or mine").fill("Hotazel"); await f.getByLabel("How does the buyer get it?").selectOption("collect");
+  await f.getByLabel("We follow the rules for this work").check(); await f.getByRole("button", { name: "Save" }).click(); await expect(f.getByText("Nobody may offer or ask for gold or platinum").first()).toBeVisible();
+  await f.getByLabel("Title").fill(title); await f.getByRole("button", { name: "Save" }).click(); await expect(f).toHaveCount(0);
+  const row = miner.getByRole("listitem").filter({ hasText: title }); await expect(row.getByText("In review")).toBeVisible();
+  await page.goto(`/mining-oil-gas?q=${encodeURIComponent(title)}`); await expect(page.getByText("No checked supplier matches yet")).toBeVisible();
+  await staff.goto(`${ADMIN}/admin/extractives`); await staff.getByRole("button", { name: "Adverts" }).or(staff.getByRole("tab", { name: "Adverts" })).click(); const card = staff.getByRole("listitem").filter({ has: staff.getByRole("heading", { name: title }) }); await card.getByRole("button", { name: "Approve" }).click(); const d = dialog(staff);
+  await d.getByLabel("Reason").fill("It fits the paper about the source"); await d.getByRole("button", { name: "Save" }).click(); await expect(card).toHaveCount(0);
+  await miner.reload(); await expect(row.getByText("Public", { exact: true })).toBeVisible();
+  await page.reload(); await page.getByRole("link", { name: title }).click(); await expect(page.getByRole("heading", { name: "Before you pay" })).toBeVisible(); await expect(page.getByText("DEMO-0000")).toHaveCount(0); await expect(page.getByText("never holds money")).toBeVisible();
+});

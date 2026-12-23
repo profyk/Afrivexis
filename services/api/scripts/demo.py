@@ -102,6 +102,38 @@ async def main() -> None:
         await carry(freight, "road", "Containers from Durban harbour to Gaborone", "Import containers to Botswana, with customs papers prepared by your agent.", ("Durban", "ZA"), ("Gaborone", "BW"), ["containers"], "on_request", 28, None, None)
         await carry(trains, "rail", "Bulk trains, Kimberley to Gqeberha", "Ore, grain and containers by train, on fixed days. We arrange the trucks at both ends with registered partners.", ("Kimberley", "ZA"), ("Gqeberha", "ZA"), ["bulk", "containers"], "weekly", 4000, None, None, vehicles="Two locomotives and sixty wagons")
         growers = await db.val("select organisation_id from company_profiles where slug = 'demo-valley-growers'")
+
+        async def grow(kind: str, name: str, text: str, quantity: int, unit: str, often: str, start: int, end: int, price: float | None, price_unit: str | None, **kw) -> None:
+            await db.insert("farm_produce", organisation_id=growers, kind=kind, name=name, description=f"{text}\n\n{DEMO}", quantity=quantity, unit=unit, how_often=often, available_from=today + timedelta(days=start), available_until=today + timedelta(days=end), price_from=price, currency="ZAR" if price else None, price_unit=price_unit,
+                            country_code="ZA", promised_at=now, promised_by=ids["buyer"], created_by=ids["buyer"], **({"town": "Tzaneen", "region_id": region.get("Limpopo"), "handover": "both"} | kw))
+
+        await db.insert("farm_papers", organisation_id=growers, requirement_code="za_farm_mark", details="Demo: our mark is registered.", number="DEMO-0000", created_by=ids["buyer"], status="confirmed", source="Made-up check for the demo", note="Confirmed for the demo", confirmed_until=today + timedelta(days=200), reviewed_by=ids["review"], reviewed_at=now)
+        await db.insert("farm_papers", organisation_id=growers, requirement_code="za_farm_premises", details="Demo: certificate for our packing kitchen.", number="DEMO-0000", created_by=ids["buyer"])
+        await grow("fruit", "Hass avocados", "Picked by hand and sorted by size. Forty small farms fill one order together.", 20, "tonne", "monthly", 0, 90, 24, "kg", quality="class_1", pack="4 kg cartons", cold_store=True, several_farms=True, exports_to=["BW", "NA"])
+        await grow("vegetables", "Spinach", "Cut and tied in the morning.", 400, "bunch", "weekly", 0, 60, 12, "bunch", quality="class_1", handover="collect")
+        await grow("vegetables", "Butternut", "Dry and hard, ready for storage.", 600, "bag", "once", 21, 80, None, None, quality="unclassified", pack="10 kg bags")
+        await grow("eggs", "Large eggs", "Sorted and packed on the farm.", 150, "tray", "weekly", 0, 120, 75, "tray", pack="30 eggs in a tray", handover="deliver")
+        await grow("livestock", "Bonsmara heifers", "Eighteen months old, raised on the farm.", 12, "head", "once", 0, 30, None, None, healthy_at=now, handover="collect")
+        await grow("processed", "Mango atchar", "Made in our own kitchen. This one waits for a paper, so buyers do not see it.", 200, "each", "monthly", 0, 120, 48, "jar", pack="800 g jars")
+
+        # Mining, oil and gas: one company with everything confirmed, and one that still waits for a gas paper.
+        ridge = await org("buyer", "Demo Ridge Minerals", "demo-ridge-minerals", ["mining"], "Emalahleni", "Mpumalanga", ["mining"], "Coal and chrome with a test report for every batch", "A small trading and crushing company.")
+        fuels = await org("buyer", "Demo Savanna Fuels", "demo-savanna-fuels", ["oil_gas"], "Polokwane", "Limpopo", ["oil_gas"], "Diesel and gas brought to farms, sites and kitchens", "A small family fuel company.")
+
+        async def dig(org: str, activity: str, title: str, text: str, offers: list[str], place: str, province: str, looked: bool = True, **kw) -> None:
+            a = await db.insert("extractives_adverts", organisation_id=org, activity=activity, title=title, description=f"{text}\n\n{DEMO}", offers=offers, place=place, region_id=region.get(province), promised_at=now, promised_by=ids["buyer"], created_by=ids["buyer"], **kw)
+            if looked:
+                await db.run("update extractives_adverts set review_status = 'approved', review_note = 'Looked at for the demo', reviewed_by = %(u)s, reviewed_at = now() where id = %(a)s", a=a["id"], u=ids["review"])
+
+        for who, codes in ((ridge, ("ext_source", "ext_injury", "ext_workers")), (fuels, ("ext_wholesale", "ext_fuel_source", "ext_injury"))):
+            for code in codes:
+                await db.insert("extractives_papers", organisation_id=who, requirement_code=code, details="Demo: see the number on the paper.", number="DEMO-0000", created_by=ids["buyer"], status="confirmed", source="Made-up check for the demo", note="Confirmed for the demo", confirmed_until=today + timedelta(days=200), reviewed_by=ids["review"], reviewed_at=now)
+        await db.insert("extractives_papers", organisation_id=fuels, requirement_code="ext_gas_storage", details="Demo: certificate for our gas store.", number="DEMO-0000", created_by=ids["buyer"])
+        await dig(ridge, "traded_minerals", "Washed coal for boilers", "Washed and screened peas, loaded from Monday to Saturday. You get the test report of the batch before you pay.", ["coal"], "Emalahleni", "Mpumalanga", grade="Heat value 26, ash 14%", tested_by="Made-up laboratory, this month", monthly_volume=4000, volume_unit="tonnes", minimum_order="One truck, 34 tonnes", delivery="both", price_from=1150, currency="ZAR", price_unit="tonne")
+        await dig(ridge, "traded_minerals", "Chrome concentrate", "From one mine, with the papers of its mining right for each load.", ["chrome"], "Rustenburg", "North West", grade="Chrome 42%, moisture 6%", monthly_volume=1500, volume_unit="tonnes", delivery="collect")
+        await dig(ridge, "mining_services", "Crushing and screening at your site", "A mobile crusher with a trained crew of eight. We bring our own water truck.", ["crushing_screening", "contract_mining"], "Emalahleni", "Mpumalanga", price_from=68, currency="ZAR", price_unit="tonne")
+        await dig(fuels, "fuel_bulk", "Diesel for farms and building sites", "Diesel with 50 parts of sulphur, measured by the meter on our truck. You may take a sample before we pump.", ["diesel"], "Polokwane", "Limpopo", monthly_volume=300000, volume_unit="litres", minimum_order="1 500 litres", delivery="delivered")
+        await dig(fuels, "lpg", "Gas in cylinders of 19 and 48 kg", "This one waits for a paper, so buyers do not see it.", ["lpg"], "Polokwane", "Limpopo", looked=False, delivery="delivered")
         bank = await org("bank", "Demo Community Bank", "demo-community-bank", ["finance_services"], "Johannesburg", "Gauteng", ["professional_services"], "Teaching people how money works", "A made-up bank.", kind="institution", institution_type="bank", institution_status="approved", official_url="https://demo.test")
         city = await org("city", "Demo City Municipality", "demo-city-municipality", ["government"] if "government" in sector else [], "Demo City", "Eastern Cape", [], "A made-up municipality", "Used to show how an official body shares its notices.", kind="institution", institution_type="government", institution_status="approved", official_url="https://demo.test", publisher_domains=["demo.test"], publisher_until=today + timedelta(days=365), publisher_set_by=ids["admin"], publisher_evidence="Demo only", supplies=False)
 

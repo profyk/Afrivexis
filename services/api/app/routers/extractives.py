@@ -1,6 +1,6 @@
 """Mining, and oil and gas. An advert is public only while a person has confirmed every paper the law asks for on that work, and has looked at the advert itself.
 Frauds with fuel, gold and mining rights are common here, so forbidden.py also refuses some offers outright."""
-from datetime import UTC, date, datetime
+from datetime import UTC, datetime
 from decimal import Decimal
 from typing import Annotated, Any, Literal
 from uuid import UUID
@@ -13,6 +13,7 @@ from ..db import Db
 from ..errors import conflict, invalid, not_found
 from ..forbidden import refuse
 from ..notify import notify_org
+from ..papers import EXTRACTIVES, PaperIn, PaperReview
 from ..scam import caution, note, warnings
 from ..search import COUNTED
 from .common import In, Page, Reason, Short, Size
@@ -67,7 +68,7 @@ async def one(aid: UUID, ctx: Public):
         if not a:
             raise not_found("This advert")
         a.pop("search")
-        a["papers"] = await PAPERS.confirmed(db, a["organisation_id"], "%(work)s = any(r.activities)", work=a["activity"])
+        a["papers"] = await EXTRACTIVES.confirmed(db, a["organisation_id"], "%(work)s = any(r.activities)", work=a["activity"])
         a["caution"] = await caution(db, a["organisation_id"])
         a["warnings"] = await warnings(db, a["title"], a["description"])
     return a
@@ -78,7 +79,7 @@ async def extractor(ctx: Ctx, db: Db, org: UUID, types: list[str]) -> dict[str, 
     if not await ctx.on("extractives"):
         return None
     adverts = await db.all(f"select {CARD} from public_extractives a where a.organisation_id = %(o)s order by a.title limit 20", o=org)  # noqa: S608
-    return {"adverts": adverts, "papers": await PAPERS.confirmed(db, org)} if adverts or {"mining", "oil_gas"} & set(types) else None
+    return {"adverts": adverts, "papers": await EXTRACTIVES.confirmed(db, org)} if adverts or {"mining", "oil_gas"} & set(types) else None
 
 
 # ---------- The company's own pages ----------
@@ -96,16 +97,23 @@ async def _here(ctx: Ctx, org: UUID, perm: str) -> str:
 @router.get("/organisations/{org}/extractives")
 async def mine(org: UUID, ctx: User):
     country = await _here(ctx, org, "org.read")
-    edit = await ctx.can(org, "company.edit")
+    docs, edit = await ctx.can(org, "docs.read"), await ctx.can(org, "company.edit")
     async with ctx.db.system() as db:
         adverts = await db.all("""select a.*, a.monthly_volume::float8 as monthly_volume, a.price_from::float8 as price_from, app.may_extract(a.organisation_id, a.activity) as open,
             array(select app.extractives_missing(a.organisation_id, a.activity)) as missing from extractives_adverts a where a.organisation_id = %(o)s order by a.created_at""", o=org) if edit else []
         used = {r["activity"] for r in await db.all("select distinct activity from extractives_adverts where organisation_id = %(o)s", o=org)}
         published = await db.val("select published from company_profiles where organisation_id = %(o)s", o=org)
-        needs = await PAPERS.needs(ctx, db, org, country, lambda n: bool(used & set(n["activities"])))
+        needs = await EXTRACTIVES.needs(db, org, country, docs)
+    for n in needs:
+        n["used"] = bool(used & set(n["activities"]))
     for a in adverts:
         a.pop("search")
     return {"country_code": country, "published": published, "needs": needs, "adverts": adverts, "can_send": await ctx.can(org, "docs.manage"), "can_edit": edit}
+
+
+@router.put("/organisations/{org}/extractives/papers/{code}")
+async def send_paper(org: UUID, code: str, body: PaperIn, ctx: User):
+    return await EXTRACTIVES.send(ctx, org, await _here(ctx, org, "docs.manage"), code, body)
 
 
 class AdvertIn(In):
@@ -218,3 +226,14 @@ async def decide(aid: UUID, body: AdvertReview, ctx: User):
     await ctx.audit("extractives.advert_approved" if body.approve else "extractives.advert_refused", org=a["organisation_id"], target=("extractives", aid), reason=body.note)
     await notify_org(ctx.db, a["organisation_id"], "company.edit", "verification", f"{'Buyers can see your advert' if body.approve else 'Please change your advert'}: {a['title']}", body.note, f"/orgs/{a['organisation_id']}/extractives")
     return {"ok": True}
+
+
+# ---------- Staff check the papers ----------
+@desk.get("")
+async def queue(ctx: User, status: Literal["waiting", "confirmed", "refused"] = "waiting"):
+    return await EXTRACTIVES.queue(ctx, status)
+
+
+@desk.post("/{pid}")
+async def review(pid: UUID, body: PaperReview, ctx: User):
+    return await EXTRACTIVES.review(ctx, pid, body)

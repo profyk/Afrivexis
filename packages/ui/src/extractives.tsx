@@ -1,4 +1,4 @@
-import { count, day, EXTRACTIVE_WORK, HANDOVER, offerLabels, VOLUME, type Row } from "@afrivexis/shared";
+import { count, day, EXTRACTIVE_WORK, EXTRACTIVE_HANDOVER, offerLabels, VOLUME, type Row } from "@afrivexis/shared";
 import { Tile } from "./icon";
 import Link from "./link";
 import { price } from "./lists";
@@ -7,7 +7,7 @@ import { Badge, Note } from "./ui";
 
 export const work = (a: Row) => EXTRACTIVE_WORK[a.activity as keyof typeof EXTRACTIVE_WORK];
 export const amount = (a: Row) => a.monthly_volume ? `${count(a.monthly_volume)} ${VOLUME[a.volume_unit as keyof typeof VOLUME]} a month` : null;
-export const handover = (a: Row) => a.delivery ? HANDOVER[a.delivery as keyof typeof HANDOVER] : null;
+export const handover = (a: Row) => a.delivery ? EXTRACTIVE_HANDOVER[a.delivery as keyof typeof EXTRACTIVE_HANDOVER] : null;
 export const WorkIcon = ({ field, big }: { field: string; big?: boolean }) => <Tile icon={field === "oil_gas" ? "flame-outline" : "layers-outline"} look={field === "oil_gas" ? "clay" : "navy"} big={big} />;
 export function ExtractiveRow({ a }: { a: Row }) {
   return <li className="card card-link flex gap-4"><span className="max-sm:hidden"><WorkIcon field={a.field} /></span><div className="min-w-0 grow"><div className="flex flex-wrap items-center gap-2 text-[.925rem]"><span className="font-semibold text-bronze">{work(a)}</span><Badge tone="good">Licence and papers confirmed</Badge></div>
