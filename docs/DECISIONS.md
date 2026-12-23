@@ -55,7 +55,8 @@
 | The five African Union regions | Build | A public standard that covers every country |
 | Buyers choose a supplier only after the closing time | Build | The same time for every supplier |
 | Admin panel on the website only | Build | Staff work needs a large screen, and the store app stays simple |
-| Truck and train companies are public only after a person confirmed their legal papers | Build, **not confirmed by Profy** | A false or missing paper can cost a client the load, or a life. The staff work is the price |
+| Transport companies are public only after a person confirmed their legal papers | Build, **not confirmed by Profy** | A false or missing paper can cost a client the load, or a life. The staff work is the price |
+| South African transport companies may advertise routes to any country. Companies from other countries wait until their own law is read | Build, **not confirmed by Profy** | Air and sea cargo crosses borders by nature, but we can only check papers under rules we have read |
 | Unions and labour agreements are named as rules, never as support | Build | Nobody may think that a union backs a company |
 | No sales inside the phone app | Build | Store rules on subscriptions |
 | No codes by text message | Build | Phone numbers can be taken over |

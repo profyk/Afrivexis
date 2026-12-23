@@ -1,6 +1,6 @@
 # Database tables
 
-Made by `scripts/reference.py`. 163 tables in the private schema `app`. Row-level security is on for every one.
+Made by `scripts/reference.py`. 166 tables in the private schema `app`. Row-level security is on for every one.
 
 ## access_areas
 
@@ -284,6 +284,24 @@ Rules: er_host (update), er_read (select). Indexes: event_registrations_pkey.
 
 Rules: ev_edit (all), ev_read (select). Indexes: events_by_merchant, events_pkey.
 
+## farm_papers
+
+`id` uuid required, `organisation_id` uuid required → organisations, `requirement_code` text required → farm_requirements, `applies` boolean required, `details` text required, `number` text, `valid_until` date, `file_id` uuid → files, `status` text required, `source` text, `note` text, `confirmed_until` date, `reviewed_by` uuid → users, `reviewed_at` timestamp with time zone, `created_by` uuid required → users, `created_at` timestamp with time zone required
+
+Rules: r (select). Indexes: farm_paper_confirmed, farm_paper_waiting, farm_papers_pkey, farm_papers_queue.
+
+## farm_produce
+
+`id` uuid required, `organisation_id` uuid required → organisations, `kind` text required, `name` text required, `description` text, `quality` text, `quantity` numeric(14,2) required, `unit` text required, `pack` text, `how_often` text required, `available_from` date required, `available_until` date required, `town` text required, `region_id` uuid → country_regions, `country_code` character(2) required → country_config, `handover` text required, `cold_store` boolean required, `several_farms` boolean required, `exports_to` text[] required, `claim_proof` text, `price_from` numeric(16,2), `currency` character(3), `price_unit` text, `is_public` boolean required, `sold_out` boolean required, `promised_at` timestamp with time zone, `promised_by` uuid → users, `healthy_at` timestamp with time zone, `created_by` uuid → users, `created_at` timestamp with time zone required, `updated_at` timestamp with time zone required, `search` tsvector
+
+Rules: r (select), w (all). Indexes: farm_produce_open, farm_produce_org, farm_produce_pkey, farm_produce_search.
+
+## farm_requirements
+
+`code` text required, `country_code` character(2) required → country_config, `rule_code` text required → trade_rules, `produce` text[] required, `title` text required, `ask` text required, `how_to_check` text required, `may_not_apply` boolean required, `sort` integer required, `active` boolean required
+
+Rules: r (select). Indexes: farm_requirements_pkey.
+
 ## feature_flags
 
 `key` text required, `enabled` boolean required, `description` text required, `updated_by` uuid → users, `updated_at` timestamp with time zone required, `area` text required, `staff_preview` boolean required, `before_on` text
@@ -294,7 +312,7 @@ Rules: read_all (select), staff_flags (update). Indexes: feature_flags_pkey.
 
 `id` uuid required, `organisation_id` uuid → organisations, `user_id` uuid → users, `uploaded_by` uuid required → users, `purpose` text required, `path` text required, `filename` text required, `mime` text required, `size_bytes` integer required, `sha256` text required, `scanned_at` timestamp with time zone required, `is_public` boolean required, `created_at` timestamp with time zone required
 
-Rules: files_read (select), files_transport (select). Indexes: files_path_key, files_pkey.
+Rules: files_farming (select), files_read (select), files_transport (select). Indexes: files_path_key, files_pkey.
 
 ## follows
 
@@ -406,9 +424,9 @@ Rules: r (select). Indexes: legal_documents_pkey.
 
 ## media
 
-`id` uuid required, `organisation_id` uuid required → organisations, `story_id` uuid → stories, `opportunity_id` uuid → opportunities, `offering_id` uuid → company_offerings, `kind` text required, `about` text required, `path` text, `width` integer, `height` integer, `size_bytes` integer, `small_bytes` integer, `provider` text, `video_id` text, `upload_id` text, `asset_id` text, `seconds` integer, `status` text required, `reviewed_by` uuid → users, `reviewed_at` timestamp with time zone, `plays` integer required, `enquiries` integer required, `sort` integer required, `created_by` uuid required → users, `created_at` timestamp with time zone required, `check_status` text required, `warnings` text[] required, `checked_at` timestamp with time zone, `check_tries` integer required, `check_next` timestamp with time zone required, `look` bit(64), `project_id` uuid → projects, `showcase_id` uuid → showcases, `stage` text
+`id` uuid required, `organisation_id` uuid required → organisations, `story_id` uuid → stories, `opportunity_id` uuid → opportunities, `offering_id` uuid → company_offerings, `kind` text required, `about` text required, `path` text, `width` integer, `height` integer, `size_bytes` integer, `small_bytes` integer, `provider` text, `video_id` text, `upload_id` text, `asset_id` text, `seconds` integer, `status` text required, `reviewed_by` uuid → users, `reviewed_at` timestamp with time zone, `plays` integer required, `enquiries` integer required, `sort` integer required, `created_by` uuid required → users, `created_at` timestamp with time zone required, `check_status` text required, `warnings` text[] required, `checked_at` timestamp with time zone, `check_tries` integer required, `check_next` timestamp with time zone required, `look` bit(64), `project_id` uuid → projects, `showcase_id` uuid → showcases, `stage` text, `produce_id` uuid → farm_produce
 
-Rules: r (select). Indexes: media_checks_due, media_offering, media_opportunity, media_org, media_pkey, media_project, media_same_video, media_showcase, media_story, media_upload_id_key, media_waiting.
+Rules: r (select). Indexes: media_checks_due, media_offering, media_opportunity, media_org, media_pkey, media_produce, media_project, media_same_video, media_showcase, media_story, media_upload_id_key, media_waiting.
 
 ## member_roles
 
@@ -868,7 +886,7 @@ Rules: everyone_reads (select). Indexes: trade_areas_pkey.
 
 ## trade_rules
 
-`id` uuid required, `code` text required, `topic` text required, `area_code` text → trade_areas, `country_code` character(2), `audience` text required, `title` text required, `body` text required, `source_url` text required, `checked_on` date required, `check_again_on` date required, `sort` integer required, `active` boolean required, `updated_by` uuid → users, `updated_at` timestamp with time zone required
+`id` uuid required, `code` text required, `topic` text required, `area_code` text → trade_areas, `country_code` character(2), `audience` text required, `title` text required, `body` text required, `source_url` text required, `checked_on` date required, `check_again_on` date required, `sort` integer required, `active` boolean required, `updated_by` uuid → users, `updated_at` timestamp with time zone required, `produce` text[] required
 
 Rules: everyone_reads (select). Indexes: trade_rules_code_key, trade_rules_pkey.
 

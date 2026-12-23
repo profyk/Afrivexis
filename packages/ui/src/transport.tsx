@@ -20,7 +20,7 @@ export function TransportRow({ t }: { t: Row }) {
 }
 /** The papers a person confirmed, each with the rule behind it. */
 export function Papers({ list }: { list: Row[] }) {
-  return <ul className="rows">{list.map((p) => <li key={p.code} className="py-4"><p className="flex flex-wrap items-center gap-2"><strong>{p.title}</strong>{p.applies ? <Badge tone="good">Confirmed until {day(p.confirmed_until)}</Badge> : <Badge>Does not apply to this company</Badge>}</p>{p.source && <p className="text-soft">Checked {day(p.checked_on)}: {p.source}</p>}{p.law && <p className="mt-1 max-w-[42rem]">{p.law} <Out href={p.source_url}>Read the official source</Out></p>}</li>)}</ul>;
+  return <ul className="rows">{list.map((p) => <li key={p.code} className="py-4"><p className="flex flex-wrap items-center gap-2"><strong>{p.title}</strong>{p.applies ? <Badge tone="good">Confirmed until {day(p.confirmed_until)}</Badge> : <Badge>Does not apply to this company</Badge>}</p>{p.source && <p className="text-soft">Checked {day(p.checked_on)}: {p.source}</p>}{p.law && <p className="mt-1 max-w-[42rem]">{p.law} <Out href={p.source_url}>Read the source</Out></p>}</li>)}</ul>;
 }
 export const NoSupport = () => <p className="mt-3 text-[.95rem] text-soft">Information, not legal advice. We name unions and agreements so that you know which rules hold. It does not mean that a union supports a company or Afrivexis.</p>;
 export function CompanyTransport({ t }: { t: Row }) {

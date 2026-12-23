@@ -107,7 +107,7 @@ test("staff change website wording and a price without code, and both are put ba
 
 test("one person opens a merchant account, posts an offer, and answers the people who write", async ({ page, browser }) => {
   const id = unique(), name = `Demo Thandi Crafts ${id}`, title = `Demo: 200 woven baskets ${id}`; await signIn(page, "youth@demo.test", undefined, PORTAL);
-  const org = await start(page, name, "individual", "Producer or grower"); await expect(page.getByRole("heading", { level: 1, name })).toBeVisible(); await expect(page.getByText("Individual").first()).toBeVisible();
+  const org = await start(page, name, "individual", "Farmer or grower"); await expect(page.getByRole("heading", { level: 1, name })).toBeVisible(); await expect(page.getByText("Individual").first()).toBeVisible();
   await page.getByRole("main").getByRole("link", { name: "Post something" }).first().click(); await page.getByRole("link", { name: "Trade offer" }).click(); await page.waitForURL(`${org}/listings/new?category=trade`);
   await expect(page.getByLabel("This is our own offer")).toBeChecked(); await expect(page.getByLabel("Link to the original notice")).toHaveCount(0);
   await page.getByLabel("Type", { exact: true }).selectOption("supplier_offer"); await page.getByLabel("Title", { exact: true }).fill(title); await page.getByLabel("Description").fill("This is a made-up demo record. Handmade baskets for shops."); await page.getByRole("button", { name: "Send for review" }).click();
@@ -135,7 +135,7 @@ test("the website, the admin panel and the merchant portal stay apart", async ({
 test("a merchant adds pictures, a video and a tutorial, and people see them after our team has looked", async ({ page, browser }) => {
   test.setTimeout(150_000); // public pages are kept for up to a minute
   const id = unique(), name = `Demo Teaching Baker ${id}`, title = `Demo: How to bake for a crowd ${id}`; await signIn(page, "youth@demo.test", undefined, PORTAL);
-  const org = await start(page, name, "individual", "Producer or grower"), photo = { name: "photo.png", mimeType: "image/png", buffer: await page.screenshot() };
+  const org = await start(page, name, "individual", "Farmer or grower"), photo = { name: "photo.png", mimeType: "image/png", buffer: await page.screenshot() };
   const add = async (about: string) => { await page.getByRole("button", { name: "Add a picture" }).first().click(); const d = dialog(page); await d.getByLabel("Picture", { exact: true }).setInputFiles(photo); await d.getByLabel("What does it show?").fill(about); await d.getByLabel("I may use this, and the people in it agree").check(); await d.getByRole("button", { name: "Save" }).click(); await expect(page.getByRole("img", { name: about })).toBeVisible(); };
 
   await page.goto("/portal/post"); await page.getByRole("link", { name: "Tutorial", exact: true }).click(); await page.waitForURL(/stories\/new\?kind=tutorial/);
@@ -297,7 +297,7 @@ test("a truck company advertises a route across a border, staff confirm the perm
   await expect(page.getByText("Cross-Border Road Transport Act 4 of 1998")).toBeVisible(); await expect(page.getByText("It does not mean that a union supports a company")).toBeVisible(); await expect(page.getByText(number)).toHaveCount(0); await expect(page.getByRole("link", { name: "Sign in to ask the company" })).toBeVisible();
 });
 
-test("an air cargo company adds a flight to China and a warehouse, and each asks only what fits", async ({ browser, page }) => {
+test("an air cargo company adds a flight to China, and the form asks only what fits the kind of work", async ({ browser, page }) => {
   const to = `Guangzhou ${unique()}`, title = `Demo parts to ${to}`, air = await as(browser, "buyer");
   await air.goto(`${PORTAL}/orgs`); const base = PORTAL + (await air.getByRole("main").getByRole("link", { name: "Demo Highveld Air Cargo" }).getAttribute("href"));
   await air.goto(`${base}/transport`); await air.getByRole("button", { name: "Add a service" }).click(); const f = dialog(air), kind = f.getByLabel("Kind of service");
