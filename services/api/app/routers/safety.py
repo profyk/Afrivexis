@@ -23,7 +23,7 @@ async def report_made(ctx: Any, report: UUID, kind: str, target: UUID, reason: s
     async with ctx.db.system() as db:
         org = await db.val({
             "company": "select id from organisations where id = %(i)s", "rfq": "select organisation_id from rfqs where id = %(i)s", "event": "select organisation_id from events where id = %(i)s",
-            "message": "select sender_org from messages where id = %(i)s", "opportunity": "select submitted_by_org from opportunities where id = %(i)s", "story": "select organisation_id from stories where id = %(i)s", "media": "select organisation_id from media where id = %(i)s"}.get(kind, "select null::uuid where %(i)s::uuid is null"), i=target)
+            "message": "select sender_org from messages where id = %(i)s", "opportunity": "select submitted_by_org from opportunities where id = %(i)s", "story": "select organisation_id from stories where id = %(i)s", "media": "select organisation_id from media where id = %(i)s", "showcase": "select organisation_id from showcases where id = %(i)s"}.get(kind, "select null::uuid where %(i)s::uuid is null"), i=target)
         need = (await db.val("select value from system_settings where key = 'safety_rules'") or {}).get("urgent_reports", 3)
         people = await db.val("select count(distinct reporter_id) from user_reports where reason in ('scam','abuse') and created_at > now() - interval '30 days' and ((%(o)s::uuid is not null and organisation_id = %(o)s) or target_id = %(t)s) and id <> %(r)s", o=org, t=target, r=report) + 1
         urgent = reason == "scam" or people >= need

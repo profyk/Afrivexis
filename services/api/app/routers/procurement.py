@@ -9,6 +9,7 @@ from uuid import UUID
 from fastapi import APIRouter, Header
 from pydantic import Field
 
+from .. import projects as jobs
 from ..context import Ctx, User
 from ..errors import ApiError, conflict, forbidden, invalid, not_found
 from ..jobs import queue_webhooks
@@ -177,6 +178,8 @@ async def publish(rid: UUID, ctx: User):
         raise conflict("published", "This request is already published.")
     if not r["closes_at"] or r["closes_at"] <= datetime.now(UTC):
         raise invalid("closes_at", "Choose a closing time in the future.")
+    if why := await jobs.blocked(ctx.db, org):
+        raise conflict("on_hold", why)
     invited = [x["organisation_id"] for x in await ctx.db.all("select organisation_id from rfq_invitations where rfq_id = %(r)s", r=rid)]
     if r["visibility"] == "invited" and not invited:
         raise conflict("nobody_invited", "Invite at least one supplier first.")
@@ -215,9 +218,11 @@ async def compare(rid: UUID, ctx: User):
     """Side-by-side comparison for the buyer. Warns when someone belongs to both sides."""
     r = await _rfq(ctx, rid, buyer=True)
     rows = await ctx.db.all("select id, organisation_id, status, currency, total, lead_time_days, valid_until, notes, submitted_at from quotations where rfq_id = %(r)s and status not in ('draft','withdrawn') order by total", r=rid)
+    tracked = await ctx.on("projects")
     async with ctx.db.system() as db:
         for q in rows:
             q["supplier"] = await db.one("select o.id, o.name, o.verification_level, o.verified_on, o.international, o.country_code, c.slug from organisations o join company_profiles c on c.organisation_id = o.id where o.id = %(o)s", o=q["organisation_id"])
+            q["record"] = await jobs.record(db, q["organisation_id"]) if tracked else None
             q["items"] = await db.all("select rfq_item_id, unit_price, note from quotation_items where quotation_id = %(q)s", q=q["id"])
             q["files"] = await db.all("select f.id, f.filename from quotation_files x join files f on f.id = x.file_id where x.quotation_id = %(q)s", q=q["id"])
             q["conflict_of_interest"] = bool(await db.val("select 1 from organisation_members a join organisation_members b on b.user_id = a.user_id and b.status = 'active' where a.organisation_id = %(a)s and b.organisation_id = %(b)s and a.status = 'active'", a=r["organisation_id"], b=q["organisation_id"]))
@@ -257,12 +262,24 @@ async def outcome(rid: UUID, body: OutcomeIn, ctx: User):
             raise not_found("This quotation")
         await db.run("insert into procurement_outcomes (rfq_id, outcome, quotation_id, reason, recorded_by) values (%(r)s, %(o)s, %(q)s, %(n)s, %(u)s)", r=rid, o=result, q=body.quotation_id, n=body.reason, u=ctx.uid)
         await db.run("update rfqs set status = %(s)s where id = %(r)s", s=result, r=rid)
-        quotes = await db.all("update quotations set status = case when id = %(q)s then 'awarded' else 'unsuccessful' end where rfq_id = %(r)s and status in ('submitted','shortlisted') returning id, organisation_id, status", q=body.quotation_id, r=rid)
+        quotes = await db.all("update quotations set status = case when id = %(q)s then 'awarded' else 'unsuccessful' end where rfq_id = %(r)s and status in ('submitted','shortlisted') returning id, organisation_id, status, total, currency", q=body.quotation_id, r=rid)
     await ctx.audit(f"rfq.{result}", org=r["organisation_id"], target=("rfq", rid), changes={"quotation": body.quotation_id}, reason=body.reason)
+    job = None
     for q in quotes:
         won = q["status"] == "awarded"
+        if won and await ctx.on("projects"):
+            job = await _record_job(ctx, r, q)
+            await jobs.tell(ctx.db, job, "contractor", f"You won: {r['title']}", "Agree the start and finish dates with the buyer within 14 days. The job rules apply to this work. Afrivexis is not part of the contract.")
+            continue
         await notify_org(ctx.db, q["organisation_id"], "quote.manage", "rfqs", ("You were selected: " if won else "Not selected this time: ") + r["title"], "The buyer will contact you to agree terms. Afrivexis is not part of the contract." if won else "Thank you for quoting.", f"/rfqs/{rid}")
-    return {"outcome": result}
+    return {"outcome": result, "project_id": job["id"] if job else None}
+
+
+async def _record_job(ctx: Ctx, r: dict[str, Any], q: dict[str, Any]) -> dict[str, Any]:
+    async with ctx.db.system() as db:
+        buyer = await db.val("select name from organisations where id = %(o)s", o=r["organisation_id"])
+    return await jobs.open_project(ctx.db, by=ctx.uid, side="client", origin="rfq", rfq_id=r["id"], contractor_org=q["organisation_id"], client_org=r["organisation_id"], client_name=buyer, kind="services" if r["goods_rfq_id"] else "goods",
+                                   title=r["title"], description=r["description"], country_code=r["country_code"], place=r["delivery_location"], value=q["total"], currency=q["currency"])
 
 
 # ---------- Both sides ----------
@@ -297,6 +314,8 @@ async def get(rid: UUID, ctx: User, org: UUID | None = None):
         r["sectors"] = await db.all("select s.id, s.name from rfq_sectors x join sectors s on s.id = x.sector_id where x.rfq_id = %(r)s", r=rid)
     r["items"] = await ctx.db.all("select id, description, quantity, unit from rfq_items where rfq_id = %(r)s order by sort", r=rid)
     r["is_buyer"] = is_buyer
+    async with ctx.db.system() as db:  # the job record, for the two sides only
+        r["project_id"] = await db.val("select id from projects where rfq_id = %(r)s and %(o)s in (contractor_org, client_org)", r=rid, o=r["organisation_id"]) if is_buyer else await db.val("select id from projects where rfq_id = %(r)s and contractor_org = %(o)s", r=rid, o=org) if org and await ctx.can(org, "quote.read") else None
     r["warnings"] = [] if is_buyer else await warnings(ctx.db, r["title"], r["description"])
     goods = r.pop("goods_rfq_id")
     if is_buyer:
@@ -408,6 +427,8 @@ async def quote(rid: UUID, body: QuoteIn, ctx: User, idempotency_key: Annotated[
     priced = {i.rfq_item_id: i for i in body.items}
     if set(priced) - set(lines):
         raise invalid("items", "One of the items is not part of this request.")
+    if body.submit and (why := await jobs.blocked(ctx.db, org)):
+        raise conflict("on_hold", why)
     if body.submit and set(priced) != set(lines):
         raise invalid("items", "Price every item before you submit.")
     if body.submit and body.valid_until and body.valid_until < date.today():

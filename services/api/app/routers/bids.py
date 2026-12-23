@@ -6,6 +6,7 @@ from uuid import UUID
 
 from fastapi import APIRouter, Response
 
+from .. import projects as jobs
 from ..context import Ctx, Public, User
 from ..db import transaction
 from ..errors import ApiError, conflict, not_found
@@ -79,6 +80,8 @@ async def one(bid: UUID, ctx: User):
     b["match"] = score(await company_facts(ctx.db, b["organisation_id"]), o, s[o["id"]], r[o["id"]], date.today())
     b["opportunity"] = o
     b["questions"] = QUESTIONS
+    async with ctx.db.system() as db:
+        b["project_id"] = await db.val("select id from projects where bid_id = %(b)s", b=bid)
     b["tasks"] = await ctx.db.all("select t.*, p.display_name as assignee, c.name as document, c.valid_until as document_until, c.valid_until < %(d)s as document_expires_first from bid_tasks t left join people p on p.id = t.assigned_to left join compliance_items c on c.id = t.compliance_item_id where t.bid_id = %(b)s order by t.sort, t.created_at",
                                   b=bid, d=o["closes_at"].date() if o["closes_at"] else None)
     must = [t for t in b["tasks"] if t["mandatory"]]
@@ -107,9 +110,31 @@ async def edit(bid: UUID, body: BidEdit, ctx: User):
         vals["submitted_at"] = datetime.now(UTC)
     if body.lead_user and not await ctx.db.val("select 1 from organisation_members where organisation_id = %(o)s and user_id = %(u)s and status = 'active'", o=b["organisation_id"], u=body.lead_user):
         raise not_found("This team member")
+    if "stage" in vals and vals["stage"] != b["stage"] and "won" in (vals["stage"], b["stage"]):
+        await _job_record(ctx, b, vals["stage"] == "won")
     await ctx.db.update("bids", {"id": bid}, vals, "id")
     await ctx.audit("bid.updated", org=b["organisation_id"], target=("bid", bid), changes={k: v for k, v in vals.items() if k in ("stage", "decision")})
-    return {"ok": True}
+    async with ctx.db.system() as db:
+        return {"ok": True, "project_id": await db.val("select id from projects where bid_id = %(b)s", b=bid)}
+
+
+async def _job_record(ctx: Ctx, b: dict[str, Any], won: bool) -> None:
+    """A won bid opens a job record. The buyer confirms it only when the notice is the buyer's own, otherwise our team checks the proof."""
+    async with ctx.db.system() as db:
+        old = await db.one("select id, status from projects where bid_id = %(b)s", b=b["id"])
+        if not won:
+            if old and old["status"] != "agreeing":
+                raise conflict("job_open", "The job for this bid is already under way. End the job first.")
+            if old:
+                await db.run("delete from projects where id = %(p)s", p=old["id"])
+            return
+        if old or not await ctx.on("projects"):
+            return
+        o = await db.one("select id, title, buyer_name, country_code, submitted_by_org, official or own_offer as by_buyer from opportunities where id = %(i)s", i=b["opportunity_id"])
+        assert o
+        client = o["submitted_by_org"] if o["by_buyer"] and o["submitted_by_org"] != b["organisation_id"] and await db.val("select 1 from organisations where id = %(o)s and status = 'active'", o=o["submitted_by_org"]) else None
+    p = await jobs.open_project(ctx.db, by=ctx.uid, side="contractor", origin="bid", bid_id=b["id"], opportunity_id=o["id"], contractor_org=b["organisation_id"], client_org=client, client_name=o["buyer_name"], kind="services", title=o["title"], country_code=o["country_code"])
+    await jobs.tell(ctx.db, p, "client", f"A business says it won this: {o['title']}", "Agree the dates with them, or say that this is not right.", f"job-new:{p['id']}")
 
 
 class TaskIn(In):

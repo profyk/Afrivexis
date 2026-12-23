@@ -7,7 +7,7 @@ The admin panel has its own address: `admin.` before the website's name, for exa
 | Group | What is there |
 |---|---|
 | Research | Opportunities, sources and imports, corrections |
-| Checks | Company verification, due diligence, safety reports, reviews of mentors, events and campaigns |
+| Checks | Jobs and cases, sites and finished work, company verification, due diligence, safety reports, reviews of mentors, events and campaigns |
 | Website | Pages, lessons and legal documents, website wording and notices, languages, sectors |
 | Members | People, organisations, official bodies, messages to us, partnerships |
 | Our team | Regional offices, workforce and roles, tasks, announcements |

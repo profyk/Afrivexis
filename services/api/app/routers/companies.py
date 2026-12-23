@@ -14,12 +14,14 @@ from ..context import Ctx, Public, User
 from ..errors import ApiError, conflict, forbidden, invalid, not_found
 from ..jobs import refresh_level
 from ..notify import notify_org
+from ..projects import record
 from ..scam import caution, note, warnings
 from ..search import COUNTED
 from .common import In, Long, Page, Reason, Short, Size, Text, Url
 from .media import shown
 from .products import check_product
 from .sectors import clean, filters
+from .showcases import gallery
 
 router = APIRouter(tags=["companies"])
 LEVELS = [
@@ -83,6 +85,7 @@ async def company(slug: str, ctx: Public):
             if m["offering_id"] in by:
                 by[m["offering_id"]].append(m)
         c["stories"] = await db.all("select slug, kind, title, summary, promotes, published_at from stories where organisation_id = %(o)s and status = 'live' order by published_at desc limit 6", o=o) if await ctx.on("stories") else []
+        c["record"] = await record(db, o) if await ctx.on("projects") else None
         c["checks"] = await _public_checks(db, o)
         c["level"] = LEVELS[c["verification_level"]]
         c["disclaimer"] = DISCLAIMER
@@ -90,6 +93,7 @@ async def company(slug: str, ctx: Public):
         c["warnings"] = await warnings(db, c["tagline"], c["description"])
         if ctx.maybe_user:
             c["following"] = bool(await db.val("select 1 from follows where user_id = %(u)s and organisation_id = %(o)s", u=ctx.uid, o=o))
+    c["showcases"] = await gallery(ctx, o)
     return c
 
 

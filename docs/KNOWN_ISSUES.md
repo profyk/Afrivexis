@@ -9,9 +9,16 @@
 | Official tenders have no page of their own | "Official notice" opens the eTenders search page | Search there by the reference number, or open the documents listed on the notice |
 | The app has not run on a real phone | Small faults may appear in keyboards, links and sign-in | Make a `preview` build and test on a cheap Android phone and an iPhone |
 | No push notifications | The app shows alerts when opened. Email still arrives | On the [roadmap](ROADMAP.md) |
-| Video upload has not been tried with a real Mux account | Tested with stand-ins only | Follow the Mux steps in [Integrations](INTEGRATIONS.md), then upload one short video |
+| Video upload has not been tried with a real Mux account | Tested with stand-ins only | Nothing for now, uploads are switched off by choice. Before switching them on, follow the Mux steps in [Integrations](INTEGRATIONS.md), then upload one short video |
 | A picture that waits for a check is on a public address | Nobody can guess the address, and nothing links to it. The merchant could share it | Accepted. Refused pictures are deleted within a minute or two |
+| The automatic check can't see what a picture shows | Nudity, violence, children and ID papers get no warning | Accepted by Profy on 23 December 2026 (free checks only). A person looks at everything first |
+| Copies are found by how the whole picture looks | A cropped, turned or mirrored copy is missed, and two alike pictures can be mistaken for copies | Accepted. It is only a warning |
+| The answers of YouTube and Vimeo were tried with stand-ins only | A real answer could differ, for example for a video for adults only | Add one good, one private and one embed-blocked link when the backend is online |
 | Pillow, the picture library, has a known weakness without a fix (CVE-2026-137940) | A special picture can crash its ImageMath part. We never load that part and only open JPG, PNG and WebP | Accepted by Profy on 23 December 2026. When a fix is out, update Pillow and remove the exception in `checks.yml` |
+| We can't see who won an official tender | A job from a tender starts only when the winner or the client records it | Matching official award notices is on the [roadmap](ROADMAP.md) |
+| The phone app has no job pages | People follow jobs in the merchant portal, which works on a phone | On the roadmap |
+| Signed papers are recorded by number | A certificate can't be attached while file upload is off | Connect a virus scanner |
+| The job rules are a draft | Bans and public records of unfinished work carry legal risk | A lawyer checks them before launch |
 | The phone app has no product search | It labels sellers from outside Africa and opens products on the website | On the [roadmap](ROADMAP.md) |
 | Import advice is general, with details for South Africa only | A buyer elsewhere is told to ask their own customs office | A researcher adds each country before it opens |
 | Sanctions lists are checked by hand | A listed company could be missed between yearly checks | Agree with a lawyer which lists apply, then choose a checking service |

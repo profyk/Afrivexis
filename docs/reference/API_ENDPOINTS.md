@@ -1,6 +1,6 @@
 # API endpoints
 
-Made by `scripts/reference.py`. 386 endpoints.
+Made by `scripts/reference.py`. 422 endpoints.
 
 ## Admin
 
@@ -268,7 +268,7 @@ Made by `scripts/reference.py`. 386 endpoints.
 | Method | Address | What it does |
 |---|---|---|
 | GET | `/api/v1/meta` | Meta |
-| GET | `/api/v1/meta/plans` | Plans |
+| GET | `/api/v1/meta/plans` | Uploading videos is left out while no video service is connected, so nobody is promised it. |
 | GET | `/api/v1/meta/sitemap` | How many files the sitemap needs for each kind of page. |
 | GET | `/api/v1/meta/sitemap/{kind}` | Sitemap Part |
 | GET | `/api/v1/meta/pricing` | The plans with the rules around them: free months on a yearly plan, the founding places left and one-off services. |
@@ -411,6 +411,35 @@ Made by `scripts/reference.py`. 386 endpoints.
 | GET | `/api/v1/desk/products` | Queue |
 | POST | `/api/v1/desk/products/{pid}` | Review |
 
+## Projects
+
+| Method | Address | What it does |
+|---|---|---|
+| GET | `/api/v1/organisations/{org}/projects` | Mine |
+| POST | `/api/v1/organisations/{org}/projects` | For work that Afrivexis could not see being won, such as a government tender. A request for prices and a won bid make their own record. |
+| GET | `/api/v1/projects/{pid}` | `org` picks the side for someone who works for both. |
+| POST | `/api/v1/projects/{pid}/ask` | Proposes dates, or new ones. Asking again before the other side answers replaces the first question. |
+| POST | `/api/v1/projects/{pid}/answer` | Answer |
+| POST | `/api/v1/projects/{pid}/end` | Before the dates are agreed, either side can step back. After that both must agree, or our team decides. |
+| POST | `/api/v1/projects/{pid}/start` | Start |
+| POST | `/api/v1/projects/{pid}/updates` | News |
+| POST | `/api/v1/projects/{pid}/finish` | The finished work with its proof. It only counts once the client, or our team, confirms it. |
+| POST | `/api/v1/projects/{pid}/confirm` | Confirm |
+| POST | `/api/v1/projects/{pid}/problem` | Either side can ask our team to look. While we do, the clock stops. |
+| POST | `/api/v1/projects/{pid}/paid` | Paid |
+| POST | `/api/v1/project-cases/{cid}/reply` | Reply |
+| POST | `/api/v1/project-cases/{cid}/appeal` | An Owner can appeal once. This also works while the business is banned. |
+| GET | `/api/v1/desk/projects` | Desk |
+| GET | `/api/v1/desk/projects/{cid}` | A closed case shows its decision. The job itself can only be read while the case waits for us, and never its price. |
+| PUT | `/api/v1/desk/projects/rules` | Set Rules |
+| POST | `/api/v1/desk/projects/cases` | For a report about a business that has no job record here, such as a tender that was abandoned. |
+| POST | `/api/v1/desk/projects/cases/{cid}/hear` | Asks one side to answer something specific. A hold or a ban is only possible after this. |
+| POST | `/api/v1/desk/projects/cases/{cid}/hold` | Only for fraud: no new work while we look. Everything else waits until the business is heard. |
+| POST | `/api/v1/desk/projects/cases/{cid}/lift` | Ends a hold once the business has put things right. A ban ends through an appeal or the suspension desk. |
+| POST | `/api/v1/desk/projects/cases/{cid}` | Decide |
+| POST | `/api/v1/desk/projects/cases/{cid}/second` | A ban needs two people. The second reads the case again and can say no. |
+| POST | `/api/v1/desk/projects/cases/{cid}/appeal` | Decide Appeal |
+
 ## Readiness
 
 | Method | Address | What it does |
@@ -506,6 +535,22 @@ Made by `scripts/reference.py`. 386 endpoints.
 | POST | `/api/v1/admin/sector-fields` | Add Field |
 | PUT | `/api/v1/admin/sector-fields/{fid}` | The key and type never change, so answers already given keep their meaning. |
 
+## Showcases
+
+| Method | Address | What it does |
+|---|---|---|
+| GET | `/api/v1/showcases` | Showcases |
+| GET | `/api/v1/showcases/{slug}` | Showcase |
+| GET | `/api/v1/organisations/{org}/showcases` | Mine |
+| POST | `/api/v1/organisations/{org}/showcases` | Create |
+| GET | `/api/v1/my-showcases/{sid}` | One |
+| PUT | `/api/v1/my-showcases/{sid}` | A change to something the public can read, or that a person is checking, makes it a draft again. |
+| DELETE | `/api/v1/my-showcases/{sid}` | Pictures that are proof on a job stay on the job. |
+| PUT | `/api/v1/my-showcases/{sid}/pictures` | Chooses which pictures from the job may also be public. The others stay private. |
+| POST | `/api/v1/my-showcases/{sid}/status` | Move |
+| GET | `/api/v1/desk/showcases` | Queue |
+| POST | `/api/v1/desk/showcases/{sid}` | Review |
+
 ## Stories
 
 | Method | Address | What it does |
@@ -523,6 +568,7 @@ Made by `scripts/reference.py`. 386 endpoints.
 | POST | `/api/v1/organisations/{org}/media/video` | Add Video |
 | POST | `/api/v1/organisations/{org}/media/upload` | Makes room for one video and answers with the address where the browser sends the file. |
 | DELETE | `/api/v1/organisations/{org}/media/{mid}` | Drop Media |
+| POST | `/api/v1/organisations/{org}/media/{mid}/again` | For a broken video link that the merchant repaired. It then waits for our team once more. |
 | POST | `/api/v1/media/{mid}/played` | Adds one to the merchant's total. We do not keep who watched, and one visitor counts once an hour for each video. |
 | GET | `/api/v1/desk/stories` | Queue |
 | POST | `/api/v1/desk/stories/{sid}` | Review |

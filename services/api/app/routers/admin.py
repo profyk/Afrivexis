@@ -15,6 +15,7 @@ from ..errors import conflict, forbidden, invalid, not_found
 from ..notify import notify, notify_org
 from .common import In, Page, Reason, Short, Size
 from .integrations import CONNECTIONS
+from .stories import WAITING
 
 router = APIRouter(prefix="/admin", tags=["admin"])
 REASONS = Literal["fraud", "false_information", "abuse", "spam", "illegal", "security", "other"]
@@ -39,7 +40,9 @@ QUEUES = {
     "pages": ("content.publish", "select count(*) from articles where status = 'in_review'"),
     "wording": ("site.publish", "select count(*) from site_changes where status = 'in_review'"),
     "events": ("content.publish", "select count(*) from events where status = 'in_review'"),
-    "stories": ("content.publish", "select (select count(*) from stories where status = 'in_review') + (select count(*) from media m left join stories s on s.id = m.story_id where m.status = 'waiting' and (s.id is null or s.status = 'live'))"),
+    "stories": ("content.publish", f"select (select count(*) from stories where status = 'in_review') + (select count(*) from media m left join stories s on s.id = m.story_id left join showcases w on w.id = m.showcase_id where {WAITING})"),  # noqa: S608
+    "showcases": ("content.publish", "select count(*) from showcases where status = 'in_review'"),
+    "projects": ("projects.check", "select count(*) from project_cases k left join projects j on j.id = k.project_id where k.status in ('open','second','appealed') and {c:coalesce(j.country_code, app.org_country(k.organisation_id))}"),
     "products": ("content.publish", "select count(*) from company_offerings f join organisations o on o.id = f.organisation_id and o.international and o.status = 'active' where f.review_status = 'waiting' and f.is_public"),
     "mentors": ("content.publish", "select count(*) from mentor_profiles where status = 'pending'"),
     "tickets": ("tickets.handle|tickets.billing|compliance.manage", "select count(*) from support_tickets where status = 'open' and app.staff_ticket(category, country_code, office_id)"),

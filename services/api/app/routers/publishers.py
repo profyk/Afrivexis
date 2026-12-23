@@ -188,6 +188,10 @@ async def award(org: UUID, oid: UUID, body: AwardIn, ctx: User):
             raise conflict("still_open", "Record an award after the notice closes.")
         row = await db.insert("awards", opportunity_id=oid, created_by=ctx.uid, **body.model_dump())
         await _tell(db, oid, f"Awarded: {o['title']}", f"Awarded to {body.winner_name}.", f"official:{oid}:award:{row['id']}")
+        # Tell the winner to open its job record, but only when one business here has exactly this name.
+        found = await db.all("select id from organisations where lower(trim(name)) = lower(trim(%(n)s)) and status = 'active' and id <> %(o)s limit 2", n=body.winner_name, o=org) if await ctx.on("projects") else []
+        if len(found) == 1:
+            await notify_org(db, found[0]["id"], "projects.manage", "projects", f"Did you win this? {o['title']}", "The buyer published a winner with your name. If it is you, open a job record and agree the dates.", f"/orgs/{found[0]['id']}/projects/new?from={oid}", f"job-award:{oid}")
     await ctx.audit("official.awarded", org=org, target=("opportunity", oid), changes={"winner": body.winner_name})
     return row
 
