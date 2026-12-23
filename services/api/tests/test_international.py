@@ -42,7 +42,7 @@ async def open_seller(name="Pune Mills", **product):
 
 
 async def approve(pid, person=None):
-    editor = person or await staff("super_admin")
+    editor = person or await staff("reviewer")
     row = next(x for x in await editor.get("/desk/products") if x["id"] == pid)
     return await editor.post(f"/desk/products/{pid}", {"approve": True, "note": "Real product, legal goods", "version": row["updated_at"], "looked": True, "allowed": True})
 
@@ -141,7 +141,7 @@ async def test_a_change_needs_a_new_look(anon):
     await owner.put(f"/organisations/{org}/offerings/{pid}", {**PRODUCT, "sector_id": await sector(), "name": "Maize mill with diesel engine"})
     assert (await anon.call("GET", f"/products/{pid}")).status_code == 404
     assert (await anon.get("/companies/change-mills"))["offerings"] == []
-    editor = await staff("super_admin")
+    editor = await staff("reviewer")
     row = next(x for x in await editor.get("/desk/products") if x["id"] == pid)
     yes = {"approve": True, "note": "Looks right", "version": row["updated_at"], "looked": True, "allowed": True}
     assert (await editor.call("POST", f"/desk/products/{pid}", {**yes, "allowed": False})).status_code == 409
