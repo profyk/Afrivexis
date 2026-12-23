@@ -3,7 +3,7 @@ import type { Look, Row } from "@afrivexis/shared";
 /** The categories a merchant account can have, as people meet them. Each one gathers the exact company types kept on the account, so nobody answers the same question twice. */
 export const CATEGORIES: { key: string; label: string; icon: string; look: Look; line: string; types: string[] }[] = [
   { key: "maker", label: "Manufacturer", icon: "cog-outline", look: "navy", line: "Show what you make and answer buyers", types: ["manufacturer"] },
-  { key: "farmer", label: "Farmer or producer", icon: "leaf-outline", look: "green", line: "Offer your harvest and find buyers", types: ["producer", "cooperative"] },
+  { key: "farmer", label: "Farmer", icon: "leaf-outline", look: "green", line: "Sell crops, animals and farm food", types: ["producer", "cooperative"] },
   { key: "trader", label: "Shop or trader", icon: "storefront-outline", look: "clay", line: "Retail, wholesale, import and export", types: ["retailer", "wholesaler", "distributor", "importer", "exporter"] },
   { key: "transport", label: "Transport", icon: "truck-outline", look: "teal", line: "Trucks, trains, storage and delivery", types: ["logistics"] },
   { key: "builder", label: "Builder or contractor", icon: "hammer-outline", look: "gold", line: "Find work and hire a team", types: ["contractor"] },
@@ -19,6 +19,7 @@ const share = (o: Row, category: string) => `/orgs/${o.id}/listings/new?category
 /** Everything a merchant can post. `best` lists the categories that see it first. */
 const KINDS: Kind[] = [
   { key: "official", title: "Official notice", text: "It appears at once when we have confirmed your body, and links to your own website.", icon: "newspaper-outline", look: "navy", to: (o) => `/orgs/${o.id}/official`, needs: "opps.submit", feature: "official_publishers", when: (o) => o.institution_type === "government", best: ["institution"] },
+  { key: "harvest", title: "Harvest or animals", text: "Say what is ready, how much and where. Crops show at once.", icon: "leaf-outline", look: "green", to: (o) => `/orgs/${o.id}/farming`, needs: "company.edit", feature: "farming", when: (o) => !o.international, best: ["farmer"] },
   { key: "product", title: "Product or service", text: "It shows on your public page, where buyers search.", icon: "pricetag-outline", look: "gold", to: (o) => o.international ? `/orgs/${o.id}/selling` : `/orgs/${o.id}/company#offerings`, needs: "company.edit", feature: "companies", best: ["maker", "farmer", "trader", "transport", "builder", "services", "trainer"] },
   { key: "transport", title: "Truck or train service", text: "Advertise your routes. We check the papers the law asks for first.", icon: "truck-outline", look: "teal", to: (o) => `/orgs/${o.id}/transport`, needs: "company.edit", feature: "transport", when: (o) => !o.international, best: ["transport"] },
   { key: "trade", title: "Trade offer", text: "Sell in bulk, look for supply, or find a distributor.", icon: "basket-outline", look: "clay", to: (o) => share(o, "trade"), needs: "opps.submit", best: ["maker", "farmer", "trader", "transport"] },
@@ -49,6 +50,6 @@ export function postable(o: Row, features: Row) {
 export const POSTED: Record<string, { label: string; icon: string; look: Look; answer?: [string, string] }> = {
   opportunity: { label: "Opportunity", icon: "search-outline", look: "navy", answer: ["answer", "answers"] }, rfq: { label: "Request for prices", icon: "document-text-outline", look: "navy", answer: ["quotation", "quotations"] },
   event: { label: "Event", icon: "calendar-outline", look: "teal", answer: ["person registered", "people registered"] }, offering: { label: "Product or service", icon: "pricetag-outline", look: "gold" },
-  transport: { label: "Truck or train service", icon: "truck-outline", look: "teal" }, showcase: { label: "Site or finished work", icon: "business-outline", look: "clay" }, story: { label: "Tutorial or news", icon: "play-circle-outline", look: "gold" }, campaign: { label: "Campaign", icon: "bulb-outline", look: "gold" }, programme: { label: "Programme", icon: "git-network-outline", look: "blue" },
+  produce: { label: "Harvest or animals", icon: "leaf-outline", look: "green" }, transport: { label: "Truck or train service", icon: "truck-outline", look: "teal" }, showcase: { label: "Site or finished work", icon: "business-outline", look: "clay" }, story: { label: "Tutorial or news", icon: "play-circle-outline", look: "gold" }, campaign: { label: "Campaign", icon: "bulb-outline", look: "gold" }, programme: { label: "Programme", icon: "git-network-outline", look: "blue" },
   investor_page: { label: "Investor page", icon: "trending-up-outline", look: "green", answer: ["contact", "contacts"] }, case: { label: "Business case", icon: "rocket-outline", look: "clay", answer: ["contact", "contacts"] },
 };

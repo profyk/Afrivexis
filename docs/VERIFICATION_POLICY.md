@@ -49,6 +49,20 @@ This check stands apart from the levels, and it covers papers for the work, not 
 
 The reviewer asks the office that gave the paper, because false ones are common. A paper is confirmed for one year at most, and never past its own end date. "Does not apply" is an answer that the reviewer checks too, for example when every vehicle is 3,500 kg or lighter. The public sees that a paper is confirmed, where we checked and until when. Numbers, files and the company's own words stay private.
 
+## Farmers
+
+A reviewer confirms each paper with the office that gave it, under Farm papers. The steps are the same as for transport.
+
+| What the farm sells | Papers |
+|---|---|
+| Cattle, sheep, goats, pigs | Registered animal mark |
+| Meat | Registered abattoir, certificate of acceptability |
+| Milk and dairy | Certificate of acceptability, registration with Milk SA or the reason why it does not apply |
+| Prepared food | Certificate of acceptability |
+| Everything else | None before it shows. The farmer agrees to the rules, and the buyer reads them on the page |
+
+A confirmed paper says nothing about quality, or about the health of an animal today. The owner states the health, and the page says so.
+
 ## Opportunities
 
 "Verified active" means a person opened the original notice and compared the title, buyer, closing time and link. The page shows the date. After 14 days the notice joins the queue for a fresh check. "Unverified lead" means it was imported and nobody has compared it yet.

@@ -22,10 +22,13 @@ POSTS: list[tuple[str, str]] = [
     ("events.manage", """select 'event', e.id, e.title, case when e.status = 'published' and e.ends_at < now() then 'finished' else e.status end, e.created_at, e.starts_at, e.kind,
         (select count(*) from event_registrations g where g.event_id = e.id and g.status in ('registered','attended')), 0, '/orgs/' || %(t)s::text || '/events/' || e.id
         from events e where e.organisation_id = %(o)s"""),
-    ("company.edit", """select 'offering', f.id, f.name, case when f.review_status = 'waiting' and f.is_public then 'in_review' when f.review_status = 'refused' then 'refused' when f.is_public and p.published and (f.review_status = 'not_needed' or app.may_sell_here(f.organisation_id)) then 'published' else 'hidden' end, f.created_at, null, f.kind, null, 0, '/orgs/' || %(t)s::text || '/company'
+    ("company.edit", """select 'offering', f.id, f.name, case when f.review_status = 'waiting' and f.is_public then 'in_review' when f.review_status = 'refused' then 'refused' when f.is_public and p.published and (f.review_status = 'not_needed' or app.may_sell_here(f.organisation_id)) then 'published' else 'hidden' end, f.created_at, null::timestamptz, f.kind, null, 0, '/orgs/' || %(t)s::text || '/company'
         from company_offerings f join company_profiles p on p.organisation_id = f.organisation_id where f.organisation_id = %(o)s"""),
     ("company.edit", """select 'transport', t.id, t.title, case when not t.is_public then 'hidden' when p.published and app.may_carry(t.organisation_id, t.mode, t.cross_border, t.dangerous_goods) then 'published' else 'needs_papers' end, t.created_at, null, t.mode, null, 0, '/orgs/' || %(t)s::text || '/transport'
         from transport_services t join company_profiles p on p.organisation_id = t.organisation_id where t.organisation_id = %(o)s"""),
+    ("company.edit", """select 'produce', f.id, f.name, case when not f.is_public then 'hidden' when f.sold_out then 'sold_out' when f.available_until < current_date then 'finished' when not p.published then 'hidden' when not app.may_farm(f.organisation_id, f.kind) then 'needs_papers'
+        when f.kind = 'livestock' and f.healthy_at < now() - interval '30 days' then 'needs_health' else 'published' end, f.created_at, f.available_until::timestamptz, f.kind, null, 0, '/orgs/' || %(t)s::text || '/farming'
+        from farm_produce f join company_profiles p on p.organisation_id = f.organisation_id where f.organisation_id = %(o)s"""),
     ("company.edit", """select 'story', s.id, s.title, s.status, s.created_at, null, s.kind, null, 0, '/orgs/' || %(t)s::text || '/stories/' || s.id
         from stories s where s.organisation_id = %(o)s"""),
     ("company.edit", """select 'showcase', w.id, w.title, w.status, w.created_at, null, w.stage, null, 0, '/orgs/' || %(t)s::text || '/showcases/' || w.id
