@@ -1,6 +1,6 @@
 # API endpoints
 
-Made by `scripts/reference.py`. 528 endpoints.
+Made by `scripts/reference.py`. 538 endpoints.
 
 ## Admin
 
@@ -193,6 +193,21 @@ Made by `scripts/reference.py`. 528 endpoints.
 | POST | `/api/v1/desk/email/preview` | Shows the email with example words. With `send`, it also goes to the person's own inbox, and to nobody else. |
 | GET | `/api/v1/desk/email/log` | Whether emails arrived. Addresses are shortened and the text is never shown, because it belongs to the member. |
 | POST | `/api/v1/desk/email/log/{eid}/retry` | Retry |
+
+## Gaps
+
+| Method | Address | What it does |
+|---|---|---|
+| GET | `/api/v1/gaps` | Gaps |
+| GET | `/api/v1/gaps/{slug}` | One gap, and what Afrivexis already has for someone who wants to fill it. |
+| POST | `/api/v1/gaps/{slug}/idea` | Puts the gap in the person's own list of ideas, where they work it out further. Asking twice gives back the same idea. |
+| GET | `/api/v1/desk/gaps` | Everything |
+| POST | `/api/v1/desk/gaps` | A new gap starts as a draft. |
+| PUT | `/api/v1/desk/gaps/{gid}` | Change |
+| PUT | `/api/v1/desk/gaps/{gid}/status` | Show |
+| POST | `/api/v1/desk/gaps/{gid}/facts` | Add Fact |
+| PUT | `/api/v1/desk/gaps/facts/{fid}` | Check Fact |
+| DELETE | `/api/v1/desk/gaps/facts/{fid}` | Drop Fact |
 
 ## Growth
 

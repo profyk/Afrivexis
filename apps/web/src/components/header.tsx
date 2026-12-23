@@ -10,6 +10,6 @@ const MAIN: [Key, string, string?][] = [["nav.opportunities", "/opportunities"],
 
 export function Header() {
   const { me, meta: { features: f }, t } = useApp();
-  const more: [string, string, string?][] = [["/products", "Products and machinery", "companies"], ["/transport", "Find transport", "transport"], ["/portal", "Merchant portal"], ["/work", "Sites and finished work", "showcases"], ["/news", "Tutorials and news", "stories"], ["/events", t("nav.events"), "events"], ["/assistant", t("nav.assistant"), "assistant"], ["/countries", t("nav.countries"), "country_figures"]];
+  const more: [string, string, string?][] = [["/gaps", "Gaps to fill", "gaps"], ["/money", "Money skills"], ["/products", "Products and machinery", "companies"], ["/transport", "Find transport", "transport"], ["/portal", "Merchant portal"], ["/work", "Sites and finished work", "showcases"], ["/news", "Tutorials and news", "stories"], ["/events", t("nav.events"), "events"], ["/assistant", t("nav.assistant"), "assistant"], ["/countries", t("nav.countries"), "country_figures"]];
   return <Bar aside={[joinAs(), "Sell or invest"]} main={MAIN.filter(([, , k]) => !k || f[k]).map(([k, href]): Item => [href, t(k)])} mine={memberMenu(me, f, t)} more={more.filter(([, , k]) => !k || f[k]).map(([href, l]): Item => [href, l])} />;
 }

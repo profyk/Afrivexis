@@ -14,6 +14,7 @@ Postgres 17 on Supabase. All tables are in a private schema named `app`, which S
 | Buying and selling | `trade_areas`, `trade_area_members`, `trade_rules`, `rfqs`, `quotations`, `procurement_outcomes`, `bids` |
 | Jobs | `projects`, `project_events`, `project_cases`, `org_bans`, `showcases` |
 | Learning and impact | `articles`, `journey_steps`, `journey_progress`, `results`, `metric_definitions` |
+| Gaps to fill | `gaps`, `gap_facts` (each figure, rule or kind of help, with its source and check date) |
 | Investment | `investor_profiles`, `investment_interests`, `diligence_cases` |
 | Website | `site_fields`, `site_changes`, `legal_documents`, `ui_languages` |
 | Control | `feature_flags`, `subscription_plans`, `audit_logs`, `compliance_register` |

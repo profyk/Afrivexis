@@ -292,3 +292,15 @@ test("a truck company advertises a route across a border, staff confirm the perm
   await page.goto("/transport"); await page.getByLabel("From", { exact: true }).fill("durban"); await page.getByLabel("To", { exact: true }).fill(town.toLowerCase()); await page.getByRole("button", { name: "Show results" }).click(); await page.getByRole("link", { name: title }).click();
   await expect(page.getByText("Cross-Border Road Transport Act 4 of 1998")).toBeVisible(); await expect(page.getByText("It does not mean that a union supports a company")).toBeVisible(); await expect(page.getByText(number)).toHaveCount(0); await expect(page.getByRole("link", { name: "Sign in to ask the carrier" })).toBeVisible();
 });
+
+test("a visitor finds a gap and works out the numbers, a member keeps it as an idea, and staff check a figure again", async ({ browser, page }) => {
+  await page.goto("/"); await expect(page.getByRole("heading", { name: "If you consume it, produce it." })).toBeVisible(); await page.getByRole("link", { name: "See the gaps to fill" }).click();
+  await page.getByRole("link", { name: "Make the clothes we wear" }).click(); await expect(page.getByRole("heading", { name: "The gap in figures" })).toBeVisible(); await expect(page.getByText("not a promise that you will earn")).toBeVisible();
+  await page.getByLabel("What one customer pays").fill("140"); await page.getByLabel("What it costs you to make or buy one").fill("90"); await page.getByLabel("Costs every month, even with no sales").fill("3000"); await page.getByLabel("What you need to live on each month").fill("4000"); await expect(page.getByText("140 sales a month")).toBeVisible();
+  await page.getByLabel("What one customer pays").fill("80"); await expect(page.getByText(/sales a month/)).toHaveCount(0);
+  const member = await as(browser, "buyer"); await member.goto("/gaps/clothing"); await member.getByRole("button", { name: "Keep this as my idea" }).click(); await member.waitForURL("**/impact/ideas"); await expect(member.getByRole("main").getByText("Make the clothes we wear").first()).toBeVisible();
+  const staff = await as(browser, "admin"); await staff.goto(`${ADMIN}/admin/gaps`); await staff.getByRole("link", { name: "Spin and weave our own wool" }).click();
+  await staff.getByRole("listitem").filter({ hasText: "Raw wool sold to other countries" }).getByRole("button", { name: "Check or change" }).click(); const d = dialog(staff), again = new Date(Date.now() + 200 * 864e5).toISOString().slice(0, 10);
+  await d.getByLabel("Check again on").fill(again); await d.getByLabel("What you checked").fill("Compared with the official record in this test"); await d.getByRole("button", { name: "Save" }).click(); await expect(d).toHaveCount(0);
+  await staff.reload(); await expect(staff.getByRole("listitem").filter({ hasText: "Raw wool sold to other countries" })).toContainText(String(new Date(again).getFullYear()));
+});

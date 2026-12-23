@@ -87,6 +87,21 @@ The rules live in `trade_areas`, `trade_area_members` and `trade_rules`. The swi
 
 First sources, read on 23 December 2026: the [Department of Trade, Industry and Competition briefing of 17 November 2026](https://www.thedtic.gov.za/wp-content/uploads/PC-Trade-Status-Trade-Relations-Negotiations.-17-Nov-2026.pdf), [SARS on SACU](https://www.sars.gov.za/legal-counsel/international-treaties-agreements/trade-agreements/sacu/), the [AfCFTA rules of origin](https://au-afcfta.org/wp-content/uploads/2024/02/EN-UPDATED-ANNEX-2-JAN-2024.pdf), the [SADC guide](https://www.sadc.int/sites/default/files/2021-08/3._Rules_of_Origin__Exporters_Guide_Manual.pdf) and, for part of the AfCFTA country list, [tralac](https://www.tralac.org/resources/by-region/cfta.html).
 
+## Gaps to fill, and money skills
+
+Our lead quote is "If you consume it, produce it". It stands on the home page and on `/gaps`, and staff change it under Website wording (`home.quote` and `home.quote_text`).
+
+1. A gap is something people buy from abroad, sell raw or still go without. Its page shows the figures, what somebody could make, the jobs it needs, how to start small, what can go wrong, the rules, and money to start with.
+2. It links to suppliers, tenders, funding and rules that are already on Afrivexis, and to a small sum that works out how many sales a month a business needs. What people type there stays on their screen.
+3. A signed-in member can keep a gap as a private idea and work it out in Ideas.
+4. Staff with `gaps.edit` write gaps and facts under Gaps to fill in the admin panel. Only people who may publish pages put a gap on the website or change one that is already there.
+5. Every fact needs an official page, a note on what was checked and a day to look again, at most a year ahead. Two weeks before that day staff get a message. After it the fact is hidden, and a gap without a current figure leaves the website.
+6. An estimate is always called one. We never promise a profit and never say what somebody will earn.
+
+The page `/money` groups the money lessons: manage, run a business, save and invest. The lessons teach how money works. They never name a product to buy, because that would be financial advice, which needs a licence.
+
+The gaps live in `gaps` and `gap_facts`, and the switch is `gaps`. The first trade figures are from the United Nations trade database for 2025, read on 23 December 2026.
+
 ## Quotations
 
 ```mermaid
