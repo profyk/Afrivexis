@@ -7,7 +7,7 @@ runs:
     - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
       with: { node-version: 22, cache: pnpm }
     - uses: astral-sh/setup-uv@36300bab3f61b84e19f32b6bd26b7897f3c7e951 # v10.4.2
-      with: { version: "0.14.0", python-version: "3.13", working-directory: services/api, enable-cache: true, cache-dependency-glob: services/api/uv.lock }
+      with: { version: "0.14.0", python-version: "3.15", working-directory: services/api, enable-cache: true, cache-dependency-glob: services/api/uv.lock }
     - { run: pnpm install --frozen-lockfile, shell: bash }
     - { run: uv sync --frozen, shell: bash, working-directory: services/api }
     - { run: "pnpm exec supabase start -x realtime,imgproxy,postgres-meta,studio,edge-runtime,logflare,vector,supavisor", shell: bash }
