@@ -35,6 +35,20 @@ The checks last one year at most. When they expire, the page and its products le
 
 Each product is looked at by a person as well, before it is public and after every change. That review reads the words, pictures, price and delivery details. It is not a test of the product.
 
+## Truck and train companies
+
+This check stands apart from the levels, and it covers papers for the work, not the quality of the service. South Africa:
+
+| Work | Papers |
+|---|---|
+| Every truck company | Operator cards, professional driving permits, registration with the road freight bargaining council, letter of good standing |
+| Trucks across a border | Also a cross-border permit |
+| Trucks with dangerous goods | Also the dangerous goods paper |
+| Every train company | Railway safety permit, right to use the track, labour agreement for its workers, letter of good standing |
+| Trains with dangerous goods | Also the part of the safety permit that allows it |
+
+The reviewer asks the office that gave the paper, because false ones are common. A paper is confirmed for one year at most, and never past its own end date. "Does not apply" is an answer that the reviewer checks too, for example when every vehicle is 3,500 kg or lighter. The public sees that a paper is confirmed, where we checked and until when. Numbers, files and the company's own words stay private.
+
 ## Opportunities
 
 "Verified active" means a person opened the original notice and compared the title, buyer, closing time and link. The page shows the date. After 14 days the notice joins the queue for a fresh check. "Unverified lead" means it was imported and nobody has compared it yet.

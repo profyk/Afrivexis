@@ -1,4 +1,4 @@
-import { JOB_KIND, MEDIA_STAGE, WORK_KIND, WORK_STAGE, abroad, CATEGORY, COMPANY_TYPE, CONDITION, CURRENCIES, DELIVERY_TERMS, GROUPS, INSTITUTION, ORG_KIND, OWNERSHIP, PAPER, PAY, RESULT, STAGE, STORY, TOPIC, TYPES, INVESTOR, opts, type Option } from "./labels";
+import { CARRIED_BY, CARRY_BY, HOW_OFTEN, LOAD, JOB_KIND, MEDIA_STAGE, WORK_KIND, WORK_STAGE, abroad, CATEGORY, COMPANY_TYPE, CONDITION, CURRENCIES, DELIVERY_TERMS, GROUPS, INSTITUTION, ORG_KIND, OWNERSHIP, PAPER, PAY, RESULT, STAGE, STORY, TOPIC, TYPES, INVESTOR, opts, type Option } from "./labels";
 import type { Row } from "./api";
 
 /** One description of a form, drawn by the website and the phone app. */
@@ -7,6 +7,8 @@ export type Field = {
   kind?: "text" | "long" | "email" | "url" | "tel" | "number" | "money" | "date" | "moment" | "select" | "choice" | "many" | "check" | "password" | "list" | "country" | "region" | "sector" | "sectors" | "countries" | "rows";
   /** A country list that also holds the countries sellers from abroad may come from. */
   world?: boolean;
+  /** A country list with every country in Africa, also those where Afrivexis is not open yet. */
+  africa?: boolean;
   options?: Option[]; optionsFor?: (v: Row) => Option[]; of?: Field[]; addLabel?: string; when?: (v: Row) => boolean; placeholder?: string; group?: string;
 };
 const s = (name: string, label: string, options: Record<string, string>, extra: Partial<Field> = {}): Field => ({ name, label, kind: "select", options: opts(options), ...extra });
@@ -62,6 +64,16 @@ export const importForm: Field[] = [
   { name: "delivers_to", label: "African countries you deliver to", kind: "countries", required: true }, s("delivery_terms", "What the price covers", DELIVERY_TERMS, { required: true, help: "The international delivery terms, Incoterms 2020." }), { name: "hs_code", label: "HS code", help: "Six to ten digits. Buyers need it to look up the import duty." },
   { name: "warranty", label: "Warranty", group: "After the sale" }, { name: "after_sales", label: "Spare parts, installation and repairs in Africa", kind: "long", help: "Say honestly when there is no local support." },
   { name: "lawful", label: "This product is real, ours to sell and legal to export", kind: "check", help: "Never weapons, drugs, copies of a brand, hazardous waste, wildlife, or goods under sanctions." }, { name: "is_public", label: "Show it to buyers once it is approved", kind: "check" }];
+/** A route or service of a truck or train company. Which papers it needs depends on the mode, the countries and dangerous goods. */
+export const transportForm: Field[] = [
+  s("mode", "Carried by", CARRY_BY, { required: true, group: "The service" }), { name: "title", label: "Title", required: true, max: 200, placeholder: "Refrigerated loads, Durban to Johannesburg" },
+  { name: "description", label: "What you offer", kind: "long", required: true, help: "Loading, delivery times, and what a client should prepare." },
+  { name: "from_place", label: "From", required: true, group: "The route", placeholder: "Durban" }, { name: "from_country", label: "Country it starts in", kind: "country", africa: true, required: true }, { name: "to_place", label: "To", required: true, placeholder: "Johannesburg" }, { name: "to_country", label: "Country it ends in", kind: "country", africa: true, required: true },
+  { name: "through", label: "Other countries on the way", kind: "countries", help: "Crossing a border needs a permit, also when you only pass through." }, s("frequency", "How often", HOW_OFTEN, { required: true }), { name: "both_ways", label: "We also take loads back", kind: "check" },
+  m("goods", "What you carry", LOAD, { required: true, group: "The load" }), { name: "dangerous_goods", label: "We carry dangerous goods, such as fuel, gas or chemicals", kind: "check", help: "This needs an extra paper." }, { name: "vehicles", label: "Trucks, trailers or wagons", placeholder: "Eight 34-tonne refrigerated trailers" }, { name: "max_load_tonnes", label: "Heaviest load, in tonnes", kind: "number" },
+  s("carried_by", "Who carries the load?", CARRIED_BY, { required: true, help: "Clients see this. When you hire partners, you answer for their papers too." }), { name: "tracking", label: "Clients can follow the load", kind: "check" }, { name: "insured", label: "We insure the load", kind: "check", help: "Clients see this as stated by you, and may ask for the policy." },
+  { name: "price_from", label: "Price from", kind: "money", group: "Price" }, { ...currency, when: (v) => !!v.price_from, required: true }, { name: "price_unit", label: "Price for", placeholder: "load, tonne, kilometre", when: (v) => !!v.price_from },
+  { name: "promise", label: "We follow the rules for carriers", kind: "check", group: "Our promise", help: "Vehicles or trains are safe. Drivers keep to their hours and rest. Workers get at least the pay and conditions in the agreement that covers them, and are free to join a union or not. We carry nothing that our papers do not allow." }, { name: "is_public", label: "Show it once our papers are confirmed", kind: "check" }];
 export const certificationForm: Field[] = [{ name: "name", label: "Certificate", required: true }, { name: "issuer", label: "Issued by" }, { name: "number", label: "Number", help: "Never shown to the public." }, { name: "valid_until", label: "Valid until", kind: "date" }, { name: "is_public", label: "Show on our page", kind: "check" }];
 export const referenceForm: Field[] = [{ name: "project", label: "Project", required: true }, { name: "client_name", label: "Client" }, { name: "year", label: "Year", kind: "number" }, { name: "description", label: "What you did", kind: "long" }, { name: "client_permission", label: "The client agreed to be named", kind: "check" }, { name: "is_public", label: "Show on our page", kind: "check" }];
 export const paperForm: Field[] = [s("kind", "Kind", PAPER, { required: true }), { name: "name", label: "Name", required: true }, { name: "reference", label: "Reference", help: "Do not add a PIN or password." }, { name: "issued_on", label: "Issued on", kind: "date" }, { name: "valid_until", label: "Valid until", kind: "date", help: "We remind you before this date." }];

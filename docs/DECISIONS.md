@@ -40,6 +40,8 @@
 | Super Admin has no research or moderation work by default | Build | Keeps running the platform apart from judging content |
 | Buyers choose a supplier only after the closing time | Build | The same time for every supplier |
 | Admin panel on the website only | Build | Staff work needs a large screen, and the store app stays simple |
+| Truck and train companies are public only after a person confirmed their legal papers | Build, **not confirmed by Profy** | A false or missing paper can cost a client the load, or a life. The staff work is the price |
+| Unions and labour agreements are named as rules, never as support | Build | Nobody may think that a union backs a company |
 | No sales inside the phone app | Build | Store rules on subscriptions |
 | No codes by text message | Build | Phone numbers can be taken over |
 | Match scores show reasons and never a chance of winning | Build | Nobody can know that chance |

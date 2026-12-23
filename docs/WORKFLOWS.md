@@ -61,6 +61,20 @@ A seller from outside Africa can't post tenders, jobs or news, ask for quotation
 
 The switch `international_sellers` stops all of this at once. African suppliers keep their products.
 
+## Truck and train companies
+
+1. A transport company opens a merchant account and chooses Transport. Its portal page **Trucks and trains** shows what is left to do.
+2. It adds a service: truck or train, route, load, how often, dangerous goods or not, and whether it carries the load itself or hires partners. It agrees to the rules for carriers: safe vehicles, rest for drivers, pay and conditions from the agreement that covers the workers, and freedom to join a union.
+3. The page then asks only for the papers that this work needs. Each one shows the law or labour agreement behind it, with the official source. The company answers in words and a number, or says why a paper does not apply.
+4. A reviewer confirms each paper with the office that gave it, under **Transport papers** in the admin panel, and writes down where and until when. Nobody can approve for their own organisation.
+5. The service is public only while every needed paper is confirmed and the company page is published. When one paper ends, only the services that need it leave the search.
+6. Thirty days before a paper ends, the company gets a reminder. A renewal waits beside the paper that is still valid.
+7. Clients search under **Find transport** by route, kind of load, weight or country, read which papers were confirmed, and write to the carrier. They agree the contract and pay directly.
+
+The public page **Rules for carriers** lists the papers and the rules. The words live in the trade rules with the topic `transport`, so staff change them under Trade rules, and a rule past its check date is hidden until a person reads it again. We name unions and agreements only to say which rules hold, never as support for a company.
+
+A country without a list of papers stays closed: add its rows to `transport_requirements` after a person has read its law. Today that is South Africa only. The switch `transport` turns all of this off at once.
+
 ## Quotations
 
 ```mermaid

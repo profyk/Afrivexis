@@ -23,6 +23,10 @@
 | Import advice is general, with details for South Africa only | A buyer elsewhere is told to ask their own customs office | A researcher adds each country before it opens |
 | Sanctions lists are checked by hand | A listed company could be missed between yearly checks | Agree with a lawyer which lists apply, then choose a checking service |
 | File upload is off | Company papers can be listed with dates, not attached | Connect a virus scanner |
+| No lawyer has read the transport rules | A paper could be missing or described wrongly | Both questions are in the admin panel under Legal and compliance |
+| Transport papers are checked by phone or website, one by one | Slow when many carriers join. The offices offer no automatic check that we know of | Ask the road freight council and the railway regulator for a register we can read |
+| A transport company can still list a plain "service" on its page without papers | Its page then says that no transport papers are confirmed | Accepted. Only Find transport promises confirmed papers |
+| The phone app has no transport search | People use the website, which works on a phone | On the roadmap |
 | WhatsApp message format is unconfirmed | Alerts could be refused by Meta | Try with Meta's test number before turning it on |
 | Four languages are drafts | Wording may be wrong | A fluent speaker checks each in the admin panel |
 | All legal documents are drafts | They say so on the page | Lawyer |

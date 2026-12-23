@@ -78,9 +78,27 @@ async def main() -> None:
         works = await org("owner", "Demo Furniture Works", "demo-furniture-works", ["manufacturing"], "Polokwane", "Limpopo", ["manufacturer"], "School desks and steel furniture, made in Limpopo", "We cut, weld and finish school and office furniture.", verification_level=2, verified_on=today, verification_expires_on=today + timedelta(days=300))
         if not await db.val("select 1 from subscriptions where organisation_id = %(o)s and status = 'active'", o=works):
             await db.insert("subscriptions", organisation_id=works, plan_code="business", note="Demo only", granted_by=ids["admin"])
-        await org("buyer", "Demo Coastal Freight", "demo-coastal-freight", ["logistics"], "Durban", "KwaZulu-Natal", ["logistics"], "Refrigerated and dry loads from Durban to Gauteng", "A small fleet that runs weekly routes.")
+        freight = await org("buyer", "Demo Coastal Freight", "demo-coastal-freight", ["logistics"], "Durban", "KwaZulu-Natal", ["logistics"], "Refrigerated and dry loads from Durban to Gauteng", "A small fleet that runs weekly routes.")
         await org("buyer", "Demo Valley Growers", "demo-valley-growers", ["agriculture"], "Tzaneen", "Limpopo", ["producer", "exporter"], "Avocados and citrus from forty small farms", "A growers' group that packs and exports together.")
         roads = await org("buyer", "Demo Road Builders", "demo-road-builders", ["construction"] if "construction" in sector else [], "Mthatha", "Eastern Cape", ["contractor"], "Gravel roads, culverts and drainage", "A small civil works team with its own grader.")
+        trains = await org("buyer", "Demo Inland Rail", "demo-inland-rail", ["logistics"], "Kimberley", "Northern Cape", ["logistics"], "Bulk and container trains on the freight network", "A small private train company.")
+
+        async def paper(org: str, code: str, details: str, applies: bool = True, confirmed: bool = True) -> None:
+            seen = {"status": "confirmed", "source": "Made-up check for the demo", "note": "Confirmed for the demo", "confirmed_until": today + timedelta(days=200), "reviewed_by": ids["review"], "reviewed_at": now} if confirmed else {}
+            await db.insert("transport_papers", organisation_id=org, requirement_code=code, applies=applies, details=f"Demo: {details}", number="DEMO-0000" if applies else None, created_by=ids["buyer"], **seen)
+
+        async def carry(org: str, mode: str, title: str, text: str, start: tuple[str, str], end: tuple[str, str], goods: list[str], often: str, tonnes: int, price: int | None, unit: str | None, **kw) -> None:
+            await db.insert("transport_services", organisation_id=org, mode=mode, title=title, description=f"{text}\n\n{DEMO}", from_place=start[0], from_country=start[1], to_place=end[0], to_country=end[1], goods=goods, frequency=often, max_load_tonnes=tonnes, price_from=price, currency="ZAR", price_unit=unit, carried_by="own", promised_at=now, promised_by=ids["buyer"], created_by=ids["buyer"], **kw)
+
+        for code, details in {"za_operator": "Eight trucks, each with an operator card.", "za_drivers": "Eleven drivers. We check every permit each month.", "za_council": "Registered with the council.", "za_injury": "Letter of good standing for this year."}.items():
+            await paper(freight, code, details)
+        await paper(freight, "za_border", "Permit for Botswana.", confirmed=False)
+        for code, details in {"za_rail_permit": "Permit to run freight trains.", "za_rail_access": "Access contract with the owner of the track.", "za_injury": "Letter of good standing for this year."}.items():
+            await paper(trains, code, details)
+        await paper(trains, "za_rail_labour", "No agreement covers our workers yet. We follow the basic law on hours and pay.", applies=False)
+        await carry(freight, "road", "Refrigerated loads, Durban to Johannesburg", "Three trips a week with cold trailers. We load at the port or at your cold store, and send the temperature record after each trip.", ("Durban", "ZA"), ("Johannesburg", "ZA"), ["refrigerated", "general"], "weekly", 30, 18500, "load", both_ways=True, tracking=True, insured=True, vehicles="Five refrigerated trailers")
+        await carry(freight, "road", "Containers from Durban harbour to Gaborone", "Import containers to Botswana, with customs papers prepared by your agent.", ("Durban", "ZA"), ("Gaborone", "BW"), ["containers"], "on_request", 28, None, None)
+        await carry(trains, "rail", "Bulk trains, Kimberley to Gqeberha", "Ore, grain and containers by train, on fixed days. We arrange the trucks at both ends with registered partners.", ("Kimberley", "ZA"), ("Gqeberha", "ZA"), ["bulk", "containers"], "weekly", 4000, None, None, vehicles="Two locomotives and sixty wagons")
         growers = await db.val("select organisation_id from company_profiles where slug = 'demo-valley-growers'")
         bank = await org("bank", "Demo Community Bank", "demo-community-bank", ["finance_services"], "Johannesburg", "Gauteng", ["professional_services"], "Teaching people how money works", "A made-up bank.", kind="institution", institution_type="bank", institution_status="approved", official_url="https://demo.test")
         city = await org("city", "Demo City Municipality", "demo-city-municipality", ["government"] if "government" in sector else [], "Demo City", "Eastern Cape", [], "A made-up municipality", "Used to show how an official body shares its notices.", kind="institution", institution_type="government", institution_status="approved", official_url="https://demo.test", publisher_domains=["demo.test"], publisher_until=today + timedelta(days=365), publisher_set_by=ids["admin"], publisher_evidence="Demo only", supplies=False)
