@@ -12,11 +12,13 @@ from uuid import UUID
 
 from fastapi import APIRouter, Header, Query, Request
 
+from .. import mux
 from ..config import Settings, settings
 from ..context import Ctx, Public, User
 from ..db import transaction
 from ..errors import ApiError, conflict, invalid, not_found
 from ..jobs import safe_address
+from ..notify import notify_org
 from ..search import OppFilters, find
 from .common import In, Page, Short, Size, Url, entitlement
 
@@ -28,6 +30,7 @@ inbound = APIRouter(prefix="/webhooks", include_in_schema=False)
 def CONNECTIONS(s: Settings) -> list[tuple[str, str, bool, str]]:  # noqa: N802
     return [("Supabase", "Sign-in, database and private files", bool(s.supabase_url and s.supabase_secret_key), "SUPABASE_URL, SUPABASE_SECRET_KEY"), ("Resend", "Sending email", bool(s.resend_api_key), "RESEND_API_KEY"),
             ("Resend events", "Learning about bounced email", bool(s.resend_webhook_secret), "RESEND_WEBHOOK_SECRET"), ("ClamAV", "Checking uploads for viruses", bool(s.clamav_host), "CLAMAV_HOST"),
+            ("Mux", "Storing and playing uploaded videos", s.videos_enabled, "MUX_TOKEN_ID, MUX_TOKEN_SECRET, MUX_WEBHOOK_SECRET"),
             ("Anthropic", "Written answers from the research assistant", bool(s.anthropic_api_key), "ANTHROPIC_API_KEY"), ("Sentry", "Error reports", bool(s.sentry_dsn), "SENTRY_DSN"), ("Redis", "Shared request limits when several servers run", bool(s.redis_url), "REDIS_URL")]
 
 
@@ -175,6 +178,35 @@ def check_svix(secret: str, headers: Any, body: bytes) -> str:
     if not any(hmac.compare_digest(want, s.split(",", 1)[1]) for s in sigs.split() if s.startswith("v1,")):
         raise ApiError(401, "bad_signature", "The signature is not valid.")
     return mid
+
+
+@inbound.post("/mux")
+async def mux_events(request: Request) -> dict[str, Any]:
+    """Mux says when an uploaded video is ready or could not be read. Events about videos we do not know are left alone."""
+    if not settings().videos_enabled:
+        raise not_found("This page")
+    raw = await request.body()
+    mux.check(request.headers, raw)
+    event: dict[str, Any] = json.loads(raw)
+    kind, data = str(event.get("type")), event.get("data") or {}
+    async with transaction() as db:
+        if not await db.run("insert into webhook_events (provider, event_id, kind) values ('mux', %(i)s, %(k)s) on conflict do nothing", i=str(event.get("id")), k=kind):
+            return {"ok": True, "repeat": True}
+        if kind not in ("video.asset.ready", "video.asset.errored", "video.upload.errored"):
+            return {"ok": True}
+        m = await db.one("select id, organisation_id, about from media where status = 'processing' and (upload_id in (%(u)s, %(d)s) or id::text = %(p)s) for update", u=data.get("upload_id"), d=data.get("id"), p=data.get("passthrough"))
+        if not m:
+            return {"ok": True}
+        play = next((p["id"] for p in data.get("playback_ids") or [] if p.get("policy") == "public"), None)
+        seconds, most = round(data.get("duration") or 0), settings().mux_max_minutes
+        if kind == "video.asset.ready" and play and seconds <= most * 60:
+            await db.run("update media set status = 'waiting', video_id = %(p)s, asset_id = %(a)s, seconds = %(s)s where id = %(i)s", p=play, a=data["id"], s=seconds, i=m["id"])
+            title, body = "Your video is ready", f"{m['about']}. Our team looks at it before other people can see it."
+        else:
+            await db.run("delete from media where id = %(i)s", i=m["id"])
+            title, body = "Your video was not saved", f"{m['about']}. " + (f"Videos can be up to {most} minutes long." if seconds > most * 60 else "The file could not be read. Try again with an MP4 file.")
+        await notify_org(db, m["organisation_id"], "company.edit", "work", title, body, "/portal/posts")
+    return {"ok": True}
 
 
 @inbound.post("/resend")

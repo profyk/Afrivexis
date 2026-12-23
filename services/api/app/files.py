@@ -55,14 +55,14 @@ async def scan(data: bytes) -> None:
         raise invalid("file", "This file did not pass our virus check, so it was not saved.")
 
 
-def _headers() -> dict[str, str]:
+def storage_headers() -> dict[str, str]:
     return {"apikey": settings().supabase_secret_key, "authorization": f"Bearer {settings().supabase_secret_key}"}
 
 
 async def store(data: bytes, mime: str, folder: str) -> tuple[str, str]:
     path = f"{folder}/{uuid.uuid4().hex}"
     async with httpx.AsyncClient(timeout=60) as c:
-        r = await c.post(f"{settings().supabase_url}/storage/v1/object/{settings().storage_bucket}/{path}", content=data, headers={**_headers(), "content-type": mime})
+        r = await c.post(f"{settings().supabase_url}/storage/v1/object/{settings().storage_bucket}/{path}", content=data, headers={**storage_headers(), "content-type": mime})
     if r.status_code >= 300:
         raise ApiError(503, "storage_unavailable", "The file could not be saved. Please try again later.")
     return path, hashlib.sha256(data).hexdigest()
@@ -70,21 +70,21 @@ async def store(data: bytes, mime: str, folder: str) -> tuple[str, str]:
 
 async def link(file: dict[str, Any], seconds: int = 60) -> str:
     async with httpx.AsyncClient(timeout=20) as c:
-        r = await c.post(f"{settings().supabase_url}/storage/v1/object/sign/{settings().storage_bucket}/{file['path']}", json={"expiresIn": seconds}, headers=_headers())
+        r = await c.post(f"{settings().supabase_url}/storage/v1/object/sign/{settings().storage_bucket}/{file['path']}", json={"expiresIn": seconds}, headers=storage_headers())
     if r.status_code >= 300:
         raise ApiError(503, "storage_unavailable", "The file could not be opened. Please try again later.")
     return f"{settings().supabase_url}/storage/v1{r.json()['signedURL']}&download={file['filename'].replace(' ', '%20')}"
 
 
-async def remove(paths: list[str]) -> None:
+async def remove(paths: list[str], bucket: str | None = None) -> None:
     if paths and settings().supabase_secret_key:
         async with httpx.AsyncClient(timeout=60) as c:
-            (await c.request("DELETE", f"{settings().supabase_url}/storage/v1/object/{settings().storage_bucket}", json={"prefixes": paths}, headers=_headers())).raise_for_status()
+            (await c.request("DELETE", f"{settings().supabase_url}/storage/v1/object/{bucket or settings().storage_bucket}", json={"prefixes": paths}, headers=storage_headers())).raise_for_status()
 
 
 async def delete_sign_in(user_id: str) -> None:
     if settings().supabase_secret_key:
         async with httpx.AsyncClient(timeout=30) as c:
-            r = await c.delete(f"{settings().supabase_url}/auth/v1/admin/users/{user_id}", headers=_headers())
+            r = await c.delete(f"{settings().supabase_url}/auth/v1/admin/users/{user_id}", headers=storage_headers())
             if r.status_code not in (200, 204, 404):
                 r.raise_for_status()

@@ -40,6 +40,11 @@
     "enabled": true,
     "file_size_limit": "10MiB",
     "buckets": {
+      "media": {
+        "public": true,
+        "file_size_limit": "10MiB",
+        "allowed_mime_types": ["image/webp"]
+      },
       "private": {
         "public": false,
         "file_size_limit": "10MiB",

@@ -23,7 +23,7 @@ async def meta(ctx: Public):
         "features": {r["key"]: r["enabled"] or (r["staff_preview"] and ctx.staff) for r in await db.all("select key, enabled, staff_preview from feature_flags")},
         "legal_versions": await _legal(ctx),
         "notification_categories": CATEGORIES,
-        "uploads": {"enabled": s.uploads_enabled, "max_mb": s.max_upload_mb},
+        "pictures": s.pictures_enabled, "videos": {"enabled": s.videos_enabled, "max_minutes": s.mux_max_minutes, "each": s.mux_max_videos_each}, "uploads": {"enabled": s.uploads_enabled, "max_mb": s.max_upload_mb},
         "assistant_writes_answers": bool(s.anthropic_api_key),
     }
 

@@ -24,6 +24,8 @@ POSTS: list[tuple[str, str]] = [
         from events e where e.organisation_id = %(o)s"""),
     ("company.edit", """select 'offering', f.id, f.name, case when f.is_public and p.published then 'published' else 'hidden' end, f.created_at, null, f.kind, null, 0, '/orgs/' || %(t)s::text || '/company'
         from company_offerings f join company_profiles p on p.organisation_id = f.organisation_id where f.organisation_id = %(o)s"""),
+    ("company.edit", """select 'story', s.id, s.title, s.status, s.created_at, null, s.kind, null, 0, '/orgs/' || %(t)s::text || '/stories/' || s.id
+        from stories s where s.organisation_id = %(o)s"""),
     ("programme.manage", """select 'campaign', c.id, c.title, c.status, c.created_at, c.ends_on::timestamptz, c.topic, null, 0, '/orgs/' || %(t)s::text || '/campaigns/' || c.id
         from campaigns c where c.organisation_id = %(o)s"""),
     ("programme.manage", """select 'programme', g.id, g.name, g.status, g.created_at, g.ends_on::timestamptz, null, null, 0, '/orgs/' || %(t)s::text || '/programmes'
