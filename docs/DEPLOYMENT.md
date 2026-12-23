@@ -8,7 +8,7 @@ Set up **staging** first, then **production**, each with its own Supabase projec
 2. Copy the settings of `supabase/config.jsonc`: 12-character passwords, email confirmation, authenticator apps on, the email texts in `supabase/templates`, the website, the admin address, the merchant portal address and `afrivexis://**` as allowed return addresses. The email texts use the address a person came from, so a missing return address sends them to the website instead.
 3. Set Resend as the SMTP service.
 4. Turn off the Data API, or leave only the empty `public` schema.
-5. Create the private storage bucket named `private`.
+5. Create two storage buckets: `private`, not public, and `media`, public, for WebP pictures up to 10 MB only. Add no storage policies. The API is the only one that writes.
 
 ## 2. Railway
 

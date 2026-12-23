@@ -1,6 +1,6 @@
 # API endpoints
 
-Made by `scripts/reference.py`. 362 endpoints.
+Made by `scripts/reference.py`. 378 endpoints.
 
 ## Admin
 
@@ -493,6 +493,27 @@ Made by `scripts/reference.py`. 362 endpoints.
 | GET | `/api/v1/admin/sector-fields` | Fields |
 | POST | `/api/v1/admin/sector-fields` | Add Field |
 | PUT | `/api/v1/admin/sector-fields/{fid}` | The key and type never change, so answers already given keep their meaning. |
+
+## Stories
+
+| Method | Address | What it does |
+|---|---|---|
+| GET | `/api/v1/stories` | Stories |
+| GET | `/api/v1/stories/{slug}` | Story |
+| GET | `/api/v1/organisations/{org}/stories` | Mine |
+| POST | `/api/v1/organisations/{org}/stories` | Create |
+| GET | `/api/v1/my-stories/{sid}` | One |
+| PUT | `/api/v1/my-stories/{sid}` | A change to something the public can read, or that a person is checking, makes it a draft again. |
+| DELETE | `/api/v1/my-stories/{sid}` | Drop |
+| POST | `/api/v1/my-stories/{sid}/status` | Move |
+| GET | `/api/v1/organisations/{org}/media` | Own Media |
+| POST | `/api/v1/organisations/{org}/media/picture` | Add Picture |
+| POST | `/api/v1/organisations/{org}/media/video` | Add Video |
+| POST | `/api/v1/organisations/{org}/media/upload` | Makes room for one video and answers with the address where the browser sends the file. |
+| DELETE | `/api/v1/organisations/{org}/media/{mid}` | Drop Media |
+| GET | `/api/v1/desk/stories` | Queue |
+| POST | `/api/v1/desk/stories/{sid}` | Review |
+| POST | `/api/v1/desk/media/{mid}` | Shows one picture or video, or deletes it with its files. Staff can also delete one that is already shown. |
 
 ## Website
 

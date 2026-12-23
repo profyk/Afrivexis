@@ -67,6 +67,9 @@ jobs:
       ADMIN_URL: http://admin.localhost:3000
       NEXT_PUBLIC_API_URL: http://localhost:8000
       NEXT_PUBLIC_SUPABASE_URL: http://127.0.0.1:54321
+      MUX_TOKEN_ID: stand-in # switches video upload on; the browser tests answer in place of Mux
+      MUX_TOKEN_SECRET: stand-in
+      MUX_WEBHOOK_SECRET: stand-in
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with: { persist-credentials: false }

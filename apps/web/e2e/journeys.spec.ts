@@ -131,3 +131,46 @@ test("the website, the admin panel and the merchant portal stay apart", async ({
   await page.goto(PORTAL); await expect(page.getByRole("heading", { level: 1, name: "Merchant portal" })).toBeVisible();
   const staff = await as(browser, "admin"); await staff.goto(ADMIN); expect(new URL(staff.url()).pathname).toBe("/admin"); await staff.goto("/account"); await expect(staff.getByLabel("Password")).toBeVisible(); // a staff sign-in does not reach the website
 });
+
+test("a merchant adds pictures, a video and a tutorial, and people see them after our team has looked", async ({ page, browser }) => {
+  test.setTimeout(150_000); // public pages are kept for up to a minute
+  const id = unique(), name = `Demo Teaching Baker ${id}`, title = `Demo: How to bake for a crowd ${id}`; await signIn(page, "youth@demo.test", undefined, PORTAL);
+  const org = await start(page, name, "individual", "Producer or grower"), photo = { name: "photo.png", mimeType: "image/png", buffer: await page.screenshot() };
+  const add = async (about: string) => { await page.getByRole("button", { name: "Add a picture" }).first().click(); const d = dialog(page); await d.getByLabel("Picture", { exact: true }).setInputFiles(photo); await d.getByLabel("What does it show?").fill(about); await d.getByLabel("I may use this, and the people in it agree").check(); await d.getByRole("button", { name: "Save" }).click(); await expect(page.getByRole("img", { name: about })).toBeVisible(); };
+
+  await page.goto("/portal/post"); await page.getByRole("link", { name: "Tutorial", exact: true }).click(); await page.waitForURL(/stories\/new\?kind=tutorial/);
+  await page.getByLabel("Title", { exact: true }).fill(title); await page.getByLabel("Summary").fill("Plan the dough, the oven and your helpers."); await page.getByLabel("Text").fill("## Start the day before\n\nMade up for a test."); await page.getByRole("button", { name: "Save and go on" }).click(); await page.waitForURL(/stories\/[0-9a-f-]{36}/); const mine = page.url();
+  await add("Demo picture of dough"); await page.getByRole("button", { name: "Add a video link" }).click(); const d = dialog(page);
+  await d.getByLabel("Link to one YouTube or Vimeo video").fill("https://example.org/film"); await d.getByLabel("What does it show?").fill("Demo film"); await d.getByLabel("I may use this, and the people in it agree").check(); await d.getByRole("button", { name: "Save" }).click(); await expect(d.getByText("Paste the link of one YouTube or Vimeo video.").first()).toBeVisible();
+  await d.getByLabel("Link to one YouTube or Vimeo video").fill("https://youtu.be/dQw4w9WgXcQ"); await d.getByRole("button", { name: "Save" }).click(); await expect(page.getByText("Demo film").first()).toBeVisible();
+  await page.getByRole("button", { name: "Send for review" }).click(); await expect(page.getByText("Our team is reading this")).toBeVisible(); await expect(page.getByRole("button", { name: "Add a picture" })).toHaveCount(0);
+  await page.goto(`${org}/company`); await page.getByLabel("One clear line").fill("Bread for events"); await page.getByLabel("What you do").fill("A made-up demo baker."); await page.getByLabel("Sectors", { exact: false }).first().selectOption({ index: 1 }); await page.getByRole("button", { name: "Save", exact: true }).first().click(); await expect(page.getByText("Saved.").first()).toBeVisible(); await add("Demo picture of the shop"); await page.getByRole("button", { name: "Publish the page" }).click(); await expect(page.getByText("Your page is public.")).toBeVisible(); const shop = (await page.getByRole("link", { name: "See it" }).getAttribute("href"))!;
+
+  const visitor = await (await browser.newContext()).newPage(), review = await as(browser, "review"); await visitor.goto("/news"); await expect(visitor.getByText(title)).toHaveCount(0);
+  await review.goto("/admin/stories"); const row = review.getByRole("listitem").filter({ hasText: title }); await row.getByRole("button", { name: "Publish" }).click(); const r = dialog(review);
+  await r.getByLabel(/I read the text/).check(); await r.getByLabel(/It teaches or informs/).check(); await r.getByLabel("Reason").fill("Clear and useful"); await r.getByRole("button", { name: "Save" }).click(); await expect(row).toHaveCount(0);
+  await review.getByRole("button", { name: /^Pictures and videos/ }).click(); const pic = review.getByRole("listitem").filter({ hasText: name }); await pic.getByRole("button", { name: "Show it" }).click(); await expect(pic).toHaveCount(0);
+
+  await page.goto(mine); const live = (await page.getByRole("link", { name: "See it" }).getAttribute("href"))!, frames: string[] = []; visitor.on("request", (q) => { if (/youtube/.test(q.url())) frames.push(q.url()); });
+  await visitor.goto(live); await expect(visitor.getByRole("heading", { level: 1, name: title })).toBeVisible(); await expect(visitor.getByRole("img", { name: "Demo picture of dough" })).toBeVisible(); expect(frames).toEqual([]); // nothing loads from the video's site before a press
+  await visitor.getByRole("button", { name: /Play video/ }).click(); await expect(visitor.locator("iframe")).toHaveAttribute("src", /youtube-nocookie\.com\/embed\/dQw4w9WgXcQ/);
+  await expect(async () => { await visitor.goto(shop); await expect(visitor.getByRole("img", { name: "Demo picture of the shop" })).toBeVisible({ timeout: 1000 }); }).toPass({ intervals: [5000], timeout: 80_000 }); await visitor.context().addCookies([{ name: "low", value: "1", url: SITE }]); await visitor.reload(); await expect(visitor.getByRole("img", { name: "Demo picture of the shop" })).toHaveCount(0); await visitor.getByRole("button", { name: /Show 1 picture \(/ }).click(); await expect(visitor.getByRole("img", { name: "Demo picture of the shop" })).toBeVisible();
+});
+
+test("a video is sent straight to the video service in parts, and a lost part is sent again", async ({ browser }) => {
+  // Stands in for the video service, so nothing leaves this computer. The API needs any three MUX_ settings to switch uploads on.
+  const page = await as(browser, "owner"), parts: string[] = [], UP = "https://uploads.eu.mux.com/one"; let asked: Record<string, unknown> = {}, lost = false;
+  await page.addInitScript(() => { Object.defineProperty(HTMLMediaElement.prototype, "duration", { get: () => 60 }); });
+  await page.route(/\/media\/upload$/, (r) => { asked = r.request().postDataJSON() ?? {}; return r.fulfill({ status: 201, json: { id: "00000000-0000-4000-8000-000000000001", url: UP }, headers: { "access-control-allow-origin": PORTAL } }); });
+  await page.route(UP, (r) => {
+    const headers = { "access-control-allow-origin": "*", "access-control-allow-methods": "PUT", "access-control-allow-headers": "*" }, range = r.request().headers()["content-range"];
+    if (r.request().method() === "OPTIONS") return r.fulfill({ status: 200, headers });
+    if (parts.length === 1 && !lost) { lost = true; return r.abort(); }
+    parts.push(range); return r.fulfill({ status: parts.length === 2 ? 200 : 308, headers });
+  });
+  const base = await orgUrl(page, "Demo Furniture"); await page.goto(`${base}/company`);
+  await page.getByRole("button", { name: "Upload a video" }).click(); const d = dialog(page), size = 10 * 1024 * 1024;
+  await d.getByLabel("Video", { exact: true }).setInputFiles({ name: "film.mp4", mimeType: "video/mp4", buffer: Buffer.alloc(size) }); await d.getByLabel("What does it show?").fill("Demo workshop film"); await d.getByLabel("I may use this, and the people in it agree").check(); await d.getByRole("button", { name: "Save" }).click();
+  await expect(page.getByText("We tell you when it is ready to play")).toBeVisible({ timeout: 20_000 }); expect(asked).toMatchObject({ about: "Demo workshop film", rights: true, place: "company" });
+  expect(lost).toBe(true); expect(parts).toEqual([`bytes 0-8388607/${size}`, `bytes 8388608-${size - 1}/${size}`]);
+});

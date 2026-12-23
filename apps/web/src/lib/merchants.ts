@@ -26,6 +26,9 @@ const KINDS: Kind[] = [
   { key: "tender", title: "Tender or contract", text: "A formal request with a closing date and rules.", icon: "folder-open-outline", look: "navy", to: (o) => share(o, "procurement"), needs: "opps.submit", best: ["institution"] },
   { key: "funding", title: "Grant, bursary or loan", text: "Money that people or businesses can apply for.", icon: "cash-outline", look: "gold", to: (o) => share(o, "funding"), needs: "opps.submit", best: ["investor", "institution"] },
   { key: "support", title: "Training or support programme", text: "A course, incubator, mentor or market programme.", icon: "school-outline", look: "green", to: (o) => share(o, "support_programme"), needs: "opps.submit", best: ["trainer", "institution"] },
+  { key: "tutorial", title: "Tutorial", text: "Teach what you know, in words, pictures or video.", icon: "play-circle-outline", look: "gold", to: (o) => `/orgs/${o.id}/stories/new?kind=tutorial`, needs: "company.edit", feature: "stories", best: ["trainer", "services", "maker", "farmer"] },
+  { key: "news", title: "News or update", text: "Share news from your trade, or tell people what is new.", icon: "newspaper-outline", look: "blue", to: (o) => `/orgs/${o.id}/stories/new?kind=update`, needs: "company.edit", feature: "stories", best: ["institution"] },
+  { key: "pictures", title: "Pictures and videos", text: "Show your work on your public page.", icon: "images-outline", look: "teal", to: (o) => `/orgs/${o.id}/company#media`, needs: "company.edit", feature: "media" },
   { key: "event", title: "Event", text: "A workshop, webinar or trade day. You see who registers.", icon: "calendar-outline", look: "teal", to: (o) => `/orgs/${o.id}/events`, needs: "events.manage", feature: "events", best: ["trainer", "services"] },
   { key: "investor", title: "Investor page", text: "Say what you look for. We check the key facts first.", icon: "trending-up-outline", look: "green", to: (o) => `/portal/investors?org=${o.id}`, needs: "investment.manage", feature: "investor_directory", best: ["investor"] },
   { key: "case", title: "Business case for investors", text: "Say what money would do for your business.", icon: "rocket-outline", look: "clay", to: (o) => `/orgs/${o.id}/investment`, needs: "investment.manage", feature: "investment", when: (o) => !institution(o) },
@@ -44,6 +47,6 @@ export function postable(o: Row, features: Row) {
 export const POSTED: Record<string, { label: string; icon: string; look: Look; answer?: [string, string] }> = {
   opportunity: { label: "Opportunity", icon: "search-outline", look: "navy", answer: ["answer", "answers"] }, rfq: { label: "Request for prices", icon: "document-text-outline", look: "navy", answer: ["quotation", "quotations"] },
   event: { label: "Event", icon: "calendar-outline", look: "teal", answer: ["person registered", "people registered"] }, offering: { label: "Product or service", icon: "pricetag-outline", look: "gold" },
-  campaign: { label: "Campaign", icon: "bulb-outline", look: "gold" }, programme: { label: "Programme", icon: "git-network-outline", look: "blue" },
+  story: { label: "Tutorial or news", icon: "play-circle-outline", look: "gold" }, campaign: { label: "Campaign", icon: "bulb-outline", look: "gold" }, programme: { label: "Programme", icon: "git-network-outline", look: "blue" },
   investor_page: { label: "Investor page", icon: "trending-up-outline", look: "green", answer: ["contact", "contacts"] }, case: { label: "Business case", icon: "rocket-outline", look: "clay", answer: ["contact", "contacts"] },
 };

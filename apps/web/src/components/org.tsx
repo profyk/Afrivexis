@@ -31,6 +31,7 @@ const PAGES: Page[] = [
   ["campaigns", "Campaigns", "Share", "programme.manage", "campaigns", load(() => import("./org-share").then((m) => m.Campaigns)), institution],
   ["programmes", "Programmes", "Share", "programme.manage", "programmes", load(() => import("./org-share").then((m) => m.Programmes)), institution],
   ["events", "Events", "Share", "events.manage", "events", load(() => import("./org-share").then((m) => m.OrgEvents))],
+  ["stories", "Tutorials and news", "Share", "company.edit", "stories", load(() => import("./org-stories").then((m) => m.Stories))],
   ["results", "Results", "Share", "org.read", "results", load(() => import("./org-share").then((m) => m.OrgResults))],
   ["team", "Team", "Settings", "members.read", null, load(() => import("./org-settings").then((m) => m.Team))],
   ["plan", "Plan", "Settings", "billing.read", null, load(() => import("./org-settings").then((m) => m.Plan))],

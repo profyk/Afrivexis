@@ -29,11 +29,11 @@ export async function proxy(request: NextRequest) {
   const to = await redirectFor(pathname);
   if (to) return NextResponse.redirect(new URL(to, here), 308);
 
-  // Every page gets its own code, so only our scripts can run.
+  // Every page gets its own code, so only our scripts can run. Videos play in a frame from their own site, and only the portal sends video files.
   const nonce = btoa(crypto.randomUUID()), dev = process.env.NODE_ENV === "development";
   const origin = (u: string) => new URL(u).origin;
-  const csp = [`default-src 'self'`, `script-src 'self' 'nonce-${nonce}' 'strict-dynamic'${dev ? " 'unsafe-eval'" : ""}`, `style-src 'self' 'unsafe-inline'`, `img-src 'self' data: blob: ${origin(SUPABASE_URL)}`, `font-src 'self'`,
-    `connect-src 'self' ${origin(API)} ${origin(SUPABASE_URL)}${dev ? " ws:" : ""}`, `object-src 'none'`, `base-uri 'none'`, `form-action 'self'`, `frame-ancestors 'none'`, `worker-src 'self'`, `manifest-src 'self'`].join("; ");
+  const csp = [`default-src 'self'`, `script-src 'self' 'nonce-${nonce}' 'strict-dynamic'${dev ? " 'unsafe-eval'" : ""}`, `style-src 'self' 'unsafe-inline'`, `img-src 'self' data: blob: ${origin(SUPABASE_URL)}`, `media-src 'self' blob:`, `frame-src https://www.youtube-nocookie.com https://player.vimeo.com https://player.mux.com`, `font-src 'self'`,
+    `connect-src 'self' ${origin(API)} ${origin(SUPABASE_URL)}${place === "portal" || !BASE.portal ? " https://*.mux.com" : ""}${dev ? " ws:" : ""}`, `object-src 'none'`, `base-uri 'none'`, `form-action 'self'`, `frame-ancestors 'none'`, `worker-src 'self'`, `manifest-src 'self'`].join("; ");
   const headers = new Headers(request.headers);
   headers.set("x-nonce", nonce); headers.set("content-security-policy", csp);
   let response = NextResponse.next({ request: { headers } });

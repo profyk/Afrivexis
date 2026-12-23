@@ -1,6 +1,6 @@
 # Database tables
 
-Made by `scripts/reference.py`. 133 tables in the private schema `app`. Row-level security is on for every one.
+Made by `scripts/reference.py`. 136 tables in the private schema `app`. Row-level security is on for every one.
 
 ## admin_cases
 
@@ -368,6 +368,12 @@ Rules: own (all). Indexes: learning_progress_pkey.
 
 Rules: r (select). Indexes: legal_documents_pkey.
 
+## media
+
+`id` uuid required, `organisation_id` uuid required → organisations, `story_id` uuid → stories, `opportunity_id` uuid → opportunities, `offering_id` uuid → company_offerings, `kind` text required, `about` text required, `path` text, `width` integer, `height` integer, `size_bytes` integer, `small_bytes` integer, `provider` text, `video_id` text, `upload_id` text, `asset_id` text, `seconds` integer, `status` text required, `reviewed_by` uuid → users, `reviewed_at` timestamp with time zone, `sort` integer required, `created_by` uuid required → users, `created_at` timestamp with time zone required
+
+Rules: r (select). Indexes: media_offering, media_opportunity, media_org, media_pkey, media_story, media_upload_id_key, media_waiting.
+
 ## member_roles
 
 `membership_id` uuid required → organisation_members, `role_code` text required → roles
@@ -685,6 +691,18 @@ Rules: staff_roles_read (select). Indexes: one_active_staff_role, staff_roles_pk
 `id` uuid required, `title` text required, `details` text, `office_id` uuid → offices, `assigned_to` uuid → users, `created_by` uuid required → users, `priority` text required, `due_on` date, `link` text, `status` text required, `done_at` timestamp with time zone, `created_at` timestamp with time zone required, `updated_at` timestamp with time zone required
 
 Rules: st_add (insert), st_edit (update), st_read (select). Indexes: staff_tasks_open, staff_tasks_pkey.
+
+## storage_trash
+
+`path` text required, `place` text required, `added_at` timestamp with time zone required
+
+Rules: none, so only the system can reach it. Indexes: storage_trash_pkey.
+
+## stories
+
+`id` uuid required, `organisation_id` uuid required → organisations, `slug` text required, `kind` text required, `title` text required, `summary` text required, `body` text required, `topic` text required, `minutes` integer, `promotes` boolean required, `source_url` text, `status` text required, `review_note` text, `reviewed_by` uuid → users, `reviewed_at` timestamp with time zone, `published_at` timestamp with time zone, `created_by` uuid required → users, `created_at` timestamp with time zone required, `updated_at` timestamp with time zone required
+
+Rules: r (select). Indexes: stories_by_merchant, stories_live, stories_pkey, stories_slug_key, stories_waiting.
 
 ## subscription_plans
 

@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 import Link from "@/components/link";
 import { day, moment, money, ORG_KIND, PAY, STAGE, STATUS, TYPES, words as say, type Row } from "@afrivexis/shared";
 import { CATEGORY, Level, value } from "@/components/lists";
+import { Gallery } from "@/components/media";
 import { OpportunityActions } from "@/components/opportunity-actions";
 import { Report, Share } from "@/components/report";
 import { Badge, Closing, Facts, Note, Out, PageHead, Status } from "@/components/ui";
@@ -24,6 +25,7 @@ export default async function Opportunity({ params }: P) {
       {!!o.warnings?.length && <Note tone="warn" title="Watch out for these signs"><ul className="list-disc pl-5">{o.warnings.map((w: Row | string) => <li key={typeof w === "string" ? w : w.code}>{typeof w === "string" ? w : w.advice}</li>)}</ul><p className="mt-2"><Link className="link" href="/safety">How to stay safe</Link></p></Note>}
       {over && <Note tone="warn" title={`${STATUS[o.status]?.label}. ${STATUS[o.status]?.means}`} />}
       <section><h2 className="sr-only">Description</h2><p className="max-w-[42rem] whitespace-pre-line">{o.description || "The notice gives no description. Open the original to read it in full."}</p></section>
+      {!!o.media?.length && <section><h2 className="mb-3">Pictures and videos</h2><Gallery media={o.media} /></section>}
       {o.eligibility && <section><h2>Who can apply</h2><p className="mt-2 max-w-[42rem] whitespace-pre-line">{o.eligibility}</p></section>}
       {!!o.requirements.length && <section><h2>What you need</h2><ul className="rows mt-3">{o.requirements.map((r: Row) => <li key={r.id ?? r.description} className="flex justify-between gap-4 py-2.5"><span>{r.description}</span>{r.mandatory && <Badge tone="warn">Compulsory</Badge>}</li>)}</ul></section>}
       <section><h2>How to apply</h2><p className="mt-2 max-w-[42rem] whitespace-pre-line">{[o.submission_method, o.submission_instructions].filter(Boolean).join(". ") || (o.accepts_applications ? "Sign in and answer here on Afrivexis." : "Follow the steps in the original notice.")}</p>{o.contact_details && <p className="mt-2 whitespace-pre-line">{o.contact_details}</p>}
