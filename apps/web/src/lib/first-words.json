@@ -1,0 +1,72 @@
+{
+ "home.title": "Connecting Africa to Opportunity",
+ "home.intro": "Find tenders, funding and buyers. Show what your business can do. Start with South Africa, with more countries to follow.",
+ "home.steps": [
+  {
+   "text": "Search open tenders, funding and support programmes, each with a link to the original notice.",
+   "title": "Find"
+  },
+  {
+   "text": "See what is asked for, keep your documents ready and work on bids as a team.",
+   "title": "Prepare"
+  },
+  {
+   "text": "Publish a company page, answer requests for quotation and meet buyers and suppliers.",
+   "title": "Connect"
+  }
+ ],
+ "about.promises": [
+  {
+   "text": "You can always open the original notice, and see when we last checked it.",
+   "title": "Every listing shows its source"
+  },
+  {
+   "text": "A verification badge lists what was checked, by what method and when it expires.",
+   "title": "Verified means checked"
+  },
+  {
+   "text": "Money never changes search results or verification.",
+   "title": "Paid placements are labelled"
+  },
+  {
+   "text": "Our staff cannot open private records unless an Owner agrees.",
+   "title": "Your documents stay yours"
+  }
+ ],
+ "company.pending_note": "Company registration details will appear here once registration is complete.",
+ "seo.title": "Afrivexis: Connecting Africa to Opportunity",
+ "seo.description": "Find tenders, funding, buyers and suppliers in Africa. Every listing links to its original source. Free to search.",
+ "about.mission": "Afrivexis brings business and development together across Africa, creating opportunities and a platform for Africans to prosper.",
+ "home.audiences": [
+  {
+   "url": "/start",
+   "text": "Short lessons on money, papers and your first business.",
+   "title": "Starting from nothing"
+  },
+  {
+   "url": "/youth",
+   "text": "Bursaries, learnerships, first jobs and first businesses.",
+   "title": "Young people"
+  },
+  {
+   "url": "/opportunities",
+   "text": "Find work you qualify for and get ready to bid.",
+   "title": "Small businesses"
+  },
+  {
+   "url": "/companies",
+   "text": "Compare suppliers and ask several for quotations at once.",
+   "title": "Buyers"
+  },
+  {
+   "url": "/investment",
+   "text": "Run your own page and meet checked businesses.",
+   "title": "Investors and incubators"
+  },
+  {
+   "url": "/governments",
+   "text": "Help your official notices reach more people.",
+   "title": "Governments and institutions"
+  }
+ ]
+}

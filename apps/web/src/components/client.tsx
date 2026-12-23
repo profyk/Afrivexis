@@ -52,7 +52,7 @@ export function AppProvider({ children, meta, lang, fixes, low }: { children: Re
   return <Context.Provider value={value}>{children}
     <Modal open={!!asking} onClose={() => { asking?.(false); setAsking(null); }} title="Please confirm it is you"><Reauth email={me?.email} done={() => { asking?.(true); setAsking(null); }} /></Modal>
     <div aria-live="polite" className="pointer-events-none fixed inset-x-0 bottom-4 z-50 flex justify-center px-4">
-      {toast && <div className={`pointer-events-auto flex max-w-lg items-center gap-4 rounded-[10px] px-4 py-3 font-medium text-white shadow-xl ${toast.bad ? "bg-bad" : "bg-navy"}`}><span>{toast.text}</span><button type="button" className="underline" onClick={() => setToast(null)}>Close</button></div>}
+      {toast && <div className={`pointer-events-auto flex max-w-lg items-center gap-4 rounded-[10px] px-4 py-3 font-medium text-white shadow-xl ${toast.bad ? "bg-[#a81f2d]" : "bg-navy"}`}><span>{toast.text}</span><button type="button" className="underline" onClick={() => setToast(null)}>Close</button></div>}
     </div>
   </Context.Provider>;
 }
@@ -93,7 +93,7 @@ export function Act({ run, done, children, className = "btn btn-line", confirm }
 export function Modal({ open, onClose, title, children, wide }: { open: boolean; onClose: () => void; title: string; children: ReactNode; wide?: boolean }) {
   const ref = useRef<HTMLDialogElement>(null);
   useEffect(() => { const d = ref.current; if (open && !d?.open) d?.showModal(); if (!open && d?.open) d.close(); }, [open]);
-  return <dialog ref={ref} aria-label={title} onClose={onClose} onCancel={onClose} className={`max-h-[92dvh] w-[calc(100%-1.5rem)] overflow-y-auto rounded-[10px] p-5 text-ink ${wide ? "max-w-3xl" : "max-w-lg"}`}>
+  return <dialog ref={ref} aria-label={title} onClose={onClose} onCancel={onClose} className={`max-h-[92dvh] w-[calc(100%-1.5rem)] overflow-y-auto rounded-[14px] bg-surface p-5 text-ink ${wide ? "max-w-3xl" : "max-w-lg"}`}>
     {open && <><div className="mb-4 flex items-start justify-between gap-4"><h2>{title}</h2><button type="button" className="link shrink-0" onClick={onClose}>Close</button></div>{children}</>}
   </dialog>;
 }

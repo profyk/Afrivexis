@@ -1,7 +1,7 @@
 import { readdirSync, readFileSync } from "node:fs";
 import { join } from "node:path";
 import { describe, expect, it } from "vitest";
-import { blocks, BUILT_IN, clean, daysLeft, device, en, missing, money, parseCsv, plural, translator, type Field } from "../src";
+import { blocks, BUILT_IN, clean, daysLeft, device, en, LOOK, LOOK_DARK, missing, money, nextSteps, parseCsv, plural, translator, type Field } from "../src";
 
 describe("writing format", () => {
   it("keeps the text that follows a heading without an empty line", () => expect(blocks("## One\nFirst line\nsecond line\n\nNext")).toEqual([{ kind: "heading", text: "One" }, { kind: "text", text: "First line second line" }, { kind: "text", text: "Next" }]));
@@ -32,4 +32,22 @@ describe("forms", () => {
   const fields: Field[] = [{ name: "title", label: "Title", required: true }, { name: "value", label: "Value", kind: "number" }];
   it("asks for what is missing", () => { expect(missing(fields, {})).toHaveProperty("title"); expect(missing(fields, { title: "x" })).toEqual({}); });
   it("sends empty answers as nothing", () => expect(clean(fields, { title: "x", value: "" })).toEqual({ title: "x", value: null }));
+});
+describe("next steps", () => {
+  const now = Date.parse("2026-12-22T10:00:00Z"), org = { id: "o1", name: "Demo Works" }, me = { sectors: ["s"], organisations: [org], unread: 0 }, tender = { category: "procurement" };
+  const plan = (done: number) => ({ completed: done, steps: [1, 2].map((position) => ({ position, title: `T${position}`, tasks_done: [], completed_at: position <= done ? "x" : null })) });
+  it("puts a saved notice that closes soon before everything else, and leaves out closed ones", () => {
+    const saved = [{ id: "late", title: "Late", closes_at: "2027-02-01T00:00:00Z" }, { id: "gone", title: "Gone", closes_at: "2026-12-21T00:00:00Z" }, { id: "soon", title: "Desks", closes_at: "2026-12-26T11:00:00Z" }];
+    expect(nextSteps({ me, org, matches: [tender, tender, tender], saved, now }).map((s) => [s.title, s.to])).toEqual([["Closes in 4 days", "/opportunities/soon"], ["3 tenders match your business", "/orgs/o1/matches"]]);
+  });
+  it("says opportunity when matches are not all tenders, and never invents a match", () => {
+    expect(nextSteps({ me, org, matches: [{ category: "trade" }] })[0].title).toBe("1 opportunity matches your business");
+    expect(nextSteps({ me, org, matches: [] }).map((s) => s.key)).toEqual(["find"]);
+  });
+  it("helps a new person begin, and shows at most three", () => expect(nextSteps({ me: { sectors: [], organisations: [], unread: 2 }, journey: plan(0) }).map((s) => s.key)).toEqual(["interests", "business", "plan"]));
+  it("carries on with a plan that has begun", () => expect(nextSteps({ me, journey: plan(1) })[0]).toMatchObject({ title: "Step 2: T2", text: "1 of 2 steps of your business plan finished." }));
+  it("keeps every icon readable on its background (WCAG AA)", () => {
+    const l = (h: string) => { const [r, g, b] = [1, 3, 5].map((i) => parseInt(h.slice(i, i + 2), 16) / 255).map((c) => c <= 0.03928 ? c / 12.92 : ((c + 0.055) / 1.055) ** 2.4); return 0.2126 * r + 0.7152 * g + 0.0722 * b; };
+    for (const [ink, paper] of [...Object.values(LOOK), ...Object.values(LOOK_DARK)]) expect((Math.max(l(ink), l(paper)) + 0.05) / (Math.min(l(ink), l(paper)) + 0.05)).toBeGreaterThan(4.5);
+  });
 });

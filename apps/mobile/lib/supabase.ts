@@ -25,5 +25,8 @@ const keychain = {
     for (let i = 0; i < n; i++) await SecureStore.deleteItemAsync(`${k}.${i}`, options);
   },
 };
-export const supabase = createClient(SUPABASE_URL, SUPABASE_KEY || "missing-key", { auth: { ...(Platform.OS === "web" ? {} : { storage: keychain }), autoRefreshToken: true, persistSession: true, detectSessionInUrl: false } });
+// Normal builds leave this branch out, and the demo records with it.
+// eslint-disable-next-line @typescript-eslint/no-require-imports
+export const demo: typeof import("./demo") | null = process.env.EXPO_PUBLIC_DEMO === "1" ? require("./demo") : null;
+export const supabase = demo ? demo.demoSupabase as unknown as ReturnType<typeof createClient> : createClient(SUPABASE_URL, SUPABASE_KEY || "missing-key", { auth: { ...(Platform.OS === "web" ? {} : { storage: keychain }), autoRefreshToken: true, persistSession: true, detectSessionInUrl: false } });
 if (Platform.OS !== "web") AppState.addEventListener("change", (s) => { if (s === "active") supabase.auth.startAutoRefresh(); else supabase.auth.stopAutoRefresh(); });

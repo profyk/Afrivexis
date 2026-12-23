@@ -25,6 +25,12 @@ Give both the settings listed in `services/api/.env.example`. For live systems, 
 
 Root folder `apps/web`. Settings are in `apps/web/.env.example`. `WEB_SERVER_KEY` must be the same long random text as on Railway. On staging set `NEXT_PUBLIC_INDEX=off`, so search engines stay away. Turn off automatic releases in Vercel and Railway, because GitHub does them in the right order.
 
+The private test version is the exception. There, Railway and Vercel follow `main` themselves, with Railway's "Wait for CI" on. The last job in `checks.yml` updates the test database once every check has passed, and Railway waits for it. That job needs one secret, `DATABASE_URL`, in the GitHub environment `staging`, and does nothing without it. Don't also run the Release workflow for staging, or the same change goes out twice.
+
+The website is private for now: `apps/web/vercel.json` stops `main` from going to the public address, and branches get addresses that only people signed in to the Vercel account can open. Remove that rule to open it.
+
+Without the settings the website still opens: Home, Start here, For institutions and About work, everything else says "This part opens soon", and search engines are kept away. Add the four `NEXT_PUBLIC_` addresses and keys and release again to switch the rest on.
+
 ## 4. GitHub
 
 Create the environments `staging` and `production`. Add a required reviewer to production. In each one:
@@ -41,7 +47,7 @@ Then run **Release** under Actions. See [CI/CD](CI_CD.md).
 3. Fill in the company details, contact details and legal documents in the admin panel.
 4. Follow [Launch steps](LAUNCH.md).
 
-Never run `scripts.demo` on a live system. It refuses, and that is on purpose.
+`scripts.demo` fills staging with made-up records when `DEMO_PASSWORD` holds a new secret of at least 16 characters. Turn off sign-up in Supabase while staging is private. In production the script refuses, and that is on purpose.
 
 ## 6. The phone app
 

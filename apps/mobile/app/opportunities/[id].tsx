@@ -2,10 +2,12 @@ import { useLocalSearchParams } from "expo-router";
 import { View } from "react-native";
 import { CATEGORY, day, moment, money, words, type Row } from "@afrivexis/shared";
 import { useApp, useLoad } from "@/lib/app";
-import { Act, Badge, Btn, Closing, Facts, From, H1, H2, Note, open, P, Report, s, Screen, share, SignInFirst, Status, web } from "@/lib/ui";
+import { Act, Badge, Btn, Closing, Facts, From, H1, H2, Note, open, P, Report, Screen, share, SignInFirst, Status, web } from "@/lib/ui";
+import { useTheme } from "@/lib/theme";
 export default function One() {
+  const { s } = useTheme();
   const { id } = useLocalSearchParams<{ id: string }>(), { api, me, signedIn, meta, t } = useApp(), l = useLoad(`/opportunities/${id}`, true), saved = useLoad<Row[]>(me ? "/opportunities/saved" : null);
-  const mine = saved.data?.some((x) => x.id === id), org = me?.organisations.find((o: Row) => o.permissions.includes("bid.work"));
+  const mine = saved.data?.some((x) => x.id === id), org = me?.organisations.find((o: Row) => o.permissions.includes("docs.read"));
   return <Screen title={t("nav.opportunities")} from={l}><From from={l}>{(o) => <><View style={{ gap: 8 }}><H1>{o.title}</H1><P soft>{o.buyer_name}</P><View style={s.row}><Closing at={o.closes_at} /><Status value={o.official ? "official" : o.status} />{o.details?.pay && <Badge>{words(o.details.pay)}</Badge>}</View></View>
     {o.caution && <Note tone="bad" title="Warning from Afrivexis">{o.caution}</Note>}{!!o.warnings.length && <Note tone="warn" title="Watch out for these signs">{<>{o.warnings.map((w: Row) => <P key={w.code}>{w.advice}</P>)}</>}</Note>}
     <Note>{t("opp.check_first")}</Note><Btn kind="gold" onPress={() => void open(o.source_url)}>{t("opp.source")}</Btn>
