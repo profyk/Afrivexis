@@ -5,7 +5,8 @@ from app.db import transaction
 from app.projects import follow_up
 
 from .conftest import Person, listing, member, organisation, sign_up, soon, sql, staff
-from .test_stories import add, store  # noqa: F401 - a fixture
+from .test_checks import jpg, scene
+from .test_stories import add, store, video_site  # noqa: F401 - fixtures
 
 SITE = {"title": "Access road in Demo Valley", "summary": "Grading, base layers and drainage for a gravel access road.", "kind": "road", "stage": "completed", "country_code": "ZA", "finished_on": "2026-01-31"}
 
@@ -186,7 +187,7 @@ async def test_a_tender_from_outside_is_checked_by_our_team(anon, store):  # noq
     done = {"finished_at": now(-1), "proof_note": "The road is graded and handed over.", "proof_reference": "CC-9"}
     assert (await owner.call("POST", f"/projects/{pid}/finish", done)).json()["error"]["code"] == "proof_missing"  # construction needs pictures
     pics = [await add(owner, org, place="project", target=pid, stage="finished") for _ in range(2)]
-    assert not (await reviewer.get("/desk/stories"))["media"]  # private pictures are not in the queue
+    assert not {x["id"] for x in pics} & {m["id"] for m in (await reviewer.get("/desk/stories"))["media"]}  # private pictures are not in the queue
     assert (await reviewer.call("POST", f"/desk/media/{pics[0]['id']}", {"approve": True})).status_code == 404
     await owner.post(f"/projects/{pid}/finish", done)
     assert (await owner.call("DELETE", f"/organisations/{org}/media/{pics[0]['id']}")).json()["error"]["code"] == "proof"
@@ -258,7 +259,7 @@ async def test_a_client_who_does_not_answer_gets_a_case_and_jobs_between_friends
     assert (await anon.get(f"/companies/{s}"))["record"]["finished"] == 1
 
 
-async def test_gallery_rules_and_the_job_rules_in_admin(anon):
+async def test_gallery_rules_and_the_job_rules_in_admin(anon, video_site):  # noqa: F811
     owner, admin = await sign_up(), await staff("super_admin")
     org = await organisation(owner)
     for bad in ({"client_name": "Example City"}, {"finished_on": None}, {"finished_on": "2999-01-01"}, {"started_on": "2026-03-01"}, {"project_id": org}):
@@ -283,3 +284,30 @@ async def test_gallery_rules_and_the_job_rules_in_admin(anon):
     await owner.post(f"/project-cases/{cid}/reply", {"organisation_id": org, "text": "That was another business."})
     await admin.post(f"/desk/projects/cases/{cid}", {"outcome": "none", "note": "It was another business."})
     assert isinstance(anon, Person)
+
+
+async def test_proof_that_somebody_else_already_used_is_pointed_out_to_the_team(store, video_site):  # noqa: F811
+    owner, other, admin = await sign_up(), await sign_up(), await staff("content_editor", "reviewer", "moderator")
+    org, theirs = await organisation(owner), await organisation(other)
+    await add(other, theirs, jpg(scene(70)))
+    pid = (await owner.post(f"/organisations/{org}/projects", {"title": "Clinic roof", "side": "contractor", "client_name": "Demo clinic", "kind": "works"}))["id"]
+    await owner.post(f"/projects/{pid}/ask", {"starts_at": soon(-1), "due_at": soon(9), "accept_rules": True})
+    await owner.post(f"/projects/{pid}/start", {"started_at": now(-30)})
+    pic = await add(owner, org, jpg(scene(70)), place="project", target=pid, stage="finished")
+    await add(owner, org, jpg(scene(71)), place="project", target=pid, stage="finished")
+    link = await owner.post(f"/organisations/{org}/media/video", {"url": "https://youtu.be/abcdefghijk", "about": "The roof goes on", "rights": True, "place": "project", "target": pid, "stage": "during"})
+    await sql("update media set status = 'broken', warnings = '{video_gone}' where id = %(m)s returning id", m=link["id"])
+    assert link["id"] not in [m["id"] for m in (await owner.get(f"/projects/{pid}"))["media"]]
+    assert (await owner.post(f"/organisations/{org}/media/{link['id']}/again"))["ok"]
+    assert all("warnings" not in m for m in (await owner.get(f"/projects/{pid}"))["media"])  # only our team reads them
+    await owner.post(f"/projects/{pid}/finish", {"finished_at": now(-1), "proof_note": "The roof is on and does not leak."})
+    c = await case_of(pid)
+    seen = {m["id"]: [w["code"] for w in m["warnings"]] for m in (await admin.get(f"/desk/projects/{c['id']}"))["job"]["media"]}
+    assert seen[pic["id"]] == ["copy"]
+
+    await sql("update app.feature_flags set enabled = true where key = 'billing' returning key")
+    try:
+        links = [(await owner.get(f"/organisations/{org}/media?place={p}{t}"))["links"] for p, t in (("project", f"&target={pid}"), ("company", ""))]
+        assert links == [{"allowed": None, "used": 0}, {"allowed": 1, "used": 0}]  # proof never uses up the plan
+    finally:
+        await sql("update app.feature_flags set enabled = false where key = 'billing' returning key")

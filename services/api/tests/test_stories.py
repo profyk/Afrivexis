@@ -225,7 +225,7 @@ async def test_only_a_paid_plan_opens_video_uploads_and_one_personal_plan_is_not
     assert (await p.get(path))["uploads"] == {"allowed": 0, "used": 0}
     r = await p.call("POST", f"{path}/upload", body)
     assert (r.status_code, r.json()["error"]["code"]) == (402, "plan_limit") and not video_host
-    assert (await p.post(f"{path}/video", {**body, "url": "https://youtu.be/abcdefghijk"}))["id"]  # links stay free
+    assert (await p.post(f"{path}/video", {**body, "url": "https://youtu.be/abcdefghijk"}))["id"]  # links work without a plan
     await sql("insert into app.subscriptions (user_id, plan_code) values (%(u)s, 'professional') returning id", u=p.id)
     for _ in range(2):
         await p.post(f"{path}/upload", body)
@@ -249,3 +249,24 @@ async def test_a_merchant_sees_plays_and_enquiries_but_not_who_watched(anon):
     await q.post("/connections", {"from_org": theirs, "to_org": org, "purpose": "We saw your film", "video": v["id"]})
     m = (await p.get(f"/organisations/{org}/media"))["items"][0]
     assert (m["plays"], m["enquiries"]) == (1, 1)
+
+
+async def test_video_links_follow_the_plan_once_plans_are_on_sale_and_uploads_are_not_promised(anon, monkeypatch):
+    monkeypatch.setattr(settings(), "mux_token_id", "")
+    p = await sign_up()
+    org = await organisation(p)
+    path, body = f"/organisations/{org}/media", {"about": "Our workshop", "rights": True, "url": "https://youtu.be/abcdefghijk"}
+    for _ in range(2):
+        await p.post(f"{path}/video", body)
+    assert (await p.get(path))["links"] == {"allowed": None, "used": 2}
+    keys = {e["key"] for x in (await anon.get("/meta/pricing"))["plans"] for e in x["entitlements"]} | {x["key"] for x in (await p.get(f"/organisations/{org}/billing"))["limits"]}
+    assert "video_links" in keys and "video_uploads" not in keys
+    await sql("update app.feature_flags set enabled = true where key = 'billing' returning key")
+    try:
+        assert (await p.get(path))["links"] == {"allowed": 1, "used": 2}  # what is there stays
+        assert (await p.call("POST", f"{path}/video", body)).json()["error"]["code"] == "plan_limit"
+        await give_plan(org)
+        await p.post(f"{path}/video", body)
+        assert (await p.get(path))["links"] == {"allowed": 15, "used": 3}
+    finally:
+        await sql("update app.feature_flags set enabled = false where key = 'billing' returning key")

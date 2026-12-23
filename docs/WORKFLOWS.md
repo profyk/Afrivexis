@@ -31,7 +31,7 @@ Everyone who posts has a merchant account: one person, an informal or registered
 
 ### Pictures, videos, tutorials and news
 
-- **Pictures and videos** go on the merchant's page, a product, an opportunity or a story. A picture is a JPG, PNG or WebP. A video is a YouTube or Vimeo link, or an upload when Mux is connected and the merchant has a paid plan. The upload waits when the connection drops and goes on from the same place.
+- **Pictures and videos** go on the merchant's page, a product, an opportunity or a story. A picture is a JPG, PNG or WebP. A video is a link to the merchant's own YouTube or Vimeo channel. Uploading is built but switched off, see [Integrations](INTEGRATIONS.md).
 - **Results.** Merchants see how often each video was played and how many connection requests came from people who had just watched it. We never keep who watched. Anyone signed in can report a video.
 - **Tutorials** teach and never sell. **News** links to where it comes from. A **business update** is about the merchant, and carries the label "Advertisement" when it promotes something.
 - **The automatic check** runs before a person looks. It is free, sends no picture to anyone and never approves or refuses a picture. It puts a warning on: a copy of another merchant's picture or video, something our team refused before, scam words in the description or video title, a merchant with a caution or three refusals in 30 days, and a picture that is dark, blurred or one plain colour. Items with a warning come first in the list. It can't see what a picture shows, so nudity, violence, children and ID papers are for the person to find.

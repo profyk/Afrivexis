@@ -1,8 +1,6 @@
 # API endpoints
 
-Made by `scripts/reference.py`. 414 endpoints.
-Made by `scripts/reference.py`. 386 endpoints.
-Made by `scripts/reference.py`. 380 endpoints.
+Made by `scripts/reference.py`. 422 endpoints.
 
 ## Admin
 
@@ -270,7 +268,7 @@ Made by `scripts/reference.py`. 380 endpoints.
 | Method | Address | What it does |
 |---|---|---|
 | GET | `/api/v1/meta` | Meta |
-| GET | `/api/v1/meta/plans` | Plans |
+| GET | `/api/v1/meta/plans` | Uploading videos is left out while no video service is connected, so nobody is promised it. |
 | GET | `/api/v1/meta/sitemap` | How many files the sitemap needs for each kind of page. |
 | GET | `/api/v1/meta/sitemap/{kind}` | Sitemap Part |
 | GET | `/api/v1/meta/pricing` | The plans with the rules around them: free months on a yearly plan, the founding places left and one-off services. |
@@ -403,6 +401,16 @@ Made by `scripts/reference.py`. 380 endpoints.
 | POST | `/api/partner/v1/notices` | Send the same `external_id` again to change a notice. |
 | POST | `/api/partner/v1/notices/cancel` | System Cancel |
 
+## Products
+
+| Method | Address | What it does |
+|---|---|---|
+| GET | `/api/v1/products` | Search |
+| GET | `/api/v1/products/{pid}` | Product |
+| GET | `/api/v1/organisations/{org}/selling` | The steps a seller from abroad takes before African buyers see anything. |
+| GET | `/api/v1/desk/products` | Queue |
+| POST | `/api/v1/desk/products/{pid}` | Review |
+
 ## Projects
 
 | Method | Address | What it does |
@@ -431,15 +439,6 @@ Made by `scripts/reference.py`. 380 endpoints.
 | POST | `/api/v1/desk/projects/cases/{cid}` | Decide |
 | POST | `/api/v1/desk/projects/cases/{cid}/second` | A ban needs two people. The second reads the case again and can say no. |
 | POST | `/api/v1/desk/projects/cases/{cid}/appeal` | Decide Appeal |
-## Products
-
-| Method | Address | What it does |
-|---|---|---|
-| GET | `/api/v1/products` | Search |
-| GET | `/api/v1/products/{pid}` | Product |
-| GET | `/api/v1/organisations/{org}/selling` | The steps a seller from abroad takes before African buyers see anything. |
-| GET | `/api/v1/desk/products` | Queue |
-| POST | `/api/v1/desk/products/{pid}` | Review |
 
 ## Readiness
 

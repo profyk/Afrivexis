@@ -1,7 +1,6 @@
 # Database tables
 
-Made by `scripts/reference.py`. 141 tables in the private schema `app`. Row-level security is on for every one.
-Made by `scripts/reference.py`. 137 tables in the private schema `app`. Row-level security is on for every one.
+Made by `scripts/reference.py`. 142 tables in the private schema `app`. Row-level security is on for every one.
 
 ## admin_cases
 
@@ -371,12 +370,9 @@ Rules: r (select). Indexes: legal_documents_pkey.
 
 ## media
 
-`id` uuid required, `organisation_id` uuid required → organisations, `story_id` uuid → stories, `opportunity_id` uuid → opportunities, `offering_id` uuid → company_offerings, `kind` text required, `about` text required, `path` text, `width` integer, `height` integer, `size_bytes` integer, `small_bytes` integer, `provider` text, `video_id` text, `upload_id` text, `asset_id` text, `seconds` integer, `status` text required, `reviewed_by` uuid → users, `reviewed_at` timestamp with time zone, `plays` integer required, `enquiries` integer required, `sort` integer required, `created_by` uuid required → users, `created_at` timestamp with time zone required, `project_id` uuid → projects, `showcase_id` uuid → showcases, `stage` text
+`id` uuid required, `organisation_id` uuid required → organisations, `story_id` uuid → stories, `opportunity_id` uuid → opportunities, `offering_id` uuid → company_offerings, `kind` text required, `about` text required, `path` text, `width` integer, `height` integer, `size_bytes` integer, `small_bytes` integer, `provider` text, `video_id` text, `upload_id` text, `asset_id` text, `seconds` integer, `status` text required, `reviewed_by` uuid → users, `reviewed_at` timestamp with time zone, `plays` integer required, `enquiries` integer required, `sort` integer required, `created_by` uuid required → users, `created_at` timestamp with time zone required, `check_status` text required, `warnings` text[] required, `checked_at` timestamp with time zone, `check_tries` integer required, `check_next` timestamp with time zone required, `look` bit(64), `project_id` uuid → projects, `showcase_id` uuid → showcases, `stage` text
 
-Rules: r (select). Indexes: media_offering, media_opportunity, media_org, media_pkey, media_project, media_showcase, media_story, media_upload_id_key, media_waiting.
-`id` uuid required, `organisation_id` uuid required → organisations, `story_id` uuid → stories, `opportunity_id` uuid → opportunities, `offering_id` uuid → company_offerings, `kind` text required, `about` text required, `path` text, `width` integer, `height` integer, `size_bytes` integer, `small_bytes` integer, `provider` text, `video_id` text, `upload_id` text, `asset_id` text, `seconds` integer, `status` text required, `reviewed_by` uuid → users, `reviewed_at` timestamp with time zone, `plays` integer required, `enquiries` integer required, `sort` integer required, `created_by` uuid required → users, `created_at` timestamp with time zone required, `check_status` text required, `warnings` text[] required, `checked_at` timestamp with time zone, `check_tries` integer required, `check_next` timestamp with time zone required, `look` bit(64)
-
-Rules: r (select). Indexes: media_checks_due, media_offering, media_opportunity, media_org, media_pkey, media_same_video, media_story, media_upload_id_key, media_waiting.
+Rules: r (select). Indexes: media_checks_due, media_offering, media_opportunity, media_org, media_pkey, media_project, media_same_video, media_showcase, media_story, media_upload_id_key, media_waiting.
 
 ## member_roles
 
@@ -476,8 +472,7 @@ Rules: members_read (select). Indexes: members_by_user, one_active_membership, o
 
 ## organisations
 
-`id` uuid required, `name` text required, `kind` text required, `institution_type` text, `buys` boolean required, `supplies` boolean required, `country_code` character(2) required → country_config, `registration_number` text, `official_url` text, `institution_status` text required, `status` text required, `verification_level` integer required, `verified_on` date, `verification_expires_on` date, `close_after` timestamp with time zone, `created_by` uuid required → users, `created_at` timestamp with time zone required, `updated_at` timestamp with time zone required, `caution_note` text, `caution_at` timestamp with time zone, `caution_by` uuid → users, `publisher_domains` text[] required, `publisher_until` date, `publisher_set_by` uuid → users, `publisher_evidence` text, `work_hold_at` timestamp with time zone
-`id` uuid required, `name` text required, `kind` text required, `institution_type` text, `buys` boolean required, `supplies` boolean required, `country_code` character(2) required → country_config, `registration_number` text, `official_url` text, `institution_status` text required, `status` text required, `verification_level` integer required, `verified_on` date, `verification_expires_on` date, `close_after` timestamp with time zone, `created_by` uuid required → users, `created_at` timestamp with time zone required, `updated_at` timestamp with time zone required, `caution_note` text, `caution_at` timestamp with time zone, `caution_by` uuid → users, `publisher_domains` text[] required, `publisher_until` date, `publisher_set_by` uuid → users, `publisher_evidence` text, `international` boolean required
+`id` uuid required, `name` text required, `kind` text required, `institution_type` text, `buys` boolean required, `supplies` boolean required, `country_code` character(2) required → country_config, `registration_number` text, `official_url` text, `institution_status` text required, `status` text required, `verification_level` integer required, `verified_on` date, `verification_expires_on` date, `close_after` timestamp with time zone, `created_by` uuid required → users, `created_at` timestamp with time zone required, `updated_at` timestamp with time zone required, `caution_note` text, `caution_at` timestamp with time zone, `caution_by` uuid → users, `publisher_domains` text[] required, `publisher_until` date, `publisher_set_by` uuid → users, `publisher_evidence` text, `international` boolean required, `work_hold_at` timestamp with time zone
 
 Rules: org_edit (update), org_read (select). Indexes: company_order, organisations_name_trgm, organisations_pkey.
 
