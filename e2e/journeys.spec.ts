@@ -107,7 +107,7 @@ test("staff change website wording and a price without code, and both are put ba
 
 test("one person opens a merchant account, posts an offer, and answers the people who write", async ({ page, browser }) => {
   const id = unique(), name = `Demo Thandi Crafts ${id}`, title = `Demo: 200 woven baskets ${id}`; await signIn(page, "youth@demo.test", undefined, PORTAL);
-  const org = await start(page, name, "individual", "Producer or grower"); await expect(page.getByRole("heading", { level: 1, name })).toBeVisible(); await expect(page.getByText("Individual").first()).toBeVisible();
+  const org = await start(page, name, "individual", "Farmer or grower"); await expect(page.getByRole("heading", { level: 1, name })).toBeVisible(); await expect(page.getByText("Individual").first()).toBeVisible();
   await page.getByRole("main").getByRole("link", { name: "Post something" }).first().click(); await page.getByRole("link", { name: "Trade offer" }).click(); await page.waitForURL(`${org}/listings/new?category=trade`);
   await expect(page.getByLabel("This is our own offer")).toBeChecked(); await expect(page.getByLabel("Link to the original notice")).toHaveCount(0);
   await page.getByLabel("Type", { exact: true }).selectOption("supplier_offer"); await page.getByLabel("Title", { exact: true }).fill(title); await page.getByLabel("Description").fill("This is a made-up demo record. Handmade baskets for shops."); await page.getByRole("button", { name: "Send for review" }).click();
@@ -135,7 +135,7 @@ test("the website, the admin panel and the merchant portal stay apart", async ({
 test("a merchant adds pictures, a video and a tutorial, and people see them after our team has looked", async ({ page, browser }) => {
   test.setTimeout(150_000); // public pages are kept for up to a minute
   const id = unique(), name = `Demo Teaching Baker ${id}`, title = `Demo: How to bake for a crowd ${id}`; await signIn(page, "youth@demo.test", undefined, PORTAL);
-  const org = await start(page, name, "individual", "Producer or grower"), photo = { name: "photo.png", mimeType: "image/png", buffer: await page.screenshot() };
+  const org = await start(page, name, "individual", "Farmer or grower"), photo = { name: "photo.png", mimeType: "image/png", buffer: await page.screenshot() };
   const add = async (about: string) => { await page.getByRole("button", { name: "Add a picture" }).first().click(); const d = dialog(page); await d.getByLabel("Picture", { exact: true }).setInputFiles(photo); await d.getByLabel("What does it show?").fill(about); await d.getByLabel("I may use this, and the people in it agree").check(); await d.getByRole("button", { name: "Save" }).click(); await expect(page.getByRole("img", { name: about })).toBeVisible(); };
 
   await page.goto("/portal/post"); await page.getByRole("link", { name: "Tutorial", exact: true }).click(); await page.waitForURL(/stories\/new\?kind=tutorial/);
@@ -291,6 +291,28 @@ test("a truck company advertises a route across a border, staff confirm the perm
   await carrier.reload(); await expect(row.getByText("Public", { exact: true })).toBeVisible();
   await page.goto("/transport"); await page.getByLabel("From", { exact: true }).fill("durban"); await page.getByLabel("To", { exact: true }).fill(town.toLowerCase()); await page.getByRole("button", { name: "Show results" }).click(); await page.getByRole("link", { name: title }).click();
   await expect(page.getByText("Cross-Border Road Transport Act 4 of 1998")).toBeVisible(); await expect(page.getByText("It does not mean that a union supports a company")).toBeVisible(); await expect(page.getByText(number)).toHaveCount(0); await expect(page.getByRole("link", { name: "Sign in to ask the carrier" })).toBeVisible();
+});
+
+test("a farmer sells spinach at once and cattle after the mark is confirmed, a buyer finds both, and one tap takes the spinach down", async ({ browser, page }) => {
+  const id = unique(), town = `Letsitele ${id}`, crop = `Demo baby spinach ${id}`, herd = `Demo Nguni cows ${id}`, name = `Demo Hill Farm ${id}`, farmer = await as(browser, "owner"), staff = await as(browser, "review"); farmer.setViewportSize({ width: 390, height: 844 });
+  await farmer.goto(`${PORTAL}/portal`); const base = await start(farmer, name, "individual", "Farmer or grower"), f = dialog(farmer);
+  const add = async (kind: string, what: string, much: string, unit: string) => {
+    await farmer.getByRole("button", { name: "Add a harvest" }).click(); await f.getByLabel("What do you sell?").selectOption(kind); await f.getByLabel("Name", { exact: true }).fill(what); await f.getByLabel("How much", { exact: true }).fill(much); await f.getByLabel("Counted in").selectOption(unit);
+    await f.getByLabel("How often").selectOption(kind === "livestock" ? "once" : "weekly"); await f.getByLabel("Last day").fill(day(40)); await f.getByLabel("Nearest town").fill(town); await f.getByLabel("Who moves it?").selectOption("collect");
+  };
+  await farmer.goto(`${base}/farming`); await farmer.getByRole("button", { name: "Show my farm" }).click(); await f.getByLabel("Your farm in one line").fill("Made-up greens for this test"); await f.getByLabel("About you and your farm").fill("This is a made-up demo record."); await f.getByRole("button", { name: "Show it to buyers" }).click(); await expect(farmer.getByText("Your page is public.")).toBeVisible();
+  await add("vegetables", crop, "250", "bunch"); await f.getByLabel("Anything else buyers should know").fill("Organic, cut in the morning."); await f.getByRole("button", { name: "Save" }).click();
+  await expect(f.getByText("Name the system that stands behind this claim").first()).toBeVisible(); await f.getByLabel("Anything else buyers should know").fill("Cut in the morning."); await f.getByLabel("This is ours to sell").check(); await f.getByRole("button", { name: "Save" }).click(); await expect(f).toHaveCount(0);
+  const green = farmer.getByRole("listitem").filter({ hasText: crop }), cows = farmer.getByRole("listitem").filter({ hasText: herd }); await expect(green.getByText("Public", { exact: true })).toBeVisible();
+  await add("livestock", herd, "6", "head"); await f.getByLabel("The animals are healthy and free to move").check(); await f.getByLabel("This is ours to sell").check(); await f.getByRole("button", { name: "Save" }).click(); await expect(cows.getByText("Still needed: Registered animal mark.")).toBeVisible();
+  const number = `MARK-${id}`; await farmer.getByRole("listitem").filter({ hasText: "Registered animal mark" }).filter({ hasText: "Why we ask" }).getByRole("button").first().click(); await f.getByLabel("Your answer").fill("Our mark, in my own name."); await f.getByLabel("Number on the paper").fill(number); await f.getByRole("button", { name: "Send for checking" }).click(); await expect(f).toHaveCount(0);
+  await staff.goto(`${ADMIN}/admin/farming`); const card = staff.getByRole("listitem").filter({ hasText: number }).filter({ has: staff.getByRole("heading", { level: 2 }) }); await card.getByRole("button", { name: "Confirm" }).click(); const d = dialog(staff);
+  await d.getByLabel("Where did you confirm it?").fill("Made-up check in this test"); await d.getByLabel("Confirmed until").fill(day(90)); await d.getByLabel("Reason").fill("The mark is in the name of the farm"); await d.getByRole("button", { name: "Save" }).click(); await expect(card).toHaveCount(0);
+  await page.goto("/farmers"); await page.getByLabel("Near town").fill(town.toLowerCase()); await page.getByLabel("I need it on").fill(day(7)); await page.getByRole("button", { name: "Show results" }).click(); await expect(page.getByRole("link", { name: herd })).toBeVisible(); await page.getByRole("link", { name: crop }).click();
+  await expect(page.getByText("250 bunches every week").first()).toBeVisible(); await expect(page.getByRole("link", { name: `Find a truck from ${town}` })).toBeVisible(); await expect(page.getByRole("link", { name: "Sign in to ask the farmer" })).toBeVisible();
+  await farmer.reload(); await green.getByRole("button", { name: /Sold out/ }).click(); await expect(green.getByText("Sold out", { exact: true }).first()).toBeVisible(); await expect(green.getByText("Public", { exact: true })).toHaveCount(0); 
+  // The website keeps a page for up to a minute, so this asks the backend.
+  expect((await page.request.get(`${process.env.E2E_API_URL ?? "http://localhost:8000"}/api/v1/farming/${new URL(page.url()).pathname.split("/").pop()}`)).status()).toBe(404);
 });
 
 test("a mining company sends its paper, staff confirm it and read the advert, and a visitor finds it with checks to do before paying", async ({ browser, page }) => {

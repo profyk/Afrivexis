@@ -1,5 +1,5 @@
 "use client";
-import { useState } from "react";
+import { useState, type ReactNode } from "react";
 import { day, type Field, type Row } from "@afrivexis/shared";
 import { FormButton } from "@afrivexis/ui/area";
 import { useApp } from "@afrivexis/ui/client";
@@ -8,9 +8,9 @@ import { Icon } from "@afrivexis/ui/icon";
 import Link from "@afrivexis/ui/link";
 import { Badge, Out, Status } from "@afrivexis/ui/ui";
 
-/** One step on the way to a public advert: its name, where it stands, whether it is done, and the page to do it on. */
-export type Step = [title: string, text: string, done: boolean, to: string | null];
-export const StepList = ({ steps }: { steps: Step[] }) => <ol className="rows mb-10">{steps.map(([h, text, ok, to], i) => <li key={h} className="flex flex-wrap items-center gap-4 py-4"><span aria-hidden className={`font-head flex size-9 shrink-0 items-center justify-center rounded-full font-semibold ${ok ? "bg-goodbg text-good" : "bg-navy text-white"}`}>{ok ? <Icon name="checkmark-outline" className="size-5" /> : i + 1}</span><p className="min-w-0 flex-1 basis-60"><strong className="block">{h}{ok && <span className="sr-only">, done</span>}</strong>{text}</p>{!ok && to && <Link className="btn btn-line btn-small" href={to}>Open your page</Link>}</li>)}</ol>;
+/** One step on the way to a public advert: its name, where it stands, whether it is done, and the page to do it on, or a button that does it here. */
+export type Step = [title: string, text: string, done: boolean, to: string | ReactNode];
+export const StepList = ({ steps }: { steps: Step[] }) => <ol className="rows mb-10">{steps.map(([h, text, ok, to], i) => <li key={h} className="flex flex-wrap items-center gap-4 py-4"><span aria-hidden className={`font-head flex size-9 shrink-0 items-center justify-center rounded-full font-semibold ${ok ? "bg-goodbg text-good" : "bg-navy text-white"}`}>{ok ? <Icon name="checkmark-outline" className="size-5" /> : i + 1}</span><p className="min-w-0 flex-1 basis-60"><strong className="block">{h}{ok && <span className="sr-only">, done</span>}</strong>{text}</p>{!ok && (typeof to === "string" ? <Link className="btn btn-line btn-small" href={to}>Open your page</Link> : to)}</li>)}</ol>;
 /** `page` is the part of the address for this kind of work, here and in the backend. `about` says in words which work a paper is for. */
 type Props = { org: string; page: string; can: boolean; reload: () => void; about: (n: Row) => string };
 /** The papers the law asks for: first those this company needs for what it added, then the others. */
