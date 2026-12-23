@@ -33,10 +33,20 @@ Plan for a laptop first, then a tablet, then a phone, and make every task possib
 
 ## The weave
 
-The pattern is our own drawing: split squares that mirror into diamonds, in the spirit of woven baskets and beadwork. It copies no community's symbols, so don't name it after one. Use it as a thin band where a navy area ends, never behind text.
+The pattern is our own drawing: split squares that mirror into diamonds, in the spirit of woven baskets and beadwork. It copies no community's symbols, so don't name it after one. Use it as a thin band where a navy area ends, never behind text. Two pages use it large, and always beside the words: the merchant portal's quilt and the admin panel's map.
 
 - `brand/band.svg` (website) and `assets/band.png` (app): the band.
 - `brand/africa.svg` and `assets/africa.png`: Africa filled with the weave, with the countries we have opened in bright gold. Today that is South Africa. **When a country opens, redraw the map and change the line under it.** The outline comes from Natural Earth, which is in the public domain.
+
+## The two front doors
+
+The merchant portal and the admin panel each open with their own picture, so nobody mistakes one for the other.
+
+- **Merchant portal:** a bright quilt. Each kind of merchant has a patch between woven ones, and on the front page a patch opens an account of that kind. The colours are in `apps/portal/src/components/quilt.tsx`. Two patches that touch must not share a colour along their edge.
+- **Admin panel:** Africa in the weave on navy, with South Africa in gold, and the form on a card. It has no link to join, because staff come by invitation.
+- Both pictures move once when the page opens, and stay still for people who ask for less motion.
+- Every password field is `Password` from `packages/ui/src/password.tsx`, with a button that says Show or Hide.
+- While the backend is off, both pages can be seen and their form is switched off.
 
 ## Icons
 

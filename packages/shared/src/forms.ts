@@ -4,7 +4,7 @@ import type { Row } from "./api";
 /** One description of a form, drawn by the website and the phone app. */
 export type Field = {
   name: string; label: string; help?: string; required?: boolean; max?: number;
-  kind?: "text" | "long" | "email" | "url" | "tel" | "number" | "money" | "date" | "moment" | "select" | "many" | "check" | "password" | "list" | "country" | "region" | "sector" | "sectors" | "countries" | "rows";
+  kind?: "text" | "long" | "email" | "url" | "tel" | "number" | "money" | "date" | "moment" | "select" | "choice" | "many" | "check" | "password" | "list" | "country" | "region" | "sector" | "sectors" | "countries" | "rows";
   /** A country list that also holds the countries sellers from abroad may come from. */
   world?: boolean;
   options?: Option[]; optionsFor?: (v: Row) => Option[]; of?: Field[]; addLabel?: string; when?: (v: Row) => boolean; placeholder?: string; group?: string;

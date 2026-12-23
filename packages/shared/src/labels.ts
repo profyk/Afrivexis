@@ -1,4 +1,4 @@
-export type Option = { value: string; label: string };
+export type Option = { value: string; label: string; text?: string };
 export const opts = (o: Record<string, string>): Option[] => Object.entries(o).map(([value, label]) => ({ value, label }));
 
 export const CATEGORY: Record<string, string> = { procurement: "Tenders", funding: "Grants and funding", support_programme: "Training and support", trade: "Trade and buyers", work: "Paid work and learnerships", community_project: "Development projects" };

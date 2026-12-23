@@ -35,7 +35,8 @@ The code is built. These steps need you, because they need a person's name, mone
 | Resend | Email | Confirm the domain |
 | Anthropic | Written answers | Optional at first. Set a monthly limit |
 | Meta business account | WhatsApp | Optional at first. Needs a phone number that isn't used in the WhatsApp app |
-| Expo, Google Play, Apple | Phone app | The website can launch first |
+| Expo, Google Play, Apple | Phone app | The website can launch first. Apple costs US$99 a year |
+| Google Cloud | "Continue with Google" | Free. Steps in [Integrations](INTEGRATIONS.md) |
 
 Turn on two-step sign-in for each one, and give two people access.
 
