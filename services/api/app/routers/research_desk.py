@@ -161,7 +161,7 @@ class SourceIn(In):
 
 @router.get("/sources")
 async def sources(ctx: User):
-    await ctx.require_staff("sources.edit")
+    await ctx.require_staff("sources.edit", "opps.edit")
     return await ctx.db.all("select s.*, (select count(*) from opportunities o where o.source_id = s.id) as records, (select row_to_json(r) from (select status, started_at, fetched, created, updated, duplicates, failed, error from source_import_runs where source_id = s.id order by started_at desc limit 1) r) as last_run from data_sources s order by s.name")
 
 

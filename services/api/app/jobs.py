@@ -11,14 +11,13 @@ import socket
 import time
 from collections.abc import Awaitable, Callable
 from datetime import UTC, datetime, timedelta
-from html import escape
 from typing import Any
 from urllib.parse import urlsplit
 from uuid import UUID
 
 import httpx
 
-from . import files, mux, whatsapp
+from . import files, mail, mux, whatsapp
 from .config import settings
 from .context import write_audit
 from .db import Db, transaction
@@ -31,26 +30,20 @@ log = logging.getLogger("afrivexis.jobs")
 
 
 # ---------- Email ----------
-def render(subject: str, body: str, link: str | None) -> str:
-    button = f'<p style="margin:28px 0"><a href="{escape(link)}" style="background:#0b2a5b;color:#fff;padding:12px 22px;border-radius:8px;text-decoration:none;font-weight:600">Open Afrivexis</a></p>' if link else ""
-    paras = "".join(f"<p>{escape(p)}</p>" for p in body.split("\n") if p.strip())
-    return (f'<div style="font-family:Arial,sans-serif;max-width:560px;margin:auto;color:#14213a;font-size:16px;line-height:1.5"><p style="font-weight:700;color:#0b2a5b;font-size:20px;border-bottom:3px solid #c8901b;padding-bottom:10px">Afrivexis</p>'
-            f'<h1 style="font-size:20px">{escape(subject)}</h1>{paras}{button}<p style="font-size:13px;color:#5b6780;margin-top:36px">Connecting Africa to Opportunity.<br><a href="{settings().web_url}/account/notifications">Choose which emails you get</a></p></div>')
-
-
-async def send_email(client: httpx.AsyncClient, row: dict[str, Any]) -> str:
+async def send_email(client: httpx.AsyncClient, row: dict[str, Any], brand: dict[str, Any]) -> str:
     if not settings().resend_api_key:
-        log.info("email not sent (no RESEND_API_KEY): %s", row["subject"])
+        log.info("email not sent (no RESEND_API_KEY): %s", row["template"] or row["category"])
         return "local"
     r = await client.post("https://api.resend.com/emails", headers={"authorization": f"Bearer {settings().resend_api_key}", "idempotency-key": str(row["id"])}, json={
-        "from": settings().email_from, "to": [row["to_email"]], "subject": row["subject"],
-        "text": row["body_text"] + (f"\n\n{row['link']}" if row["link"] else "") + f"\n\nEmail choices: {settings().web_url}/account/notifications", "html": render(row["subject"], row["body_text"], row["link"])})
+        "from": mail.sender(row, brand), "to": [row["to_email"]], "subject": row["subject"], "text": mail.plain(row, brand), "html": mail.render(row, brand), **({"reply_to": brand["reply_to"]} if brand["reply_to"] else {})})
     r.raise_for_status()
     return r.json()["id"]
 
 
 async def emails() -> int:
     sent = 0
+    async with transaction() as db:
+        brand = await mail.brand(db)
     async with httpx.AsyncClient(timeout=20) as client:
         for _ in range(100):
             async with transaction() as db:
@@ -61,7 +54,7 @@ async def emails() -> int:
                     await db.run("update email_outbox set status = 'suppressed' where id = %(i)s", i=row["id"])
                     continue
                 try:
-                    pid = await send_email(client, row)
+                    pid = await send_email(client, row, brand)
                     await db.run("update email_outbox set status = 'sent', sent_at = now(), provider_id = %(p)s, attempts = attempts + 1 where id = %(i)s", p=pid, i=row["id"])
                     sent += 1
                 except (httpx.HTTPError, KeyError) as e:
@@ -129,6 +122,12 @@ async def reminders() -> int:
             else:
                 await notify(db, v["user_id"], "verification", title, body, "/investment", key)
             n += 1
+        rules = await db.val("select value from system_settings where key = 'staff_security'")
+        due = await db.val("select count(*) from staff_roles where ended_at is null and role_code <> 'super_admin' and coalesce(reviewed_at, created_at) < now() - make_interval(days => %(d)s)", d=rules["review_days"])
+        if due:
+            for o in await db.all("select user_id from staff_roles where role_code = 'super_admin' and ended_at is null"):
+                await notify(db, o["user_id"], "team", f"{due} staff {'role needs' if due == 1 else 'roles need'} a check", "Keep each role that is still needed and end the others.", "/admin/access", f"access:{datetime.now(UTC):%G-%V}")
+                n += 1
         for t in await db.all("select t.id, t.title, t.assigned_to, t.due_on, b.organisation_id, b.id as bid from bid_tasks t join bids b on b.id = t.bid_id where t.done_at is null and t.assigned_to is not null and t.due_on between current_date and current_date + 1 and b.stage in ('deciding','preparing')"):
             await notify(db, t["assigned_to"], "deadlines", f"Bid task due: {t['title']}", link=f"/orgs/{t['organisation_id']}/bids/{t['bid']}", dedupe=f"task:{t['id']}:{t['due_on']}")
             n += 1
@@ -137,6 +136,26 @@ async def reminders() -> int:
             await notify(db, b["lead_user"], "team", f"How did it go? {b['title'][:120]}", "Record the contract value and any jobs. You choose whether it counts in our public totals.", f"/orgs/{b['organisation_id']}/results", f"result:{b['id']}", email=False)
             n += 1
     return n
+
+
+async def support_desk() -> int:
+    """Emails an answer only when the person has not read it in the chat, and tidies up questions nobody comes back to."""
+    async with transaction() as db:
+        brand = await mail.brand(db)
+        rows = await db.all("""select t.*, (select string_agg(m.body, E'\n\n' order by m.id) from support_messages m where m.ticket_id = t.id and m.side = 'staff' and not m.internal and m.created_at > greatest(t.customer_read_at, coalesce(t.customer_told_at, 'epoch'))) as news,
+            (select split_part(u.display_name, ' ', 1) from support_messages m join users u on u.id = m.author_id where m.ticket_id = t.id and m.side = 'staff' and not m.internal order by m.id desc limit 1) as agent
+            from support_tickets t where t.last_staff_at < now() - interval '2 minutes' and t.last_staff_at > greatest(t.customer_read_at, coalesce(t.customer_told_at, 'epoch')) limit 200 for update of t skip locked""")
+        for t in rows:
+            await db.run("update support_tickets set customer_told_at = now() where id = %(i)s", i=t["id"])
+            if t["news"]:
+                await mail.send_template(db, "ticket_reply", t["email"], {"name": t["name"], "ref": t["ref"], "subject": t["subject"], "agent": t["agent"] or brand["support_name"], "team": brand["support_name"], "message": t["news"]}, link=await mail.ticket_link(db, t), user_id=t["user_id"], stream="support")
+        for t in await db.all("update support_tickets set status = 'solved', solved_at = now() where status = 'waiting' and updated_at < now() - interval '14 days' returning *"):
+            await mail.send_template(db, "ticket_solved", t["email"], t, link=await mail.ticket_link(db, t), user_id=t["user_id"], stream="support")
+        await db.run("update support_tickets set status = 'closed' where status = 'solved' and solved_at < now() - interval '7 days'")
+        await db.run("delete from support_tickets where status = 'closed' and updated_at < now() - interval '24 months'")
+        await db.run("update staff_invitations set status = 'expired' where status = 'open' and expires_at < now()")
+        await db.run("delete from staff_invitations where status in ('declined','cancelled','expired') and created_at < now() - interval '90 days'")
+        return len(rows)
 
 
 async def expire_verification() -> int:
@@ -170,7 +189,7 @@ async def delete_account(db: Db, uid: UUID) -> None:
     for sql in ("delete from user_profiles where user_id = %(u)s", "delete from user_sectors where user_id = %(u)s", "delete from notifications where user_id = %(u)s", "delete from notification_preferences where user_id = %(u)s",
                 "delete from whatsapp_links where user_id = %(u)s", "delete from whatsapp_outbox where user_id = %(u)s", "delete from results where user_id = %(u)s", "delete from campaign_people where user_id = %(u)s", "delete from safety_signals where user_id = %(u)s", "delete from saved_opportunities where user_id = %(u)s and organisation_id is null", "delete from saved_searches where user_id = %(u)s and organisation_id is null", "delete from applications where user_id = %(u)s",
                 "delete from skills_profiles where user_id = %(u)s", "delete from skills_entries where user_id = %(u)s", "delete from business_ideas where user_id = %(u)s", "delete from journey_progress where user_id = %(u)s", "delete from learning_progress where user_id = %(u)s",
-                "delete from mentor_profiles where user_id = %(u)s", "delete from follows where user_id = %(u)s", "delete from blocks where user_id = %(u)s or blocked_user = %(u)s", "delete from calendar_feeds where user_id = %(u)s",
+                "delete from support_tickets where user_id = %(u)s", "delete from recovery_codes where user_id = %(u)s", "delete from mentor_profiles where user_id = %(u)s", "delete from follows where user_id = %(u)s", "delete from blocks where user_id = %(u)s or blocked_user = %(u)s", "delete from calendar_feeds where user_id = %(u)s",
                 "delete from person_connections where %(u)s in (from_user, to_user)", "delete from assistant_queries where user_id = %(u)s", "delete from event_registrations where user_id = %(u)s", "delete from group_members where user_id = %(u)s",
                 "delete from cohort_members where user_id = %(u)s", "delete from email_outbox where user_id = %(u)s", "delete from idempotency_keys where user_id = %(u)s", "delete from join_requests where user_id = %(u)s and status = 'open'",
                 "update messages set body = '[deleted]', removed_at = now() where sender_id = %(u)s and sender_org is null", "update group_posts set body = '[deleted]', removed_at = now() where user_id = %(u)s"):
@@ -294,6 +313,6 @@ async def empty_trash() -> int:
 
 
 JOBS: dict[str, tuple[int, Callable[[], Awaitable[int]]]] = {  # name -> (seconds between runs, job)
-    "emails": (15, emails), "whatsapp": (15, whatsapp.send_due), "publish_scheduled": (30, scheduled), "close_expired": (60, close_expired), "alerts": (300, alerts), "announce": (60, announce), "webhooks": (20, webhooks),
+    "emails": (15, emails), "whatsapp": (15, whatsapp.send_due), "publish_scheduled": (30, scheduled), "close_expired": (60, close_expired), "alerts": (300, alerts), "announce": (60, announce), "webhooks": (20, webhooks), "support_desk": (60, support_desk),
     "reminders": (3600, reminders), "expire_verification": (3600, expire_verification), "imports": (900, imports), "country_figures": (86400, country_figures.update), "privacy": (3600, privacy), "storage_trash": (60, empty_trash),
 }

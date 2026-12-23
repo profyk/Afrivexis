@@ -26,7 +26,7 @@ async def test_wrong_kinds_of_value_are_refused():
 
 
 async def test_company_details_need_a_second_person(anon):
-    a, b = await staff("super_admin"), await staff("super_admin")
+    a, b = await staff("super_admin"), await staff("reviewer")
     c = await a.post("/desk/site/fields/contact.email", {"value": "hello@example.org"})
     assert (await a.call("POST", f"/desk/site/changes/{c['id']}/publish", {})).status_code == 403
     await b.post(f"/desk/site/changes/{c['id']}/publish", {})

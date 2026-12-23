@@ -23,7 +23,7 @@ from app.db import close_pool, open_pool, transaction
 from app.main import app
 
 KEEP = {"country_config", "country_regions", "sectors", "permissions", "roles", "role_permissions", "journey_steps", "metric_definitions", "subscription_plans", "plan_entitlements", "service_fees", "feature_flags", "groups", "sector_fields", "readiness_items", "ui_languages",
-        "data_sources", "system_settings", "site_fields", "site_changes", "legal_documents", "diligence_templates", "compliance_register", "articles", "article_sources"}
+        "data_sources", "system_settings", "site_fields", "site_changes", "legal_documents", "diligence_templates", "compliance_register", "articles", "article_sources", "access_areas", "email_templates", "support_replies"}
 
 
 @pytest.fixture(scope="session", autouse=True)
@@ -31,11 +31,12 @@ async def database():
     await open_pool()
     async with transaction() as db:
         await db.run("set local session_replication_role = replica")
-        for t, c in (("feature_flags", "updated_by"), ("system_settings", "updated_by"), ("compliance_register", "owner_user"), ("readiness_items", "checked_by"), ("ui_languages", "checked_by")):
+        for t, c in (("feature_flags", "updated_by"), ("system_settings", "updated_by"), ("compliance_register", "owner_user"), ("readiness_items", "checked_by"), ("ui_languages", "checked_by"), ("email_templates", "updated_by"), ("support_replies", "created_by")):
             await db.run(f"update {t} set {c} = null")
         for r in await db.all("select tablename from pg_tables where schemaname = 'app'"):
             if r["tablename"] not in KEEP:
                 await db.run(f"delete from app.{r['tablename']}")
+        await db.run("delete from roles where not built_in")
         await db.run("delete from auth.users")
         await db.run("delete from articles where author_id is not null")
         await db.run("delete from site_changes where author_id is not null")
@@ -110,6 +111,8 @@ async def staff(*roles: str, office: str | None = None, aal: str = "aal2") -> Pe
     await p.get("/me")
     async with transaction() as db:
         await db.run("update users set account_kind = 'staff' where id = %(u)s", u=p.id)
+        if "super_admin" in roles:  # there is only one owner, so each test's owner takes over from the last
+            await db.run("update staff_roles set ended_at = now() where role_code = 'super_admin' and ended_at is null")
         for r in roles:
             await db.insert("staff_roles", user_id=p.id, role_code=r, office_id=office)
         await db.insert("staff_profiles", "user_id", user_id=p.id, job_title=roles[0], office_id=office)

@@ -18,7 +18,7 @@ from app.db import close_pool, open_pool, transaction
 
 PASSWORD = "demo-only-password-2026"  # local accounts only  # noqa: S105
 PEOPLE = [("owner@demo.test", "Demo Owner", None), ("buyer@demo.test", "Demo Buyer", None), ("bank@demo.test", "Demo Bank Officer", None), ("city@demo.test", "Demo City Officer", None), ("fund@demo.test", "Demo Fund Manager", None), ("youth@demo.test", "Demo Young Person", None), ("seller@demo.test", "Demo Export Manager", None),
-          ("admin@demo.test", "Demo Super Admin", "super_admin"), ("admin2@demo.test", "Demo Second Admin", "super_admin"), ("research@demo.test", "Demo Researcher", "researcher"), ("review@demo.test", "Demo Reviewer", "reviewer"), ("editor@demo.test", "Demo Editor", "content_editor")]
+          ("admin@demo.test", "Demo Owner Admin", "super_admin"), ("ceo@demo.test", "Demo Chief Executive", "chief_executive"), ("support@demo.test", "Demo Support Agent", "support"), ("money@demo.test", "Demo Finance Manager", "finance_manager"), ("research@demo.test", "Demo Researcher", "researcher"), ("review@demo.test", "Demo Reviewer", "reviewer"), ("editor@demo.test", "Demo Editor", "content_editor")]
 DEMO = "This is a made-up demo record. Nobody is really offering this."
 
 
@@ -130,6 +130,19 @@ async def main() -> None:
         await db.insert("rfq_items", rfq_id=r["id"], description="Steel sheet 1.6 mm, 1225 by 2450", quantity=300, unit="sheet")
         await db.insert("events", organisation_id=bank, title="Demo: Ask a banker, live", kind="webinar", description=f"Bring your questions about business accounts.\n\n{DEMO}", starts_at=now + timedelta(days=8), ends_at=now + timedelta(days=8, hours=1), status="published", created_by=ids["bank"], country_code="ZA")
         await db.insert("offices", name="Demo Southern Africa office", slug="demo-southern-africa", region="Southern Africa", country_code="ZA", city="Johannesburg", covers=["ZA"], status="open", is_public=True, hours="Monday to Friday, 08:00 to 16:30")
+        head = await db.insert("offices", name="Demo Head office", slug="demo-head-office", kind="head_office", region="Head office", country_code="ZA", city="Johannesburg", covers=["ZA"], status="open")
+        await db.run("update offices set parent_id = %(h)s where slug = 'demo-southern-africa'", h=head["id"])
+        south = await db.val("select id from offices where slug = 'demo-southern-africa'")
+        await db.run("update staff_profiles set office_id = %(o)s where user_id = %(u)s", o=south, u=ids["support"])
+        for who, kind, subject, words, extra in [
+            ("owner", "company_check", "How long does the company check take?", "I asked for level two last week. How long does it take?", {}), ("buyer", "listing", "The closing date looks wrong", "The notice says Friday, the municipality told me Thursday.", {}),
+            ("youth", "account", "I changed my phone", "My code app was on my old phone. How do I sign in?", {"priority": "high"}), ("bank", "billing", "Yearly price for ten people", "Can we pay once a year, and what does it cost for ten people?", {})]:
+            t = await db.insert("support_tickets", "id", user_id=ids[who], name=next(n for e, n, _ in PEOPLE if e.startswith(f"{who}@")), email=f"{who}@demo.test", category=kind, subject=f"Demo: {subject}", country_code="ZA", office_id=south, first_reply_due=now + timedelta(hours=6), **extra)
+            await db.insert("support_messages", ticket_id=t["id"], side="member", author_id=ids[who], body=words)
+            if kind == "company_check":
+                await db.insert("support_messages", ticket_id=t["id"], side="staff", author_id=ids["support"], body="Thank you for writing. We check against the official register first, which takes about three working days.")
+                await db.insert("support_messages", ticket_id=t["id"], side="staff", author_id=ids["support"], internal=True, body="The register was offline on Monday. Look again tomorrow.")
+                await db.run("update support_tickets set status = 'waiting', first_replied_at = now(), last_staff_at = now(), customer_told_at = now(), assigned_to = %(u)s where id = %(t)s", u=ids["support"], t=t["id"])
         assert fund
     await close_pool()
     print("Demo records added. Every demo account uses", "the secret in DEMO_PASSWORD" if s.environment == "staging" else f"the password: {PASSWORD}")

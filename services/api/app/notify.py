@@ -4,7 +4,7 @@ from __future__ import annotations
 from typing import Any
 from uuid import UUID
 
-from .config import settings
+from . import mail
 from .db import Db
 
 CATEGORIES = {
@@ -18,6 +18,7 @@ CATEGORIES = {
     "events": "Events and programmes",
     "work": "Work applications",
     "team": "Your organisations",
+    "support": "Answers from our support team",
     "account": "Security and account notices",
 }
 ALWAYS = {"account"}
@@ -44,7 +45,7 @@ async def notify(db: Db, user_id: UUID, category: str, title: str, body: str = "
             await db.run(
                 """insert into email_outbox (user_id, to_email, category, subject, body_text, link)
                    select id, email, %(c)s, %(t)s, %(b)s, %(l)s from users where id = %(u)s and email is not null and status in ('active','suspended')""",
-                u=user_id, c=category, t=title, b=body or title, l=f"{settings().web_url}{link}" if link else None,
+                u=user_id, c=category, t=title, b=body or title, l=mail.admin(link) if link and link.startswith("/admin") else mail.web(link),
             )
 
 
@@ -63,3 +64,19 @@ async def queue_email(db: Db, to: str, category: str, subject: str, body: str, l
     async with db.system():
         await db.run("insert into email_outbox (to_email, category, subject, body_text, link) values (%(e)s, %(c)s, %(s)s, %(b)s, %(l)s)",
                      e=to, c=category, s=subject, b=body, l=link)
+
+
+async def tell_owner(db: Db, title: str, body: str = "", link: str = "/admin/access", *, skip: UUID | None = None) -> None:
+    """The owner hears about every change in who can reach the admin panel."""
+    async with db.system():
+        owner = await db.val("select user_id from staff_roles where role_code = 'super_admin' and ended_at is null")
+    if owner and owner != skip:
+        await notify(db, owner, "account", title, body, link)
+
+
+async def security_mail(db: Db, user_id: UUID, title: str, text: str, link: str = "/account/security") -> None:
+    async with db.system():
+        u = await db.one("select display_name, email from users where id = %(u)s and email is not null", u=user_id)
+    if u:
+        await notify(db, user_id, "account", title, text, link, email=False)
+        await mail.send_template(db, "security_alert", u["email"], {"name": u["display_name"], "title": title, "text": text}, link=link, user_id=user_id, stream="security")

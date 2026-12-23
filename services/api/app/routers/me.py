@@ -9,10 +9,11 @@ from uuid import UUID
 from fastapi import APIRouter
 from fastapi.responses import JSONResponse
 
-from ..context import Public, User, create_account
+from ..context import Public, User, create_account, write_audit
+from ..db import transaction
 from ..errors import ApiError, conflict, invalid, not_found
 from ..jobs import delete_account
-from ..notify import ALWAYS, CATEGORIES, notify
+from ..notify import ALWAYS, CATEGORIES, notify, security_mail, tell_owner
 from ..publishing import legal_to_accept
 from .common import In, Long, Page, Reason, Short, Size
 
@@ -67,9 +68,12 @@ async def me(ctx: Public):
             """select cm.id, c.name as cohort, p.name as programme, o.name as organisation from cohort_members cm join cohorts c on c.id = cm.cohort_id
                join programmes p on p.id = c.programme_id join organisations o on o.id = p.organisation_id where cm.user_id = %(u)s and cm.status = 'invited'""", u=u["id"])
         staff_roles = await db.all(
-            """select s.role_code, s.office_id, o.name as office, array_agg(rp.permission_code) as permissions from staff_roles s left join offices o on o.id = s.office_id
-               join role_permissions rp on rp.role_code = s.role_code where s.user_id = %(u)s and s.ended_at is null group by s.id, o.name""", u=u["id"]) if u["account_kind"] == "staff" else []
-    out["staff"] = {"active": ctx.staff, "two_step_needed": u["account_kind"] == "staff" and not ctx.staff, "roles": staff_roles,
+            """select s.role_code, x.name, s.office_id, o.name as office, array_agg(rp.permission_code) as permissions from staff_roles s join roles x on x.code = s.role_code left join offices o on o.id = s.office_id
+               join role_permissions rp on rp.role_code = s.role_code join permissions p on p.code = rp.permission_code
+               where s.user_id = %(u)s and s.ended_at is null and (s.office_id is null or (p.regional and o.status = 'open')) group by s.id, x.name, o.name""", u=u["id"]) if u["account_kind"] == "staff" else []
+        idle = await db.val("select (value ->> 'idle_minutes')::int from system_settings where key = 'staff_security'") if staff_roles else None
+    out["staff"] = {"active": ctx.staff, "two_step_needed": not ctx.two_step, "locked": ctx.staff_locked, "expired": ctx.staff_expired, "owner": any(r["role_code"] == "super_admin" for r in staff_roles),
+                    "idle_minutes": idle, "roles": staff_roles,
                     "permissions": sorted({p for r in staff_roles for p in r["permissions"]})} if staff_roles else None
     out["unread"] = await db.val("select count(*) from notifications where user_id = %(u)s and read_at is null", u=u["id"])
     out["legal_to_accept"] = await legal_to_accept(db, u["id"])
@@ -222,6 +226,65 @@ async def end_session(sid: UUID, ctx: Public):
     return {"ok": True}
 
 
+# ---------- A safe way back in ----------
+LETTERS = "ABCDEFGHJKMNPQRSTUVWXYZ23456789"  # none that look alike
+
+
+def _code_hash(code: str) -> str:
+    return hashlib.sha256("".join(c for c in code.upper() if c.isalnum()).encode()).hexdigest()
+
+
+@router.get("/recovery-codes")
+async def recovery_codes(ctx: Public):
+    async with ctx.db.system() as db:
+        return await db.one("select count(*) as left, max(created_at) as made_at from recovery_codes where user_id = %(u)s and used_at is null", u=ctx.uid)
+
+
+@router.post("/recovery-codes", status_code=201)
+async def new_recovery_codes(ctx: Public):
+    """Eight codes, shown once. Each works one time, when the phone with the authenticator is lost. New codes stop the old ones."""
+    uid = ctx.uid
+    if (ctx.claims or {}).get("aal") != "aal2":
+        raise ApiError(403, "two_step_required", "Turn on two-step sign-in and enter your code first.")
+    ctx.require_recent_sign_in()
+    await ctx.limit("recovery_codes", 10, 3600)
+    codes = ["-".join("".join(secrets.choice(LETTERS) for _ in range(4)) for _ in range(4)) for _ in range(8)]
+    async with ctx.db.system() as db:
+        await db.run("delete from recovery_codes where user_id = %(u)s", u=uid)
+        for c in codes:
+            await db.insert("recovery_codes", user_id=uid, code_hash=_code_hash(c))
+    await ctx.audit("account.recovery_codes_made", target=("user", uid))
+    await security_mail(ctx.db, uid, "New recovery codes were made", "Your earlier recovery codes no longer work.")
+    return {"codes": codes}
+
+
+class RecoverIn(In):
+    code: Short
+
+
+@router.post("/recover")
+async def recover(body: RecoverIn, ctx: Public):
+    """After the password, one recovery code removes the lost authenticator. The person then sets up a new one, so an admin still can't work without it."""
+    uid = ctx.uid
+    await ctx.limit("recover", 5, 3600)
+    ctx.require_recent_sign_in()
+    async with ctx.db.system() as db:
+        good = await db.run("update recovery_codes set used_at = now() where user_id = %(u)s and code_hash = %(h)s and used_at is null", u=uid, h=_code_hash(body.code))
+        if good:
+            await db.run("delete from auth.mfa_factors where user_id = %(u)s", u=uid)
+            await db.run("delete from auth.sessions where user_id = %(u)s and id::text <> %(s)s", u=uid, s=str((ctx.claims or {}).get("session_id")))
+            await db.run("delete from recovery_codes where user_id = %(u)s", u=uid)
+    if not good:
+        async with transaction() as db:  # its own transaction, so the refusal is kept
+            await write_audit(db, ctx.user, None, "account.recovery_refused", target=("user", uid), request_id=ctx.request_id, result="refused")
+        raise invalid("code", "This code is not right, or it was used before.")
+    await ctx.audit("account.recovered", target=("user", uid))
+    await security_mail(ctx.db, uid, "A recovery code was used on your account", "Two-step sign-in was removed and every other device was signed out. Set up your new authenticator now, then make new recovery codes.")
+    if ctx.user["account_kind"] == "staff":
+        await tell_owner(ctx.db, f"{ctx.user['display_name']} used a recovery code", "They must set up a new authenticator before they can work. If you did not expect this, lock the account.", "/admin/security", skip=uid)
+    return {"ok": True}
+
+
 # ---------- Privacy ----------
 class AppealIn(In):
     details: Reason
@@ -257,6 +320,8 @@ EXPORT = {
     "group_posts": "select body, created_at from group_posts where user_id = %(u)s",
     "events": "select e.title, r.status from event_registrations r join events e on e.id = r.event_id where r.user_id = %(u)s",
     "assistant_questions": "select question, answer, created_at from assistant_queries where user_id = %(u)s",
+    "questions_to_support": "select t.ref, t.subject, t.status, m.side, m.body, m.created_at from support_tickets t join support_messages m on m.ticket_id = t.id and not m.internal where t.user_id = %(u)s order by m.id",
+    "staff_roles": "select role_code, created_at, ended_at from staff_roles where user_id = %(u)s order by created_at",
     "staff_access_to_your_details": "select action, reason, created_at from audit_logs where target_type = 'user' and target_id = %(u)s::text and action = 'staff.contact_revealed'",
 }
 
@@ -288,7 +353,7 @@ async def delete(body: DeleteIn, ctx: Public):
         if sole:
             raise conflict("last_owner", "You are the only Owner of " + ", ".join(r["name"] for r in sole) + ". Appoint another Owner or close it first.")
         if ctx.user["account_kind"] == "staff":
-            raise conflict("staff_account", "Ask a Super Admin to end your staff roles first.")
+            raise conflict("staff_account", "The owner of Afrivexis must end your staff roles first." if not await db.val("select 1 from staff_roles where user_id = %(u)s and role_code = 'super_admin' and ended_at is null", u=ctx.uid) else "Hand Afrivexis to a new owner first. This is done on the server, see docs/ADMIN_PANEL_AND_MFA.md.")
         if body.when == "now":
             await ctx.audit("account.deleted", target=("user", ctx.uid))
             await delete_account(db, ctx.uid)

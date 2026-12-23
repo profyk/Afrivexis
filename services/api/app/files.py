@@ -88,3 +88,16 @@ async def delete_sign_in(user_id: str) -> None:
             r = await c.delete(f"{settings().supabase_url}/auth/v1/admin/users/{user_id}", headers=storage_headers())
             if r.status_code not in (200, 204, 404):
                 r.raise_for_status()
+
+
+async def make_sign_in(email: str, password: str, name: str) -> str:
+    """For an invited colleague. The invitation reached their inbox, so the address counts as confirmed."""
+    if not settings().supabase_secret_key:
+        raise ApiError(503, "sign_in_unavailable", "Accounts can’t be made right now. Please try again later.")
+    async with httpx.AsyncClient(timeout=30) as c:
+        r = await c.post(f"{settings().supabase_url}/auth/v1/admin/users", headers=storage_headers(), json={"email": email, "password": password, "email_confirm": True, "user_metadata": {"display_name": name}})
+    if r.status_code == 422:
+        raise invalid("password", "Choose a stronger password that you don’t use anywhere else.")
+    if r.status_code >= 300:
+        raise ApiError(503, "sign_in_unavailable", "Your account could not be made. Please try again later.")
+    return r.json()["id"]

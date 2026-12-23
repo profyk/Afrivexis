@@ -1,5 +1,6 @@
 """Global admin panel. Staff see less here than people expect: contact details stay hidden until
 someone gives a reason, and private organisation records need the Owner's approval."""
+import re
 from datetime import UTC, date, datetime, timedelta
 from typing import Any, Literal
 from uuid import UUID
@@ -19,36 +20,60 @@ router = APIRouter(prefix="/admin", tags=["admin"])
 REASONS = Literal["fraud", "false_information", "abuse", "spam", "illegal", "security", "other"]
 
 
+OPEN = "status in ('verified_active','unverified_lead','upcoming') and coalesce(closes_at, 'infinity'::timestamptz) > now()"
+# What the dashboard shows: name -> (permission that opens it, SQL). {c} limits it to the countries of the person asking.
+NUMBERS = {
+    "people": ("users.find", "select count(*) from users u where status = 'active' and account_kind = 'customer' and {c:app.user_country(u.id)}"),
+    "new_people": ("users.find", "select count(*) from users u where created_at > now() - interval '7 days' and account_kind = 'customer' and {c:app.user_country(u.id)}"),
+    "organisations": ("orgs.find", "select count(*) from organisations where status = 'active' and {c:country_code}"),
+    "new_organisations": ("orgs.find", "select count(*) from organisations where created_at > now() - interval '7 days' and {c:country_code}"),
+    "open_opportunities": ("dashboard.read", f"select count(*) from opportunities where {OPEN} and {{c:country_code}}"),  # noqa: S608
+    "verified_opportunities": ("dashboard.read", f"select count(*) from opportunities where {OPEN} and status = 'verified_active' and {{c:country_code}}"),  # noqa: S608
+    "stale_opportunities": ("opps.edit", "select count(*) from opportunities where status in ('verified_active','unverified_lead') and coalesce(last_checked_at, captured_at) < now() - interval '14 days' and (closes_at is null or closes_at > now()) and {c:country_code}"),
+}
+QUEUES = {
+    "opportunities": ("opps.publish", "select count(*) from opportunities where status = 'under_review' and {c:country_code}"),
+    "verification": ("verify.decide", "select count(*) from verification_cases where status in ('submitted','in_review') and {c:app.org_country(organisation_id)}"),
+    "reports": ("reports.handle|corrections.handle", "select count(*) from user_reports where status in ('open','investigating')"),
+    "cases": ("cases.read", "select count(*) from admin_cases where status = 'open' and kind <> 'suspension' and {c:coalesce(app.org_country(organisation_id), app.user_country(user_id))}"),
+    "pages": ("content.publish", "select count(*) from articles where status = 'in_review'"),
+    "wording": ("site.publish", "select count(*) from site_changes where status = 'in_review'"),
+    "events": ("content.publish", "select count(*) from events where status = 'in_review'"),
+    "stories": ("content.publish", "select (select count(*) from stories where status = 'in_review') + (select count(*) from media m left join stories s on s.id = m.story_id where m.status = 'waiting' and (s.id is null or s.status = 'live'))"),
+    "products": ("content.publish", "select count(*) from company_offerings f join organisations o on o.id = f.organisation_id and o.international and o.status = 'active' where f.review_status = 'waiting' and f.is_public"),
+    "mentors": ("content.publish", "select count(*) from mentor_profiles where status = 'pending'"),
+    "tickets": ("tickets.handle", "select count(*) from support_tickets where status = 'open' and app.staff_ticket(category, country_code, office_id)"),
+    "tickets_late": ("tickets.handle", "select count(*) from support_tickets where status = 'open' and first_replied_at is null and first_reply_due < now() and app.staff_ticket(category, country_code, office_id)"),
+    "inbox": ("inbox.handle", "select count(*) from contact_messages where status = 'open'"),
+    "inbox_late": ("inbox.handle", "select count(*) from contact_messages where status in ('open','in_progress') and due_on < current_date"),
+    "diligence": ("diligence.do", "select count(*) from diligence_cases where status in ('waiting','in_progress','second_review')"),
+}
+HEALTH = {
+    "failed_emails": ("integrations.read", "select count(*) from email_outbox where status = 'failed'"), "late_emails": ("integrations.read", "select count(*) from email_outbox where status = 'queued' and next_attempt_at < now() - interval '15 minutes'"),
+    "failing_imports": ("integrations.read", "select count(*) from data_sources where import_enabled and last_failure_at > coalesce(last_success_at, 'epoch')"), "failed_webhooks": ("integrations.read", "select count(*) from webhook_deliveries where status = 'failed'"),
+}
+
+
 @router.get("/dashboard")
 async def dashboard(ctx: User):
+    """Only the numbers and queues the person's own role opens, for their own countries. The rest is left out, not hidden on screen."""
     await ctx.require_staff("dashboard.read")
-    async with ctx.db.system() as db:
-        n = await db.one("""select
-          (select count(*) from users where status = 'active' and account_kind = 'customer') as people,
-          (select count(*) from users where created_at > now() - interval '7 days' and account_kind = 'customer') as new_people,
-          (select count(*) from organisations where status = 'active') as organisations,
-          (select count(*) from organisations where created_at > now() - interval '7 days') as new_organisations,
-          (select count(*) from opportunities where status in ('verified_active','unverified_lead','upcoming') and coalesce(closes_at, 'infinity'::timestamptz) > now()) as open_opportunities,
-          (select count(*) from opportunities where status = 'verified_active' and coalesce(closes_at, 'infinity'::timestamptz) > now()) as verified_opportunities,
-          (select count(*) from opportunities where status in ('verified_active','unverified_lead') and coalesce(last_checked_at, captured_at) < now() - interval '14 days' and (closes_at is null or closes_at > now())) as stale_opportunities""")
-        q = await db.one("""select
-          (select count(*) from opportunities where status = 'under_review') as opportunities,
-          (select count(*) from verification_cases where status in ('submitted','in_review')) as verification,
-          (select count(*) from user_reports where status in ('open','investigating')) as reports,
-          (select count(*) from admin_cases where status = 'open' and kind <> 'suspension') as cases,
-          (select count(*) from articles where status = 'in_review') as pages,
-          (select count(*) from site_changes where status = 'in_review') as wording,
-          (select count(*) from events where status = 'in_review') as events,
-          (select count(*) from stories where status = 'in_review') + (select count(*) from media m left join stories s on s.id = m.story_id where m.status = 'waiting' and (s.id is null or s.status = 'live')) as stories,
-          (select count(*) from company_offerings f join organisations o on o.id = f.organisation_id and o.international and o.status = 'active' where f.review_status = 'waiting' and f.is_public) as products,
-          (select count(*) from mentor_profiles where status = 'pending') as mentors,
-          (select count(*) from contact_messages where status = 'open') as inbox,
-          (select count(*) from contact_messages where status in ('open','in_progress') and due_on < current_date) as inbox_late,
-          (select count(*) from diligence_cases where status in ('waiting','in_progress','second_review')) as diligence""")
-        trend = await db.all("select d::date as day, (select count(*) from users where created_at::date = d::date and account_kind = 'customer') as people, (select count(*) from organisations where created_at::date = d::date) as organisations from generate_series(current_date - 29, current_date, '1 day') d")
-        health = await db.one("""select (select count(*) from email_outbox where status = 'failed') as failed_emails, (select count(*) from email_outbox where status = 'queued' and next_attempt_at < now() - interval '15 minutes') as late_emails,
-          (select count(*) from data_sources where import_enabled and last_failure_at > coalesce(last_success_at, 'epoch')) as failing_imports, (select count(*) from webhook_deliveries where status = 'failed') as failed_webhooks""")
-    return {"numbers": n, "queues": q, "trend": trend, "health": health}
+    where: dict[str, list[str] | None] = {}
+    for perm in {p for group in (NUMBERS, QUEUES, HEALTH) for p, _ in group.values()}:
+        for one in perm.split("|"):
+            if perm not in where and await ctx.staff_can(one):
+                where[perm] = await ctx.staff_countries(one)
+
+    async def count(group: dict[str, tuple[str, str]]) -> dict[str, int]:
+        async with ctx.db.system() as db:
+            return {k: await db.val(re.sub(r"\{c:(.+?)\}(?= |$)", r"(%(c)s::text[] is null or \1 = any(%(c)s))", sql), c=where[perm]) for k, (perm, sql) in group.items() if perm in where}
+
+    trend = []
+    if "users.find" in where and "orgs.find" in where:
+        async with ctx.db.system() as db:
+            trend = await db.all("""select d::date as day, (select count(*) from users u where created_at::date = d::date and account_kind = 'customer' and (%(u)s::text[] is null or app.user_country(u.id) = any(%(u)s))) as people,
+                (select count(*) from organisations where created_at::date = d::date and (%(o)s::text[] is null or country_code = any(%(o)s))) as organisations from generate_series(current_date - 29, current_date, '1 day') d""", u=where["users.find"], o=where["orgs.find"])
+    return {"numbers": await count(NUMBERS), "queues": await count(QUEUES), "trend": trend, "health": await count(HEALTH), "countries": where["dashboard.read"]}
 
 
 # ---------- People ----------
@@ -160,7 +185,8 @@ async def organisation(org: UUID, ctx: User):
         raise not_found("This organisation")
     async with ctx.db.system() as db:
         o["members"] = await db.all("select u.id, u.display_name, array_agg(r.role_code) as roles from organisation_members m join users u on u.id = m.user_id join member_roles r on r.membership_id = m.id where m.organisation_id = %(o)s and m.status = 'active' group by u.id", o=org)
-        o["plan"] = await db.one("select plan_code, starts_at, ends_at, origin from subscriptions where organisation_id = %(o)s and status = 'active'", o=org)
+        if await ctx.staff_can("finance.read") or await ctx.staff_can("tickets.billing"):  # what a member pays is for the money team only
+            o["plan"] = await db.one("select plan_code, starts_at, ends_at, origin from subscriptions where organisation_id = %(o)s and status = 'active'", o=org)
         o["cases"] = await db.all("select id, kind, status, reason_code, created_at from admin_cases where organisation_id = %(o)s order by created_at desc", o=org)
     o["support_access"] = await ctx.db.all("select id, status, reason, starts_at, ends_at, created_at from support_access where organisation_id = %(o)s and staff_id = %(u)s order by created_at desc limit 5", o=org, u=ctx.uid)
     o["access_open"] = await ctx.db.val("select app.support_open(%(o)s)", o=org)
@@ -170,6 +196,8 @@ async def organisation(org: UUID, ctx: User):
 @router.post("/organisations/{org}/support-access", status_code=201)
 async def ask_access(org: UUID, body: RevealIn, ctx: User):
     await ctx.require_staff("support.request")
+    if not await ctx.db.val("select app.staff_in('support.request', app.org_country(%(o)s))", o=org):
+        raise not_found("This organisation")
     if await ctx.db.val("select 1 from support_access where organisation_id = %(o)s and staff_id = %(u)s and (status = 'requested' or (status = 'approved' and ends_at > now()))", o=org, u=ctx.uid):
         raise conflict("already_asked", "You already have an open request.")
     row = await ctx.db.insert("support_access", organisation_id=org, staff_id=ctx.uid, reason=body.reason, status="requested")
@@ -185,13 +213,13 @@ async def records(org: UUID, ctx: User):
         raise forbidden("An Owner of this organisation has not approved access, or the 60 minutes are over.")
     await ctx.audit("support_access.viewed", org=org, target=("organisation", org))
     return {"company": await ctx.db.one("select * from company_profiles where organisation_id = %(o)s", o=org), "offerings": await ctx.db.all("select * from company_offerings where organisation_id = %(o)s", o=org),
-            "rfqs": await ctx.db.all("select id, title, status, visibility, closes_at, created_at from rfqs where organisation_id = %(o)s order by created_at desc", o=org), "quotations": await ctx.db.all("select id, rfq_id, status, currency, total, submitted_at from quotations where organisation_id = %(o)s order by created_at desc", o=org)}
+            "rfqs": await ctx.db.all("select id, title, status, visibility, closes_at, created_at from rfqs where organisation_id = %(o)s order by created_at desc", o=org), "quotations": await ctx.db.all("select id, rfq_id, status, submitted_at from quotations where organisation_id = %(o)s order by created_at desc", o=org)}
 
 
 # ---------- Cases ----------
 @router.get("/cases")
 async def cases(ctx: User, status: Literal["open", "decided"] = "open", kind: str | None = None, page: Page = 1, size: Size = 30):
-    await ctx.require_staff("cases.read")
+    await ctx.require_staff("cases.read", "institutions.approve")  # the second sees requests from public bodies only
     return await ctx.db.page("""select c.id, c.kind, c.status, c.reason_code, c.details, c.evidence, c.decision_note, c.created_at, c.decided_at, c.parent_id, c.opened_by, c.decided_by, c.user_id, c.organisation_id, app.case_names(c.id) as names, c.decided_by = %(u)s or (c.opened_by = %(u)s) as involved, count(*) over() as total_ from admin_cases c
         where (%(k)s::text is null or c.kind = %(k)s) and case when %(s)s = 'open' then c.status = 'open' else c.status <> 'open' end order by c.created_at""", page, size, s=status, k=kind, u=ctx.uid)
 
@@ -213,6 +241,8 @@ async def decide(cid: UUID, body: CaseIn, ctx: User):
     if body.decision not in allowed:
         raise invalid("decision", "This decision does not fit this case.")
     await ctx.require_staff(perm)
+    if not await ctx.db.val("select app.staff_in(%(p)s, coalesce(app.org_country(%(o)s), app.user_country(%(u)s)))", p=perm, o=c["organisation_id"], u=c["user_id"]):
+        raise not_found("This case")
     out: dict[str, Any] = {"ok": True}
     async with ctx.db.system() as db:
         done = {"decided_by": ctx.uid, "decided_at": datetime.now(UTC), "decision_note": body.note}
@@ -524,6 +554,28 @@ async def sponsored_status(sid: UUID, status: Literal["approved", "ended"], ctx:
         raise not_found("This placement")
     await ctx.audit(f"sponsored.{status}", target=("sponsored", sid))
     return {"ok": True}
+
+
+# ---------- Money ----------
+@router.get("/finance")
+async def finance(ctx: User):
+    """What the plans are worth at list price. No payment runs through Afrivexis yet, so nothing here is income."""
+    await ctx.require_staff("finance.read")
+    async with ctx.db.system() as db:
+        plans = await db.all("""select p.code, p.name, p.audience, p.price_minor, p.currency, p.billing_interval, count(s.id) as active, count(s.id) filter (where s.founding_number is not null) as founding, count(s.id) filter (where s.origin = 'staff_grant') as given,
+            count(s.id) filter (where s.ends_at < now() + interval '30 days') as ending, (coalesce(sum(coalesce(s.locked_price_minor, p.price_minor, 0) / case when s.billing_interval = 'year' and s.locked_price_minor is not null then 12 else 1 end), 0))::int as month_minor
+            from subscription_plans p left join subscriptions s on s.plan_code = p.code and s.status = 'active' and (s.ends_at is null or s.ends_at > now()) group by p.code order by p.audience, p.sort""")
+        return {"plans": plans, "selling": bool(await db.val("select enabled from feature_flags where key = 'billing'")), "months": await db.all("select to_char(d, 'YYYY-MM') as month, (select count(*) from subscriptions where date_trunc('month', starts_at) = d) as started, (select count(*) from subscriptions where status <> 'active' and date_trunc('month', ends_at) = d) as ended from generate_series(date_trunc('month', now()) - interval '11 months', date_trunc('month', now()), '1 month') d"),
+                "questions": await db.val("select count(*) from support_tickets where category = 'billing' and status in ('open','waiting')")}
+
+
+@router.get("/finance/subscriptions")
+async def subscriptions(ctx: User, plan: str | None = None, status: Literal["active", "ended"] = "active", page: Page = 1, size: Size = 30):
+    await ctx.require_staff("finance.read")
+    async with ctx.db.system() as db:
+        return await db.page("""select s.id, s.plan_code, p.name as plan, s.status, s.starts_at, s.ends_at, s.founding_number, s.origin, s.note, s.organisation_id, coalesce(o.name, u.display_name) as holder, g.display_name as granted_by, count(*) over() as total_
+            from subscriptions s join subscription_plans p on p.code = s.plan_code left join organisations o on o.id = s.organisation_id left join users u on u.id = s.user_id left join users g on g.id = s.granted_by
+            where (s.status = 'active') = (%(s)s = 'active') and (%(p)s::text is null or s.plan_code = %(p)s) order by s.starts_at desc""", page, size, s=status, p=plan or None)
 
 
 # ---------- Audit and health ----------
