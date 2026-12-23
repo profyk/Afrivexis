@@ -1,6 +1,6 @@
 # API endpoints
 
-Made by `scripts/reference.py`. 490 endpoints.
+Made by `scripts/reference.py`. 528 endpoints.
 
 ## Admin
 
@@ -40,6 +40,18 @@ Made by `scripts/reference.py`. 490 endpoints.
 | GET | `/api/v1/admin/finance/subscriptions` | Subscriptions |
 | GET | `/api/v1/admin/audit` | Audit |
 | GET | `/api/v1/admin/health` | Health |
+| GET | `/api/v1/admin/invoices/company` | Company |
+| PUT | `/api/v1/admin/invoices/company` | The bank account of every future invoice. Only the owner may change it, after confirming who they are, and hears about it by email. |
+| GET | `/api/v1/admin/invoices` | Listing |
+| POST | `/api/v1/admin/invoices` | Add |
+| GET | `/api/v1/admin/invoices/{iid}` | Staff One |
+| PUT | `/api/v1/admin/invoices/{iid}` | Change |
+| DELETE | `/api/v1/admin/invoices/{iid}` | Drop |
+| POST | `/api/v1/admin/invoices/from-plan/{sid}` | A draft for the plan someone has now, at its agreed price and for the current period. |
+| POST | `/api/v1/admin/invoices/{iid}/send` | The first time it gives the invoice its number. After that it sends the same invoice again. |
+| POST | `/api/v1/admin/invoices/{iid}/paid` | Paid |
+| POST | `/api/v1/admin/invoices/{iid}/not-paid` | Takes back a payment that was recorded by mistake. |
+| POST | `/api/v1/admin/invoices/{iid}/credit` | Credit |
 
 ## Assistant
 
@@ -80,6 +92,31 @@ Made by `scripts/reference.py`. 490 endpoints.
 | POST | `/api/v1/my-campaigns/{cid}/status` | Move |
 | GET | `/api/v1/desk/campaigns` | Queue |
 | POST | `/api/v1/desk/campaigns/{cid}` | Review |
+
+## Client invoices
+
+| Method | Address | What it does |
+|---|---|---|
+| GET | `/api/v1/organisations/{org}/sales/details` | Get Details |
+| PUT | `/api/v1/organisations/{org}/sales/details` | These stand on every new invoice. A changed bank account is a common way to steal, so it needs a fresh sign-in and every Owner hears about it. |
+| GET | `/api/v1/organisations/{org}/sales/clients` | Clients |
+| POST | `/api/v1/organisations/{org}/sales/clients` | Add Client |
+| PUT | `/api/v1/organisations/{org}/sales/clients/{cid}` | Set Client |
+| DELETE | `/api/v1/organisations/{org}/sales/clients/{cid}` | Drop Client |
+| GET | `/api/v1/organisations/{org}/sales/received` | Received |
+| GET | `/api/v1/organisations/{org}/sales/jobs` | Agreed jobs this merchant works on, to start an invoice from. |
+| GET | `/api/v1/organisations/{org}/sales/export` | All sent invoices and credit notes of one year, for the bookkeeper. |
+| GET | `/api/v1/organisations/{org}/sales` | Listing |
+| POST | `/api/v1/organisations/{org}/sales` | Create |
+| GET | `/api/v1/client-invoices/{iid}` | One |
+| PUT | `/api/v1/client-invoices/{iid}` | Change |
+| DELETE | `/api/v1/client-invoices/{iid}` | Drop |
+| GET | `/api/v1/client-invoices/{iid}/pdf` | One Pdf |
+| POST | `/api/v1/client-invoices/{iid}/send` | Gives a draft its number and sends it. For one that was already sent, sends it again. |
+| POST | `/api/v1/client-invoices/{iid}/remind` | A friendly reminder, at most once in three days, so nobody is flooded. |
+| POST | `/api/v1/client-invoices/{iid}/payments` | Pay |
+| DELETE | `/api/v1/client-invoices/{iid}/payments/{pid}` | For a payment that was recorded by mistake. |
+| POST | `/api/v1/client-invoices/{iid}/credit` | Credit |
 
 ## Companies
 
@@ -257,6 +294,17 @@ Made by `scripts/reference.py`. 490 endpoints.
 | POST | `/api/v1/investment/contacts` | Either side may write first. Both must have passed a check that is still in date. |
 | POST | `/api/v1/investment/contacts/{iid}` | Answer |
 | PUT | `/api/v1/investment/checks/{did}/items/{iid}` | The owner says where proof can be found. Staff still check it themselves. |
+
+## Invoices
+
+| Method | Address | What it does |
+|---|---|---|
+| GET | `/api/v1/organisations/{org}/invoices` | Org Invoices |
+| PUT | `/api/v1/organisations/{org}/invoice-details` | Org Details |
+| GET | `/api/v1/me/invoices` | My Invoices |
+| PUT | `/api/v1/me/invoice-details` | My Details |
+| GET | `/api/v1/invoices/{iid}` | One |
+| GET | `/api/v1/invoices/{iid}/pdf` | One Pdf |
 
 ## Joining the team
 

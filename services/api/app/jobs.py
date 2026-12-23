@@ -17,7 +17,7 @@ from uuid import UUID
 
 import httpx
 
-from . import checks, files, mail, mux, whatsapp
+from . import checks, files, invoices, mail, mux, whatsapp
 from .config import settings
 from .context import write_audit
 from .db import Db, transaction
@@ -31,12 +31,12 @@ log = logging.getLogger("afrivexis.jobs")
 
 
 # ---------- Email ----------
-async def send_email(client: httpx.AsyncClient, row: dict[str, Any], brand: dict[str, Any]) -> str:
+async def send_email(client: httpx.AsyncClient, row: dict[str, Any], brand: dict[str, Any], attached: dict[str, str] | None = None) -> str:
     if not settings().resend_api_key:
         log.info("email not sent (no RESEND_API_KEY): %s", row["template"] or row["category"])
         return "local"
     r = await client.post("https://api.resend.com/emails", headers={"authorization": f"Bearer {settings().resend_api_key}", "idempotency-key": str(row["id"])}, json={
-        "from": mail.sender(row, brand), "to": [row["to_email"]], "subject": row["subject"], "text": mail.plain(row, brand), "html": mail.render(row, brand), **({"reply_to": brand["reply_to"]} if brand["reply_to"] else {})})
+        "from": mail.sender(row, brand), "to": [row["to_email"]], "subject": row["subject"], "text": mail.plain(row, brand), "html": mail.render(row, brand), **({"reply_to": row.get("reply_to") or brand["reply_to"]} if row.get("reply_to") or brand["reply_to"] else {}), **({"attachments": [attached]} if attached else {})})
     r.raise_for_status()
     return r.json()["id"]
 
@@ -55,10 +55,10 @@ async def emails() -> int:
                     await db.run("update email_outbox set status = 'suppressed' where id = %(i)s", i=row["id"])
                     continue
                 try:
-                    pid = await send_email(client, row, brand)
+                    pid = await send_email(client, row, brand, await invoices.attachment(db, row["invoice_id"], row["sales_invoice_id"]) if row["invoice_id"] or row["sales_invoice_id"] else None)
                     await db.run("update email_outbox set status = 'sent', sent_at = now(), provider_id = %(p)s, attempts = attempts + 1 where id = %(i)s", p=pid, i=row["id"])
                     sent += 1
-                except (httpx.HTTPError, KeyError) as e:
+                except (httpx.HTTPError, KeyError, ValueError) as e:
                     n = row["attempts"] + 1
                     await db.run("update email_outbox set attempts = %(n)s, last_error = %(e)s, status = %(s)s, next_attempt_at = now() + make_interval(mins => %(m)s) where id = %(i)s",
                                  n=n, e=str(e)[:300], s="failed" if n >= 6 else "queued", m=2**n, i=row["id"])
@@ -199,7 +199,7 @@ async def delete_account(db: Db, uid: UUID) -> None:
     for sql in ("delete from user_profiles where user_id = %(u)s", "delete from user_sectors where user_id = %(u)s", "delete from notifications where user_id = %(u)s", "delete from notification_preferences where user_id = %(u)s",
                 "delete from whatsapp_links where user_id = %(u)s", "delete from whatsapp_outbox where user_id = %(u)s", "delete from results where user_id = %(u)s", "delete from campaign_people where user_id = %(u)s", "delete from safety_signals where user_id = %(u)s", "delete from saved_opportunities where user_id = %(u)s and organisation_id is null", "delete from saved_searches where user_id = %(u)s and organisation_id is null", "delete from applications where user_id = %(u)s",
                 "delete from skills_profiles where user_id = %(u)s", "delete from skills_entries where user_id = %(u)s", "delete from business_ideas where user_id = %(u)s", "delete from journey_progress where user_id = %(u)s", "delete from learning_progress where user_id = %(u)s",
-                "delete from support_tickets where user_id = %(u)s", "delete from recovery_codes where user_id = %(u)s", "delete from mentor_profiles where user_id = %(u)s", "delete from follows where user_id = %(u)s", "delete from blocks where user_id = %(u)s or blocked_user = %(u)s", "delete from calendar_feeds where user_id = %(u)s",
+                "delete from support_tickets where user_id = %(u)s", "delete from billing_profiles where user_id = %(u)s", "delete from recovery_codes where user_id = %(u)s", "delete from mentor_profiles where user_id = %(u)s", "delete from follows where user_id = %(u)s", "delete from blocks where user_id = %(u)s or blocked_user = %(u)s", "delete from calendar_feeds where user_id = %(u)s",
                 "delete from person_connections where %(u)s in (from_user, to_user)", "delete from assistant_queries where user_id = %(u)s", "delete from event_registrations where user_id = %(u)s", "delete from group_members where user_id = %(u)s",
                 "delete from cohort_members where user_id = %(u)s", "delete from email_outbox where user_id = %(u)s", "delete from idempotency_keys where user_id = %(u)s", "delete from join_requests where user_id = %(u)s and status = 'open'",
                 "update messages set body = '[deleted]', removed_at = now() where sender_id = %(u)s and sender_org is null", "update group_posts set body = '[deleted]', removed_at = now() where user_id = %(u)s"):
@@ -224,8 +224,12 @@ async def privacy() -> int:
         async with transaction() as db:
             paths = [r["path"] for r in await db.all("delete from files where organisation_id = %(o)s returning path", o=o["id"])]
             await db.run("update organisations set status = 'closed', name = 'Closed organisation', registration_number = null, official_url = null where id = %(o)s", o=o["id"])
-            for t in ("transport_services", "transport_papers", "company_profiles", "stories", "showcases", "media", "company_offerings", "company_certifications", "company_references", "company_sectors", "compliance_items", "results", "bids", "webhook_endpoints", "api_keys", "invitations", "saved_searches"):
+            for t in ("transport_services", "transport_papers", "company_profiles", "stories", "showcases", "media", "company_offerings", "company_certifications", "company_references", "company_sectors", "compliance_items", "results", "bids", "webhook_endpoints", "api_keys", "invitations", "saved_searches", "billing_profiles"):
                 await db.run(f"delete from {t} where organisation_id = %(o)s", o=o["id"])  # noqa: S608
+            await db.val("select set_config('app.closing_org', %(o)s::text, true)", o=o["id"])
+            # A client on Afrivexis keeps its copy of an invoice, because it needs it for its own taxes.
+            for t in ("sales_payments", "sales_invoices where (client_org is null or status = 'draft') and", "sales_clients", "sales_details"):
+                await db.run(f"delete from {t} {'' if 'where' in t else 'where'} organisation_id = %(o)s", o=o["id"])  # noqa: S608
             await write_audit(db, None, o["id"], "organisation.closed", target=("organisation", o["id"]))
             await files.remove(paths)
             n += 1
@@ -324,5 +328,5 @@ async def empty_trash() -> int:
 
 JOBS: dict[str, tuple[int, Callable[[], Awaitable[int]]]] = {  # name -> (seconds between runs, job)
     "emails": (15, emails), "whatsapp": (15, whatsapp.send_due), "publish_scheduled": (30, scheduled), "close_expired": (60, close_expired), "alerts": (300, alerts), "announce": (60, announce), "webhooks": (20, webhooks), "support_desk": (60, support_desk),
-    "reminders": (3600, reminders), "projects": (3600, follow_up), "expire_verification": (3600, expire_verification), "imports": (900, imports), "country_figures": (86400, country_figures.update), "privacy": (3600, privacy), "storage_trash": (60, empty_trash), "media_checks": (60, checks.due), "video_links": (3600, checks.links),
+    "reminders": (3600, reminders), "projects": (3600, follow_up), "expire_verification": (3600, expire_verification), "imports": (900, imports), "country_figures": (86400, country_figures.update), "privacy": (3600, privacy), "storage_trash": (60, empty_trash), "media_checks": (60, checks.due), "invoices": (3600, invoices.bill_plans), "video_links": (3600, checks.links),
 }

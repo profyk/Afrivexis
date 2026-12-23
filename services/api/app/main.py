@@ -33,6 +33,7 @@ from .routers import (
     impact,
     integrations,
     investment,
+    invoices,
     languages,
     me,
     merchants,
@@ -48,6 +49,7 @@ from .routers import (
     research_desk,
     results,
     safety,
+    sales,
     sectors,
     showcases,
     site,
@@ -191,7 +193,7 @@ class BodyLimit:
 
 
 app.add_middleware(BodyLimit)
-app.add_middleware(CORSMiddleware, allow_origins=[o.strip() for o in settings().cors_origins.split(",") if o.strip()], allow_methods=["GET", "POST", "PUT", "PATCH", "DELETE"], allow_headers=["authorization", "content-type", "idempotency-key", "x-support-key"], expose_headers=["x-request-id"], max_age=600)
+app.add_middleware(CORSMiddleware, allow_origins=[o.strip() for o in settings().cors_origins.split(",") if o.strip()], allow_methods=["GET", "POST", "PUT", "PATCH", "DELETE"], allow_headers=["authorization", "content-type", "idempotency-key", "x-support-key"], expose_headers=["x-request-id", "content-disposition"], max_age=600)
 
 
 @app.get("/healthz", include_in_schema=False)
@@ -208,7 +210,7 @@ async def ready() -> dict[str, bool]:
 
 v1 = APIRouter(prefix="/api/v1")
 for r in (meta.router, site.router, me.router, orgs.router, merchants.router, stories.router, opportunities.router, opportunities.report_router, companies.router, companies.staff, products.router, products.desk, trade.router, trade.desk, transport.router, transport.desk, research_desk.router, network.router, procurement.router, projects.router, showcases.router, bids.router, impact.router,
-          content.router, content.desk, assistant.router, growth.router, investment.router, investment.desk, site.desk, site.legal, workforce.router, team.router, team.join, support.router, support.desk, support.email_desk, admin.router, integrations.router,
+          content.router, content.desk, assistant.router, growth.router, investment.router, investment.desk, site.desk, site.legal, workforce.router, team.router, team.join, support.router, support.desk, support.email_desk, admin.router, integrations.router, invoices.router, invoices.desk, sales.router,
           campaigns.router, publishers.router, readiness.router, results.router, safety.router, sectors.router, languages.router, whatsapp.router):
     v1.include_router(r)
 app.include_router(v1)

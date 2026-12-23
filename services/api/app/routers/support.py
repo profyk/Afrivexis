@@ -401,7 +401,7 @@ class TemplateIn(In):
 
 
 EXAMPLE = {"inviter": "Thandi", "name": "Amina", "job": "Support agent", "roles": "Support", "office": "for every office", "message": "This is an example message.", "expires": "31 December 2026", "ref": "H-1A2B3C4D", "subject": "I can’t open the tender",
-           "when": "We are open now.", "agent": "Sipho", "team": "Afrivexis Support", "title": "New recovery codes were made", "text": "Your earlier recovery codes no longer work."}
+           "when": "We are open now.", "agent": "Sipho", "team": "Afrivexis Support", "title": "New recovery codes were made", "text": "Your earlier recovery codes no longer work.", "number": "AFX-2026-00012", "what": "Professional plan, one month", "total": "R99.00", "due": "31 December 2026", "date": "28 December 2026", "invoice": "AFX-2026-00012", "reason": "The plan ended early.", "seller": "Example Traders"}
 
 
 @email_desk.get("")
@@ -453,9 +453,9 @@ async def preview(body: TryIn, ctx: User):
     """Shows the email with example words. With `send`, it also goes to the person's own inbox, and to nobody else."""
     await ctx.require_staff("email.manage")
     await _template(ctx, body.key, body)
-    stream = "support" if body.key.startswith("ticket") else "security"
+    stream = "support" if body.key.startswith("ticket") else "billing" if body.key in ("invoice_issued", "invoice_paid", "credit_note") else "client" if body.key.startswith("client_") else "security"
     words = EXAMPLE | {"team": body.brand.support_name}
-    row = {"subject": mail.fill(body.subject, words), "body_text": mail.fill(body.body, words).strip(), "link": settings().web_url, "button": body.button, "stream": stream, "template": body.key}
+    row = {"subject": mail.fill(body.subject, words), "body_text": mail.fill(body.body, words).strip(), "link": None if stream == "client" else settings().web_url, "button": body.button, "stream": stream, "from_name": "Example Traders" if stream == "client" else None, "template": body.key}
     if body.send:
         await ctx.limit("email_test", 10, 3600)
         async with ctx.db.system() as db:

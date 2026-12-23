@@ -26,6 +26,8 @@ The code is built. These steps need you, because they need a person's name, mone
 - [ ] Whether investor introductions need a licence
 - [ ] Rules for bank campaigns
 - [ ] VAT: do prices include it?
+- [ ] Invoices: the wording, whether to register for VAT, and how long to keep them
+- [ ] Invoices from merchants to their clients: our role, the wording of the emails, and the terms for merchants
 - [ ] Written answer from National Treasury on the tender data licence
 
 ## 4. Accounts
@@ -57,6 +59,7 @@ Turn on two-step sign-in for each one, and give two people access.
 
 - [ ] At least a few hundred checked open notices
 - [ ] Company details, contact details and support hours in the admin panel
+- [ ] Company and bank details for invoices, filled in by you under **Invoices**. Then send one to yourself and check it
 - [ ] Two South African guides reviewed and published
 - [ ] Languages checked by fluent speakers, or turned off
 

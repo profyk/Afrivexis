@@ -2,9 +2,9 @@
 
 | Command | Where | What it covers |
 |---|---|---|
-| `uv run pytest` | `services/api` | API, permissions, row-level security, closing dates, matching, webhooks, limits, workers. 739 tests, about 90 seconds. Run them in a terminal without the settings of a running system |
+| `uv run pytest` | `services/api` | API, permissions, row-level security, closing dates, matching, webhooks, limits, workers. 806 tests, about 100 seconds. Run them in a terminal without the settings of a running system |
 | `pnpm --filter @afrivexis/shared test` | anywhere | Forms, languages, CSV, text reader, next steps. 20 tests |
-| `pnpm e2e` | anywhere, with the local system running | The main journeys and every main page, in all three apps. 56 tests, about 5 minutes |
+| `pnpm e2e` | anywhere, with the local system running | The main journeys and every main page, in all three apps. 59 tests, about 5 minutes |
 | `pnpm --filter @afrivexis/web lint` and `types` | anywhere | Also for `@afrivexis/admin`, `@afrivexis/portal` and `@afrivexis/mobile` |
 
 Backend tests need the local Supabase. They erase what they find, so they only run against a database on your own computer. Set `TEST_DATABASE_URL` to a second local database to keep your demo records.
@@ -22,6 +22,8 @@ It shows whether the screens are clear and work on a phone or tablet, in light a
 ## The tests that matter most
 
 - `test_staff_matrix.py` tries every staff role on every desk, and `e2e/admin.spec.ts` tries it in a browser, with joining by invitation, recovery codes and the help chat.
+- `test_invoices.py` checks VAT sums, numbers without gaps, that a sent invoice can't change, and who may open one. `e2e/invoices.spec.ts` sends, pays and downloads one in a browser.
+- `test_sales.py` does the same for invoices from merchants to clients: own numbers, own bank details, limits on emails, and no access for our staff.
 - `test_hardening.py` reads the database's own catalogue, so a new table can't forget the rules.
 - `e2e/pages.spec.ts` opens public, member, merchant, organisation and staff pages at 360 (phone), 768 (tablet, in dark mode), 1024 (small laptop) and 1280 pixels (computer), and fails on a sideways scroll, a console error or an accessibility fault that axe can find (WCAG 2.2 AA). It also checks that a choice of light or dark stays.
 
