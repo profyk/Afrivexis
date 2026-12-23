@@ -1,4 +1,4 @@
-"""Truck and train companies: nothing is public before a person confirmed the papers the law asks for."""
+"""Transport companies: nothing is public before a person confirmed the papers the law asks for."""
 from datetime import date, timedelta
 
 import pytest
@@ -88,10 +88,10 @@ async def test_borders_dangerous_goods_and_trains_ask_for_more(anon, reviewer):
     await p.post(make, advert(mode="rail"))
     await p.post(make, advert(through=["LS"]))
     rows = (await p.get(f"/organisations/{org}/transport"))["services"]
-    assert [x["missing"] for x in rows] == [["za_border"], ["za_dangerous_road"], ["za_rail_permit", "za_rail_access", "za_rail_labour"], ["za_border"]] and rows[0]["through"] == ["ZW"]
+    assert [x["missing"] for x in rows] == [["za_border", "za_bond"], ["za_dangerous_road"], ["za_rail_permit", "za_rail_access", "za_rail_labour"], ["za_border", "za_bond"]] and rows[0]["through"] == ["ZW"]
     assert not any(x["open"] for x in rows)
     await send(p, org, *RAIL[:2], "za_border")
-    await send(p, org, "za_rail_labour", applies=False)
+    await send(p, org, "za_rail_labour", "za_bond", applies=False)
     await confirm(reviewer, org)
     assert [x["open"] for x in (await p.get(f"/organisations/{org}/transport"))["services"]] == [True, False, True, True]
     for code in ("za_rail_permit", "za_dangerous_road"):  # nobody may say that these do not apply
@@ -213,3 +213,69 @@ async def test_a_reviewer_for_one_office_sees_only_the_papers_of_its_countries(r
         assert not await db.val("select count(*) from transport_papers where organisation_id = %(o)s", o=org)
     await here.post(f"/desk/transport/{paper['id']}", decision)
     assert (await (await staff("support")).call("GET", "/desk/transport")).status_code == 403
+
+
+async def test_air_cargo_needs_the_licence_for_its_own_kind_of_flight(anon, reviewer):
+    p, org = await hauler("Sky Cargo")
+    make = f"/organisations/{org}/transport/services"
+    home = await p.post(make, advert(mode="air", title="Cargo flights to Cape Town", to_place="Cape Town"))
+    away = await p.post(make, advert(mode="air", title="Cargo flights to Dubai", from_place="Johannesburg", to_place="Dubai", to_country="AE", dangerous_goods=True))
+    every = ["za_injury", "za_air_certificate", "za_air_cargo", "za_air_labour"]
+    rows = {x["id"]: x for x in (await p.get(f"/organisations/{org}/transport"))["services"]}
+    assert set(rows[home["id"]]["missing"]) == {*every, "za_air_licence"} and set(rows[away["id"]]["missing"]) == {*every, "za_air_international", "za_air_dangerous", "za_air_reports"}
+    needs = {n["code"]: n for n in (await p.get(f"/organisations/{org}/transport"))["needs"]}
+    assert needs["za_air_licence"]["used"] and needs["za_air_reports"]["used"] and not needs["za_ship"]["used"] and not needs["za_operator"]["used"]
+    await send(p, org, *every, "za_air_licence")
+    await confirm(reviewer, org)
+    assert (await anon.call("GET", f"/transport/{away['id']}")).status_code == 404  # the licence for flights at home does not open the border
+    seen = await anon.get(f"/transport/{home['id']}")
+    assert "za_air_licence" in [x["code"] for x in seen["papers"]] and [x["id"] for x in (await anon.get("/transport?mode=air"))["items"]] == [home["id"]]
+    await send(p, org, "za_air_international", "za_air_dangerous", "za_air_reports")
+    await confirm(reviewer, org)
+    assert (await anon.get(f"/transport/{away['id']}"))["to_country"] == "AE"
+
+
+async def test_ships_and_people_and_routes_that_do_not_fit(anon, reviewer):
+    p, org = await hauler("Cape Lines")
+    make = f"/organisations/{org}/transport/services"
+
+    async def wrong(**kw) -> set[str]:
+        r = await p.call("POST", make, advert(**kw))
+        assert r.status_code == 422, kw
+        return set(r.json()["error"]["fields"])
+    assert await wrong(mode="sea", from_country="CN", to_country="IN") == {"to_country"}      # no end in Africa
+    assert await wrong(mode="sea", from_country="AQ") == {"from_country"} == await wrong(mode="road", from_country="CN")
+    assert await wrong(mode="sea", from_country="MZ", to_country="MZ") == {"to_country"}      # along the coast of another country
+    assert await wrong(mode="sea", goods=["people"]) == {"goods"} == await wrong(mode="sea", goods=[]) == await wrong(mode="storage", goods=[])
+    assert await wrong(mode="air", to_place=None) == {"to_place"}
+    assert (await p.post(make, advert(mode="air", goods=["people"], frequency="on_request")))["live"] is False
+    t = await p.post(make, advert(mode="sea", title="Containers to Mombasa", to_place="Mombasa", to_country="KE", through=["MZ", "TZ"], goods=["containers"]))
+    await send(p, org, "za_ship", "za_crew", "za_sea_reports", "za_injury")
+    await confirm(reviewer, org)
+    assert (await anon.get(f"/transport/{t['id']}"))["through"] == ["MZ", "TZ"]
+
+
+async def test_work_at_one_place_keeps_that_place_and_says_which_countries_it_serves(anon, reviewer):
+    p, org = await hauler("Gateway Forwarders")
+    make = f"/organisations/{org}/transport/services"
+    here = {"from_place": "Durban harbour", "to_place": None, "to_country": None, "both_ways": True, "goods": []}
+    assert (await p.call("POST", make, advert(mode="clearing", **here | {"from_country": "ZM"}))).json()["error"]["fields"].keys() == {"from_country"}
+    ids = {m: (await p.post(make, advert(mode=m, **here | kw)))["id"] for m, kw in {"clearing": {}, "forwarding": {"through": ["CN", "ZM"]}, "storage": {"goods": ["general"]}, "port": {}, "airport": {}, "repair": {}}.items()}
+    rows = {x["mode"]: x for x in (await p.get(f"/organisations/{org}/transport"))["services"]}
+    assert {m: set(x["missing"]) - {"za_injury"} for m, x in rows.items()} == {"clearing": {"za_clearing"}, "forwarding": {"za_forwarding", "za_forwarding_clearing"}, "storage": {"za_storage"}, "port": {"za_port", "za_port_labour"},
+                                                                              "airport": {"za_airport", "za_airport_cargo", "za_airport_labour"}, "repair": {"za_repair"}}
+    assert all(x["to_place"] == "Durban harbour" and not x["both_ways"] for x in rows.values())
+    for code in ("za_clearing", "za_port", "za_repair"):  # nobody may say that these do not apply
+        assert (await p.call("PUT", f"/organisations/{org}/transport/papers/{code}", {"details": "Not for us", "applies": False})).status_code == 422
+    await send(p, org, "za_injury", "za_clearing", "za_forwarding", "za_forwarding_clearing")
+    await confirm(reviewer, org)
+    assert [x["id"] for x in (await anon.get("/transport?mode=forwarding&country=ZM"))["items"]] == [ids["forwarding"]]
+    assert {x["mode"] for x in (await anon.get("/transport?from=durban%20harb"))["items"]} == {"clearing", "forwarding"}
+
+
+async def test_every_kind_of_work_has_a_list_of_papers(anon):
+    from typing import get_args
+
+    from app.routers.transport import Mode
+    always = {x["mode"] for x in (await anon.get("/transport/rules"))["papers"] if x["applies"] == "always"}
+    assert set(get_args(Mode)) <= always
