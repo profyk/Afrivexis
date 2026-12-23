@@ -12,6 +12,10 @@
 | Video upload has not been tried with a real Mux account | Tested with stand-ins only | Follow the Mux steps in [Integrations](INTEGRATIONS.md), then upload one short video |
 | A picture that waits for a check is on a public address | Nobody can guess the address, and nothing links to it. The merchant could share it | Accepted. Refused pictures are deleted within a minute or two |
 | Pillow, the picture library, has a known weakness without a fix (CVE-2026-137940) | A special picture can crash its ImageMath part. We never load that part and only open JPG, PNG and WebP | Accepted by Profy on 23 December 2026. When a fix is out, update Pillow and remove the exception in `checks.yml` |
+| We can't see who won an official tender | A job from a tender starts only when the winner or the client records it | Matching official award notices is on the [roadmap](ROADMAP.md) |
+| The phone app has no job pages | People follow jobs in the merchant portal, which works on a phone | On the roadmap |
+| Signed papers are recorded by number | A certificate can't be attached while file upload is off | Connect a virus scanner |
+| The job rules are a draft | Bans and public records of unfinished work carry legal risk | A lawyer checks them before launch |
 | File upload is off | Company papers can be listed with dates, not attached | Connect a virus scanner |
 | WhatsApp message format is unconfirmed | Alerts could be refused by Meta | Try with Meta's test number before turning it on |
 | Four languages are drafts | Wording may be wrong | A fluent speaker checks each in the admin panel |

@@ -39,6 +39,8 @@
 | Official publishers | `official_publishers` | On |
 | Tutorials, news and updates from merchants | `stories` | On. Staff look first |
 | Pictures and videos from merchants | `media` | On. Video upload waits for a Mux account, links work |
+| Jobs from dates to proof, cases and bans | `projects` | On. Rules wait for a lawyer |
+| Sites and finished work | `showcases` | On. Staff look first |
 | Education campaigns | `campaigns` | On |
 | Results tracking | `results` | On |
 | Scam warnings | `scam_checks` | On |

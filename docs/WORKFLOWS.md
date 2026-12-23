@@ -54,6 +54,31 @@ stateDiagram-v2
 
 Buyers can shortlist while a request is open, and can choose only after it closes, so each supplier gets the same time. Suppliers never see each other's quotations. Contracts and payment happen outside Afrivexis.
 
+## Jobs, from won to finished
+
+```mermaid
+stateDiagram-v2
+  [*] --> Won: quotation chosen, bid marked as won, or job recorded
+  Won --> Agreed: both sides accept the dates and the rules
+  Agreed --> InProgress: work starts
+  InProgress --> Checking: finished, with proof
+  Checking --> InProgress: sent back with a reason and a date
+  Checking --> Confirmed: client or our team confirms
+  InProgress --> Ended: both sides or our team end it
+```
+
+- Official tenders are awarded outside Afrivexis, so we know a winner only when the business or the client says so. A choice made on a request for quotations opens the job by itself.
+- Proof is a description with pictures, or the number of a signed paper. Pictures alone never finish a job: the client confirms, or our team does when the client is not here or stays silent for 10 days.
+- Late work: a reminder on the first day, a written warning after 7 days, a case after 14. No new quotations while a job is that late. The days are changed in the admin panel under Jobs and cases.
+- A person decides each case after asking for the other side. The answers are nothing, a warning, a stop on new work, or a ban. A ban needs a second person. Fraud can stop new work at once. An appeal goes to somebody who took no part.
+- A ban also stops the owners from opening another merchant account. Clients are held to the same rules.
+- Staff open a job only while it has a case, and never see the price.
+- A company page counts confirmed, on-time and unfinished jobs. Jobs between businesses that share people never count.
+
+### Sites and finished work
+
+Merchants show factories, roads under construction and completed work under Sites and finished work. "Finish confirmed" appears only when the page comes from a confirmed job. The client is named only with the client's agreement. Staff check each page and picture first.
+
 ## Company verification
 
 The company asks for a level and lists evidence. A reviewer records each check, its source and an expiry date, then decides. The level drops by itself when the checks expire. A refusal can be appealed, and another person handles the appeal.

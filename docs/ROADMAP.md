@@ -28,6 +28,8 @@ Added on top: offices and workforce, publishing without code, investor pages and
 
 ## Later, when people ask for it
 
+- Match official award notices with merchants, so a won tender opens its job by itself
+- Job pages in the phone app
 - French, Portuguese, Arabic and Swahili, with right-to-left layout for Arabic
 - A second country, with local sources, guides, law and a person
 - Audio versions of lessons, and a USSD menu for basic phones
