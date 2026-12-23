@@ -1,10 +1,11 @@
 import { expect, test, type Page } from "@playwright/test";
-import { ADMIN, as, code, dialog, link, PASSWORD, PORTAL, signIn, SITE, unique } from "./help";
+import { ADMIN, as, code, dialog, emailCode, link, PASSWORD, PORTAL, signIn, SITE, unique } from "./help";
 
 /** The journeys that must always work, done the way a person does them. */
 /** Opens a merchant account. The portal first asks about similar names. Gives back the address of the account. */
+const KIND: Record<string, RegExp> = { individual: /^Individual/, informal: /^Informal/, registered: /^Registered/, institution: /^Institution/ };
 async function start(p: Page, name: string, kind = "registered", category = "Manufacturer") {
-  await p.goto("/orgs/new"); await p.getByLabel("Name", { exact: true }).fill(name); await p.getByLabel("Who is it for?").selectOption(kind); await p.getByRole("checkbox", { name: category, exact: true }).check(); await p.getByRole("button", { name: "Open the account" }).click();
+  await p.goto("/orgs/new"); await p.getByRole("radio", { name: KIND[kind] }).check(); await p.getByLabel("Name", { exact: true }).fill(name); await p.getByRole("button", { name: "Next" }).click(); await p.getByRole("checkbox", { name: category, exact: true }).check(); await p.getByRole("button", { name: "Next" }).click(); await p.getByRole("button", { name: "Open the account" }).click();
   const done = p.waitForURL(/\/portal\?org=[0-9a-f-]{36}/); await p.getByRole("button", { name: "None of these. Create mine" }).click({ timeout: 2500 }).catch(() => {}); await done; return `${PORTAL}/orgs/${new URL(p.url()).searchParams.get("org")}`;
 }
 const day = (n: number) => new Date(Date.now() + n * 864e5).toISOString().slice(0, 10);
@@ -15,12 +16,11 @@ test("1, 2, 3 and 10: join, finish a lesson, start a business and invite a colle
   const join = async (p: Page, who: string, to: string) => {
     await p.getByLabel("Your name").fill(who); await p.getByLabel("Email").fill(to); await p.getByLabel("Password").fill(PASSWORD);
     await p.getByLabel("I am 18 or older").check(); await p.getByLabel(/I accept the/).check();
-    await p.getByRole("main").getByRole("button", { name: "Join free" }).click(); await expect(p.getByText("Check your email")).toBeVisible();
+    await p.getByRole("main").getByRole("button", { name: "Join free" }).click(); await p.getByLabel("Code from the email").fill(await emailCode(to));
   };
   await page.goto("/sign-up"); await join(page, "Nandi Demo", email);
-  await page.goto(await link(email)); await page.getByRole("button", { name: "Confirm my email" }).click();
   await page.waitForURL("**/welcome"); await page.getByLabel("Entrepreneur").check(); await page.getByRole("button", { name: "Show me what fits" }).click();
-  await page.waitForURL("**/impact");
+  await page.waitForURL("**/welcome?step=app"); await expect(page.getByText("Google Play").first()).toBeVisible(); await page.getByRole("button", { name: "Start my business plan" }).click(); await page.waitForURL("**/impact");
 
   await page.goto("/learn"); await page.locator("main a[href^='/learn/']").first().click(); await page.getByRole("button", { name: "I finished this lesson" }).click();
   await expect(page.getByText("Your progress is saved")).toBeVisible();
@@ -32,7 +32,7 @@ test("1, 2, 3 and 10: join, finish a lesson, start a business and invite a colle
   await expect(page.getByText(mate)).toBeVisible();
 
   const other = await (await browser.newContext()).newPage();
-  await other.goto("/sign-up"); await join(other, "Mate Demo", mate); await other.goto(await link(mate)); await other.getByRole("button", { name: "Confirm my email" }).click(); await other.waitForURL("**/welcome");
+  await other.goto("/sign-up"); await join(other, "Mate Demo", mate); await other.waitForURL("**/welcome");
   await other.goto("/account"); await other.getByRole("button", { name: "Join", exact: true }).click(); await expect(other.getByRole("button", { name: "Join", exact: true })).toHaveCount(0); await signIn(other, mate, undefined, PORTAL); await other.goto("/orgs"); await expect(other.getByRole("link", { name }).first()).toBeVisible();
   await other.goto(`${org}/team`); await expect(other.getByRole("button", { name: "Invite someone" })).toHaveCount(0);
 });
@@ -92,7 +92,7 @@ test("9: a business asks for a check and gets a decision", async ({ page, browse
 
 test("a forgotten password can be changed by email", async ({ page }) => {
   const email = `lost-${unique()}@demo.test`; await page.goto("/sign-up"); await page.getByLabel("Your name").fill("Lost Demo"); await page.getByLabel("Email").fill(email); await page.getByLabel("Password").fill(PASSWORD); await page.getByLabel("I am 18 or older").check(); await page.getByLabel(/I accept the/).check();
-  await page.getByRole("main").getByRole("button", { name: "Join free" }).click(); await expect(page.getByText("Check your email")).toBeVisible(); await page.goto(await link(email)); await page.getByRole("button", { name: "Confirm my email" }).click(); await page.waitForURL("**/welcome");
+  await page.getByRole("main").getByRole("button", { name: "Join free" }).click(); await page.getByLabel("Code from the email").fill(await emailCode(email)); await page.waitForURL("**/welcome");
   await page.context().clearCookies(); await page.waitForTimeout(1100); await page.goto("/reset-password"); await page.getByLabel("Email").fill(email); await page.getByRole("button", { name: "Send me a link" }).click(); await expect(page.getByText("Check your email")).toBeVisible();
   await expect.poll(async () => link(email)).toContain("recovery"); await page.goto(await link(email)); await page.getByRole("button", { name: "Choose a new password" }).click(); await page.getByLabel("New password").fill("another-long-password-77"); await page.getByRole("button", { name: "Save new password" }).click(); await page.waitForURL("**/account");
 });
@@ -235,4 +235,32 @@ test("a password can be shown and hidden at every address", async ({ page }) => 
   }
   await page.goto(`${ADMIN}/sign-in`); await expect(page.getByRole("link", { name: "Join free" })).toHaveCount(0); await expect(page.getByText("By invitation only")).toBeVisible();
   await page.goto(PORTAL); await page.getByRole("main").getByRole("link", { name: "Transport" }).click(); await page.waitForURL(/\/sign-up\?next=.*transport/);
+});
+
+test("a merchant joins in the portal with a code, and can stop and go on later", async ({ page }) => {
+  const id = unique(), email = `merchant-${id}@example.com`;
+  await page.goto(`${SITE}/`); await page.getByRole("link", { name: "Join as an investor" }).click(); await page.waitForURL(`${PORTAL}/sign-up?**`);
+  await page.getByLabel("Your name").fill("Demo Merchant"); await page.getByLabel("Email").fill(email); await page.getByLabel("Password").fill(PASSWORD); await page.getByLabel("I am 18 or older").check(); await page.getByLabel(/I accept the/).check();
+  await page.getByRole("button", { name: "Next: confirm your email" }).click();
+  const box = page.getByLabel("Code from the email"), good = await emailCode(email);
+  await box.fill(good === "111111" ? "222222" : "111111"); await expect(page.getByText("That code is not right")).toBeVisible();
+  // Leaving before the code is typed: signing in asks for it again. A new one is sent at most every 30 seconds, so the first still works.
+  await page.goto(`${PORTAL}/sign-in?next=/orgs/new`); await page.getByLabel("Email").fill(email); await page.getByLabel("Password").fill(PASSWORD); await page.getByRole("main").getByRole("button", { name: "Sign in" }).click();
+  await box.waitFor(); await box.fill(await emailCode(email)); await page.waitForURL(`${PORTAL}/orgs/new**`);
+  await page.getByRole("radio", { name: /^Individual/ }).check(); await page.getByLabel("Name", { exact: true }).fill(`Demo Capital ${id}`); await page.getByRole("button", { name: "Next" }).click();
+  await page.getByRole("checkbox", { name: "Investor", exact: true }).check(); await page.reload(); await expect(page.getByText("Welcome back")).toBeVisible();
+  await expect(page.getByRole("checkbox", { name: "Investor", exact: true })).toBeChecked(); await page.getByRole("button", { name: "Next" }).click();
+  await expect(page.getByText(`Demo Capital ${id}`)).toBeVisible(); await page.getByRole("button", { name: "Open the account" }).click(); await page.waitForURL(/\/portal\?org=/);
+});
+
+test("Google and Apple show only when they are switched on, and never for staff", async ({ page }) => {
+  await page.goto(`${SITE}/sign-in`); await expect(page.getByLabel("Password")).toBeVisible(); await expect(page.getByRole("button", { name: /Continue with/ })).toHaveCount(0);
+  await page.route("**/auth/v1/settings", (r) => r.fulfill({ json: { external: { google: true, apple: true, email: true } }, headers: { "access-control-allow-origin": "*" } }));
+  await page.route("**/auth/v1/authorize**", (r) => r.fulfill({ contentType: "text/html", body: "Provider" }));
+  for (const at of [SITE, PORTAL]) for (const path of ["/sign-in", "/sign-up"]) for (const who of ["Google", "Apple"]) {
+    await page.goto(at + path); await page.getByRole("button", { name: `Continue with ${who}` }).click(); await page.waitForURL("**/auth/v1/authorize**");
+    const to = new URL(page.url()).searchParams; expect(to.get("provider")).toBe(who.toLowerCase()); expect(to.get("redirect_to")).toBe(`${at}/auth/callback`);
+  }
+  await page.goto(`${ADMIN}/sign-in`); await expect(page.getByLabel("Password")).toBeVisible(); await expect(page.getByRole("button", { name: /Continue with/ })).toHaveCount(0);
+  await page.goto(`${SITE}/auth/callback?error=access_denied`); await expect(page.getByText("You are not signed in yet")).toBeVisible();
 });

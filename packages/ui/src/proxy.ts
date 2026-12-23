@@ -30,9 +30,9 @@ export const makeProxy = (place: Place) => async function proxy(request: NextReq
     if (new URL(BASE[at]).host === request.headers.get("host")) return new NextResponse("This address is not ready yet.", { status: 503 });
     return NextResponse.redirect(BASE[at] + pathname + search);
   }
-  // The sign-in pages of the other two apps can already be seen, with their form switched off.
+  // The pages to sign in and join can already be seen, with their form switched off.
   if (!CONNECTED && place !== "site" && PRIVATE.test(START[place]) && pathname === START[place]) return NextResponse.redirect(new URL("/sign-in", here));
-  if (!CONNECTED && !(place !== "site" && pathname === "/sign-in") && (PRIVATE.test(pathname) || NEEDS_BACKEND.test(pathname))) return NextResponse.redirect(new URL("/soon", here));
+  if (!CONNECTED && !/^\/sign-(in|up)$/.test(pathname) && (PRIVATE.test(pathname) || NEEDS_BACKEND.test(pathname))) return NextResponse.redirect(new URL("/soon", here));
   const to = place === "site" && await redirectFor(pathname);
   if (to) return NextResponse.redirect(new URL(to, here), 308);
 

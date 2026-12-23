@@ -11,6 +11,16 @@ export function code(secret: string) {
   const h = createHmac("sha1", base32(secret)).update(c).digest();
   return String((h.readUInt32BE(h[19] & 15) & 0x7fffffff) % 1e6).padStart(6, "0");
 }
+/** The six digits in the newest email to this address. */
+export async function emailCode(to: string, not = ""): Promise<string> {
+  let found = "";
+  await expect.poll(async () => {
+    const list = await (await fetch(`${MAIL}/api/v1/search?query=${encodeURIComponent(`to:${to}`)}`)).json(); if (!list.messages?.length) return "";
+    const m = await (await fetch(`${MAIL}/api/v1/message/${list.messages[0].ID}`)).json(), code = />\s*(\d{6})\s*</.exec(m.HTML)?.[1] ?? "";
+    return found = code === not ? "" : code;
+  }, { timeout: 15_000 }).not.toBe("");
+  return found;
+}
 /** The newest link sent to this address. */
 export async function link(to: string): Promise<string> {
   let url = "";

@@ -6,6 +6,7 @@ The admin panel shows under **System health** which services are connected. A mi
 |---|---|---|---|
 | Supabase | Sign-in, database, files | Nothing works | `SUPABASE_URL`, `SUPABASE_SECRET_KEY`, `DATABASE_URL` |
 | Resend | Email | Emails wait in the queue | `RESEND_API_KEY`, `RESEND_WEBHOOK_SECRET`, `EMAIL_FROM` |
+| Google and Apple sign-in | "Continue with Google" and "Continue with Apple" on the website, the portal and the app | The buttons stay hidden | Set in Supabase, no release needed |
 | WhatsApp (Meta Cloud API) | Alerts for people who ask | The switch can't go on | Six `WHATSAPP_` settings |
 | Claude (Anthropic) | Written answers with sources | The assistant lists matching sources | `ANTHROPIC_API_KEY` |
 | Mux (**not used, switched off**) | Videos that merchants upload | Merchants add YouTube and Vimeo links | `MUX_TOKEN_ID`, `MUX_TOKEN_SECRET`, `MUX_WEBHOOK_SECRET` |
@@ -20,6 +21,25 @@ The admin panel shows under **System health** which services are connected. A mi
 ## Notes
 
 **Resend.** Confirm your domain first (SPF, DKIM and DMARC). Add the webhook `https://<api>/webhooks/resend`, so addresses that bounce or complain are not written to again. In Supabase, set Resend as the SMTP service for sign-in emails.
+
+**Google and Apple sign-in.** Tried only with stand-ins, never with a real account. The apps ask Supabase which ones are on, so a button appears as soon as it is switched on there. Never used for the admin panel. An address that Google or Apple has confirmed needs no code. The return address for both is `https://<supabase project>.supabase.co/auth/v1/callback`.
+
+*Google*, free:
+
+1. Open the Google Auth Platform in Google Cloud and make a project. Fill in Branding (name, support email, links to the privacy notice and terms) and set the audience to External.
+2. Under Data Access add `openid`. Email and profile are there already. Ask for nothing more.
+3. Under Clients make a "Web application". Add the website and the portal as origins, and the return address above.
+4. In Supabase, under Authentication, Providers, Google, paste the client ID and secret and switch it on. Then publish the app in Google.
+
+*Apple*, US$99 a year on 23 December 2026 ([Apple](https://developer.apple.com/help/account/membership/program-enrollment/)). The same membership is needed for the App Store. A business account needs a registered company and a D-U-N-S number. A person can join in their own name, which is then the seller's name in the store.
+
+1. Make an App ID with "Sign in with Apple" on, then a Services ID with the Supabase domain and the return address above.
+2. Make a key, keep its `.p8` file safe, and turn it into a secret with the tool on [Supabase's page](https://supabase.com/docs/guides/auth/social-login/auth-apple).
+3. In Supabase, under Authentication, Providers, Apple, paste the Services ID and the secret and switch it on.
+4. **The secret stops working after six months.** Put a reminder in the calendar to make a new one.
+5. Register the address our emails come from under "Sign in with Apple for Email Communication". Without it, people who hide their email address get nothing from us.
+
+Apple asks apps that offer Google sign-in to offer an equal private choice too, so switch both on before the iPhone app goes to review.
 
 **WhatsApp.** Point Meta at `https://<api>/webhooks/whatsapp`. A person links their number by sending a code, and can stop by replying STOP. Alerts use an approved template. Meta charges for utility messages sent outside the 24-hour window after a person writes ([pricing](https://developers.facebook.com/docs/whatsapp/pricing)), so the admin panel has a daily limit per person and a monthly total. Test the template with Meta's test number first: its exact format has not been tried against a real account.
 

@@ -111,6 +111,8 @@ export const demoSupabase = {
       tell("SIGNED_IN"); return ok();
     },
     async signUp({ email, options }: { email: string; options: { data: Row } }) { state.wanted = { name: options.data.display_name, email, fresh: true }; return ok(); },
+    async verifyOtp({ token }: { token: string }) { if (!/^\d{6}$/.test(token)) return wrong("code"); const w = state.wanted; reset(); state.user = w; tell("SIGNED_IN"); return ok(); },
+    async resend() { return ok(); },
     async signOut() { state.user = null; tell("SIGNED_OUT"); return ok(); },
     startAutoRefresh() {}, stopAutoRefresh() {},
     mfa: {
