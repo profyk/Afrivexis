@@ -10,13 +10,13 @@ A person sees only the desks their role opens. A page or an address outside the 
 |---|---|
 | Help desk | Questions and chats, contact messages |
 | Research | Opportunities, sources and imports, reported problems |
-| Checks | Jobs and cases, sites and finished work, company verification, due diligence, safety reports, mentors, campaigns |
+| Checks | Transport papers, jobs and cases, sites and finished work, company verification, due diligence, safety reports, mentors, campaigns |
 | Members | People, organisations, cases and appeals, official bodies, partnerships |
 | Money | Money overview, plans and prices, sponsored places |
 | Offices and team | Africa by region, offices, workforce, tasks, announcements |
 | Admin access | Invitations and access, roles, sign-in security |
 | Website and email | Pages, wording, notices, languages, email design |
-| Law and control | Legal and compliance, audit record |
+| Law and control | Trade rules, legal and compliance, audit record |
 | Set-up | Features, sectors, countries, readiness items, system health |
 
 ## Who can do what

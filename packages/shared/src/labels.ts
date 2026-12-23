@@ -22,6 +22,8 @@ export const STATUS: Record<string, { label: string; tone: Tone; means: string }
   waiting: { label: "In review", tone: "info", means: "A person at Afrivexis will look at it." },
   approved: { label: "Approved", tone: "good", means: "A person at Afrivexis looked at it." },
   refused: { label: "Sent back", tone: "bad", means: "Read the note, change it and it is looked at again." },
+  confirmed: { label: "Confirmed", tone: "good", means: "A person at Afrivexis confirmed it with the office that gave it." },
+  needs_papers: { label: "Papers needed", tone: "warn", means: "Not public until every paper for this work is confirmed." },
   under_review: { label: "In review", tone: "info", means: "Waiting for a reviewer." },
 };
 /** Where an invoice stands. */
@@ -56,5 +58,9 @@ export const JOB_EVENT: Record<string, string> = { won: "Job recorded", dates_se
 export const CASE_REASON: Record<string, string> = { late: "The job is late", no_dates: "No dates were agreed", no_answer: "The client did not answer", proof: "Proof to check", new_dates: "New dates asked", end: "Wants to end the job", problem: "A problem was reported", fraud: "Fraud was reported", report: "A report about the business" };
 export const CASE_OUTCOME: Record<string, string> = { none: "The job goes on as it is", confirm: "The work is finished", send_back: "The work must be put right", more_time: "There is a new finish date", end: "The job is closed" };
 export const MEASURE: Record<string, string> = { none: "No measure", warning: "Written warning", hold: "No new work until we lift it", ban: "Ban from Afrivexis" };
+export const CARRY_BY = { road: "Truck", rail: "Train" };
+export const LOAD = { general: "General goods", refrigerated: "Cold or frozen", bulk: "Loose goods, such as grain or coal", containers: "Containers", vehicles: "Vehicles", livestock: "Live animals", oversize: "Very large or heavy loads" };
+export const HOW_OFTEN = { daily: "Every day", weekly: "Every week", monthly: "Every month", on_request: "When you ask" };
+export const CARRIED_BY = { own: "Its own vehicles or trains", partners: "Partners it hires" };
 export const CURRENCIES = ["ZAR", "USD", "EUR", "GBP", "KES", "NGN", "GHS", "BWP", "NAD", "ZMW", "TZS", "UGX", "RWF", "XOF", "XAF", "EGP", "MAD", "ETB", "CNY", "INR", "JPY", "AED", "TRY", "BRL"].map((c) => ({ value: c, label: c }));
 export const READY: Record<string, { label: string; tone: Tone }> = { ready: { label: "Ready", tone: "good" }, expiring: { label: "Ready, expires soon", tone: "warn" }, check_date: { label: "Add an expiry date", tone: "warn" }, expires_first: { label: "Expires before closing", tone: "bad" }, expired: { label: "Expired", tone: "bad" }, missing: { label: "Missing", tone: "bad" }, each_bid: { label: "Do for each bid", tone: "info" } };

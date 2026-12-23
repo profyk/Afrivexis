@@ -47,6 +47,7 @@ LISTED = {
     "opportunities": "select '/opportunities/' || id as path, greatest(updated_at, last_checked_at) as changed, created_at as made, id as tie from opportunities where status in ('verified_active','unverified_lead','upcoming') and coalesce(closes_at, 'infinity') > now()",
     "companies": "select '/companies/' || slug as path, null::timestamptz as changed, slug as made, slug as tie from public_companies",
     "products": "select '/products/' || id as path, updated_at as changed, updated_at as made, id::text as tie from public_products",
+    "transport": "select '/transport/' || id as path, updated_at as changed, updated_at as made, id::text as tie from public_transport",
     "stories": "select '/news/' || s.slug as path, s.published_at as changed, s.published_at as made, s.id::text as tie from stories s join organisations o on o.id = s.organisation_id and o.status = 'active' where s.status = 'live'",
     "showcases": "select '/work/' || s.slug as path, s.published_at as changed, s.published_at as made, s.id::text as tie from showcases s join organisations o on o.id = s.organisation_id and o.status = 'active' where s.status = 'live'",
     "content": "select case kind when 'lesson' then '/learn/' when 'guide' then '/guides/' when 'help' then '/help/' when 'legal' then '/legal/' end || slug as path, published_at as changed, published_at as made, id::text as tie from articles where status = 'published' and access = 'public' and kind in ('lesson','guide','help','legal')",
@@ -65,7 +66,7 @@ async def sitemap(ctx: Public):
 
 
 @router.get("/sitemap/{kind}")
-async def sitemap_part(kind: Literal["opportunities", "companies", "products", "content", "stories", "showcases"], ctx: Public, part: Annotated[int, Query(ge=1, le=10000)] = 1):
+async def sitemap_part(kind: Literal["opportunities", "companies", "products", "transport", "content", "stories", "showcases"], ctx: Public, part: Annotated[int, Query(ge=1, le=10000)] = 1):
     if kind != "content":
         await ctx.feature("companies" if kind == "products" else kind)
     async with ctx.db.system() as db:

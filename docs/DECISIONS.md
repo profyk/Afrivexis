@@ -32,6 +32,9 @@
 | Companies outside Africa may show machinery and products to African businesses | Profy | African businesses can buy what they can't find on the continent |
 | African suppliers come first, and every seller from outside Africa carries a label with its country | Build, **not confirmed by Profy** | The platform exists for African business first |
 | A seller from outside Africa needs level 2 with four checks, repeated each year, and a paid plan before anything is public | Build, **not confirmed by Profy** | Distance makes fraud easier. The plan opens the listing and never changes a check |
+| African trade rules are part of the products | Profy | Buyers and sellers see what an African agreement may change |
+| We name the agreement, the proof and the official page, and never a duty rate or a promise | Build | The customs office decides, and a wrong rate costs a buyer money |
+| A trade rule that nobody checked again in time is hidden | Build | Old trade advice is worse than none |
 | US$99 a month for that plan | Build, **a guide price Profy has not approved** | A starting point to test. Changed in the admin panel |
 | African buyers write first, and requests for quotation stay with African suppliers unless the buyer says otherwise | Build, **not confirmed by Profy** | No mass selling to small businesses |
 | Pictures and videos get free automatic checks only, and the team looks at every item | Profy, 23 December 2026 | No cost, and no pictures sent to an outside service. Claude and Google SafeSearch were offered |
@@ -50,6 +53,8 @@
 | The five African Union regions | Build | A public standard that covers every country |
 | Buyers choose a supplier only after the closing time | Build | The same time for every supplier |
 | Admin panel on the website only | Build | Staff work needs a large screen, and the store app stays simple |
+| Truck and train companies are public only after a person confirmed their legal papers | Build, **not confirmed by Profy** | A false or missing paper can cost a client the load, or a life. The staff work is the price |
+| Unions and labour agreements are named as rules, never as support | Build | Nobody may think that a union backs a company |
 | No sales inside the phone app | Build | Store rules on subscriptions |
 | No codes by text message | Build | Phone numbers can be taken over |
 | Match scores show reasons and never a chance of winning | Build | Nobody can know that chance |

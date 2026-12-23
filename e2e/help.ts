@@ -36,7 +36,8 @@ export async function link(to: string): Promise<string> {
 export const SITE = process.env.E2E_URL ?? "http://localhost:3000", ADMIN = process.env.E2E_ADMIN_URL ?? "http://admin.localhost:3001", PORTAL = process.env.E2E_PORTAL_URL ?? "http://portal.localhost:3002";
 export async function signIn(page: Page, email: string, secret?: string, at = SITE) {
   await page.goto(`${at}/sign-in`);
-  await page.getByLabel("Email").fill(email); await page.getByLabel("Password").fill(PASSWORD);
+  // On a busy computer the page can start its scripts while we type, which empties the first box. Then type again.
+  await expect(async () => { await page.getByLabel("Email").fill(email); await page.getByLabel("Password").fill(PASSWORD); await page.waitForTimeout(100); await expect(page.getByLabel("Email")).toHaveValue(email, { timeout: 100 }); }).toPass({ timeout: 8_000 });
   await page.getByRole("main").getByRole("button", { name: "Sign in" }).click();
   if (secret) { await page.getByLabel("Six-digit code").fill(code(secret)); await page.getByRole("button", { name: "Confirm" }).click(); }
   await page.waitForURL(at + (at === ADMIN ? "/admin" : at === PORTAL ? "/portal" : "/account"));

@@ -116,6 +116,11 @@ async def reminders() -> int:
         for c in await db.all("select id, title, owner_user, coalesce(case when status = 'done' then renews_on end, due_on) as due from compliance_register where owner_user is not null and status <> 'not_applicable' and coalesce(case when status = 'done' then renews_on end, due_on) between current_date and current_date + case when status = 'done' then 30 else 7 end"):
             await notify(db, c["owner_user"], "team", f"Compliance: {c['title']} is due on {c['due']:%d %B %Y}", link="/admin/compliance", dedupe=f"reg:{c['id']}:{c['due']}")
             n += 1
+        # One message per agreement, its countries and each rule, to everyone who keeps the trade rules.
+        for r in await db.all("""select distinct s.user_id, d.key, d.name, d.due from (select 'area:' || code as key, name, check_again_on as due from trade_areas where active union all select 'countries:' || m.area_code, 'Countries in ' || a.name, min(m.check_again_on) from trade_area_members m join trade_areas a on a.code = m.area_code and a.active group by m.area_code, a.name
+              union all select 'rule:' || id, title, check_again_on from trade_rules where active) d, staff_roles s join role_permissions p on p.role_code = s.role_code and p.permission_code = 'rules.manage' join users u on u.id = s.user_id and u.status = 'active' where s.ended_at is null and d.due <= current_date + 14"""):
+            await notify(db, r["user_id"], "team", f"Check a trade rule again by {r['due']:%d %B %Y}: {r['name'][:120]}", "Open the official page and compare it. After that day we stop showing it.", "/admin/trade", f"trade:{r['key']}:{r['due']}")
+            n += 1
         for v in await db.all("select id, name, organisation_id, user_id, check_expires_on as due from investor_profiles where check_expires_on between current_date and current_date + 45 union all select c.id, c.title, c.organisation_id, null, c.check_expires_on from investment_cases c where c.check_expires_on between current_date and current_date + 45"):
             title, body, key = f"The check on “{v['name']}” ends on {v['due']:%d %B %Y}", "Ask for a new check so your page stays visible.", f"dd:{v['id']}:{v['due']}"
             if v["organisation_id"]:
@@ -129,6 +134,10 @@ async def reminders() -> int:
             for o in await db.all("select user_id from staff_roles where role_code = 'super_admin' and ended_at is null"):
                 await notify(db, o["user_id"], "team", f"{due} staff {'role needs' if due == 1 else 'roles need'} a check", "Keep each role that is still needed and end the others.", "/admin/access", f"access:{datetime.now(UTC):%G-%V}")
                 n += 1
+        for c in await db.all("""select p.id, p.organisation_id, p.confirmed_until, r.title from transport_papers p join transport_requirements r on r.code = p.requirement_code and r.active where p.status = 'confirmed' and p.confirmed_until between current_date and current_date + 30
+              and not exists (select 1 from transport_papers w where w.organisation_id = p.organisation_id and w.requirement_code = p.requirement_code and w.status = 'waiting')"""):
+            await notify_org(db, c["organisation_id"], "docs.manage", "verification", f"{c['title']}: confirmed until {c['confirmed_until']:%d %B %Y}", "Send the new paper before that day, so your transport adverts stay visible.", f"/orgs/{c['organisation_id']}/transport", f"transport:{c['id']}")
+            n += 1
         for t in await db.all("select t.id, t.title, t.assigned_to, t.due_on, b.organisation_id, b.id as bid from bid_tasks t join bids b on b.id = t.bid_id where t.done_at is null and t.assigned_to is not null and t.due_on between current_date and current_date + 1 and b.stage in ('deciding','preparing')"):
             await notify(db, t["assigned_to"], "deadlines", f"Bid task due: {t['title']}", link=f"/orgs/{t['organisation_id']}/bids/{t['bid']}", dedupe=f"task:{t['id']}:{t['due_on']}")
             n += 1
@@ -215,7 +224,7 @@ async def privacy() -> int:
         async with transaction() as db:
             paths = [r["path"] for r in await db.all("delete from files where organisation_id = %(o)s returning path", o=o["id"])]
             await db.run("update organisations set status = 'closed', name = 'Closed organisation', registration_number = null, official_url = null where id = %(o)s", o=o["id"])
-            for t in ("company_profiles", "stories", "showcases", "media", "company_offerings", "company_certifications", "company_references", "company_sectors", "compliance_items", "results", "bids", "webhook_endpoints", "api_keys", "invitations", "saved_searches", "billing_profiles"):
+            for t in ("transport_services", "transport_papers", "company_profiles", "stories", "showcases", "media", "company_offerings", "company_certifications", "company_references", "company_sectors", "compliance_items", "results", "bids", "webhook_endpoints", "api_keys", "invitations", "saved_searches", "billing_profiles"):
                 await db.run(f"delete from {t} where organisation_id = %(o)s", o=o["id"])  # noqa: S608
             await write_audit(db, None, o["id"], "organisation.closed", target=("organisation", o["id"]))
             await files.remove(paths)

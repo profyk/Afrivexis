@@ -1,6 +1,6 @@
 # Database tables
 
-Made by `scripts/reference.py`. 152 tables in the private schema `app`. Row-level security is on for every one.
+Made by `scripts/reference.py`. 154 tables in the private schema `app`. Row-level security is on for every one.
 
 ## access_areas
 
@@ -142,7 +142,7 @@ Rules: member_read (select), member_write (all). Indexes: company_certifications
 
 ## company_offerings
 
-`id` uuid required, `organisation_id` uuid required → organisations, `kind` text required, `name` text required, `category` text, `description` text, `is_public` boolean required, `created_at` timestamp with time zone required, `sector_id` uuid → sectors, `condition` text, `made_in` character(2), `price_from` numeric(16,2), `currency` character(3), `price_unit` text, `minimum_order` text, `lead_time_days` integer, `delivers_to` text[] required, `delivery_terms` text, `hs_code` text, `warranty` text, `after_sales` text, `lawful` boolean required, `review_status` text required, `review_note` text, `reviewed_by` uuid → users, `reviewed_at` timestamp with time zone, `updated_at` timestamp with time zone required, `search` tsvector
+`id` uuid required, `organisation_id` uuid required → organisations, `kind` text required, `name` text required, `category` text, `description` text, `is_public` boolean required, `created_at` timestamp with time zone required, `sector_id` uuid → sectors, `condition` text, `made_in` character(2), `price_from` numeric(16,2), `currency` character(3), `price_unit` text, `minimum_order` text, `lead_time_days` integer, `delivers_to` text[] required, `delivery_terms` text, `hs_code` text, `warranty` text, `after_sales` text, `lawful` boolean required, `review_status` text required, `review_note` text, `reviewed_by` uuid → users, `reviewed_at` timestamp with time zone, `updated_at` timestamp with time zone required, `search` tsvector, `origin_proof` text[] required
 
 Rules: member_read (select), member_write (all). Indexes: company_offerings_pkey, offerings_org, offerings_search, offerings_sector, offerings_waiting.
 
@@ -294,7 +294,7 @@ Rules: read_all (select), staff_flags (update). Indexes: feature_flags_pkey.
 
 `id` uuid required, `organisation_id` uuid → organisations, `user_id` uuid → users, `uploaded_by` uuid required → users, `purpose` text required, `path` text required, `filename` text required, `mime` text required, `size_bytes` integer required, `sha256` text required, `scanned_at` timestamp with time zone required, `is_public` boolean required, `created_at` timestamp with time zone required
 
-Rules: files_read (select). Indexes: files_path_key, files_pkey.
+Rules: files_read (select), files_transport (select). Indexes: files_path_key, files_pkey.
 
 ## follows
 
@@ -823,6 +823,42 @@ Rules: r (select), u (update). Indexes: support_tickets_pkey, support_tickets_re
 `key` text required, `value` jsonb required, `updated_by` uuid → users, `updated_at` timestamp with time zone required
 
 Rules: staff_settings (all). Indexes: system_settings_pkey.
+
+## trade_area_members
+
+`area_code` text required → trade_areas, `country_code` character(2) required, `status` text required, `note` text, `source_url` text required, `checked_on` date required, `check_again_on` date required
+
+Rules: everyone_reads (select). Indexes: trade_area_members_pkey.
+
+## trade_areas
+
+`code` text required, `name` text required, `kind` text required, `lowers` text required, `needs` text required, `proof` text, `rank` integer required, `source_url` text required, `checked_on` date required, `check_again_on` date required, `active` boolean required, `updated_by` uuid → users, `updated_at` timestamp with time zone required
+
+Rules: everyone_reads (select). Indexes: trade_areas_pkey.
+
+## trade_rules
+
+`id` uuid required, `code` text required, `topic` text required, `area_code` text → trade_areas, `country_code` character(2), `audience` text required, `title` text required, `body` text required, `source_url` text required, `checked_on` date required, `check_again_on` date required, `sort` integer required, `active` boolean required, `updated_by` uuid → users, `updated_at` timestamp with time zone required
+
+Rules: everyone_reads (select). Indexes: trade_rules_code_key, trade_rules_pkey.
+
+## transport_papers
+
+`id` uuid required, `organisation_id` uuid required → organisations, `requirement_code` text required → transport_requirements, `applies` boolean required, `details` text required, `number` text, `valid_until` date, `file_id` uuid → files, `status` text required, `source` text, `note` text, `confirmed_until` date, `reviewed_by` uuid → users, `reviewed_at` timestamp with time zone, `created_by` uuid required → users, `created_at` timestamp with time zone required
+
+Rules: r (select). Indexes: transport_paper_confirmed, transport_paper_waiting, transport_papers_pkey, transport_papers_queue.
+
+## transport_requirements
+
+`code` text required, `country_code` character(2) required → country_config, `rule_code` text required → trade_rules, `mode` text required, `applies` text required, `title` text required, `ask` text required, `how_to_check` text required, `may_not_apply` boolean required, `sort` integer required, `active` boolean required
+
+Rules: r (select). Indexes: transport_requirements_pkey.
+
+## transport_services
+
+`id` uuid required, `organisation_id` uuid required → organisations, `mode` text required, `title` text required, `description` text required, `from_place` text required, `from_country` character(2) required, `to_place` text required, `to_country` character(2) required, `through` text[] required, `cross_border` boolean required, `frequency` text required, `both_ways` boolean required, `goods` text[] required, `dangerous_goods` boolean required, `vehicles` text, `max_load_tonnes` numeric(10,2), `carried_by` text required, `tracking` boolean required, `insured` boolean required, `price_from` numeric(16,2), `currency` character(3), `price_unit` text, `is_public` boolean required, `promised_at` timestamp with time zone, `promised_by` uuid → users, `created_by` uuid → users, `created_at` timestamp with time zone required, `updated_at` timestamp with time zone required, `search` tsvector
+
+Rules: r (select), w (all). Indexes: transport_services_org, transport_services_pkey, transport_services_search.
 
 ## ui_languages
 

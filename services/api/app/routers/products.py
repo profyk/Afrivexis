@@ -10,12 +10,12 @@ from ..errors import conflict, invalid, not_found
 from ..notify import notify_org
 from ..scam import caution, warnings
 from ..search import COUNTED
-from .common import In, Page, Reason, Size, entitlement
+from .common import AFRICA, In, Page, Reason, Size, entitlement
 from .media import public_picture, shown
 from .stories import _outsider
+from .trade import check_proof, for_product
 
 router = APIRouter(tags=["products"])
-AFRICA = frozenset("DZ AO BJ BW BF BI CV CM CF TD KM CG CD CI DJ EG GQ ER SZ ET GA GM GH GN GW KE LS LR LY MG MW ML MR MU MA MZ NA NE NG RW ST SN SC SL SO ZA SS SD TZ TG TN UG ZM ZW".split())
 CARD = """p.id, p.name, p.category, left(p.description, 240) as excerpt, p.condition, p.made_in, p.price_from::float8 as price_from, p.currency, p.price_unit, p.minimum_order, p.delivers_to, p.company, p.slug, p.country_code, p.city, p.verification_level, p.international"""
 
 
@@ -56,6 +56,7 @@ async def product(pid: UUID, ctx: Public):
         if not p:
             raise not_found("This product")
         p.pop("search")
+        p["trade"] = await for_product(ctx, db, p)
         p["caution"] = await caution(db, p["organisation_id"])
         p["warnings"] = await warnings(db, p["name"], p["description"])
         # Before someone buys abroad, show who sells the same kind of thing in Africa. The kind of product says it best, and any word of it may match.
@@ -73,6 +74,7 @@ async def check_product(ctx: Ctx, org: UUID, body: Any, iid: UUID | None = None)
         raise invalid("delivers_to", "Choose countries in Africa.")
     if body.price_from is not None and not body.currency:
         raise invalid("currency", "Choose the currency of the price.")
+    await check_proof(ctx.db, body.made_in, body.origin_proof)
     if not await ctx.db.val("select international from organisations where id = %(o)s", o=org):
         return
     await ctx.feature("international_sellers")

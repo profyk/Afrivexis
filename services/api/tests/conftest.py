@@ -23,7 +23,7 @@ from app.db import close_pool, open_pool, transaction
 from app.main import app
 
 KEEP = {"country_config", "country_regions", "sectors", "permissions", "roles", "role_permissions", "journey_steps", "metric_definitions", "subscription_plans", "plan_entitlements", "service_fees", "feature_flags", "groups", "sector_fields", "readiness_items", "ui_languages",
-        "data_sources", "system_settings", "site_fields", "site_changes", "legal_documents", "diligence_templates", "compliance_register", "articles", "article_sources", "access_areas", "billing_details", "email_templates", "support_replies"}
+        "data_sources", "system_settings", "site_fields", "site_changes", "legal_documents", "diligence_templates", "compliance_register", "articles", "article_sources", "access_areas", "billing_details", "email_templates", "support_replies", "trade_areas", "trade_area_members", "trade_rules", "transport_requirements"}
 
 
 @pytest.fixture(scope="session", autouse=True)
@@ -31,7 +31,7 @@ async def database():
     await open_pool()
     async with transaction() as db:
         await db.run("set local session_replication_role = replica")
-        for t, c in (("feature_flags", "updated_by"), ("system_settings", "updated_by"), ("compliance_register", "owner_user"), ("readiness_items", "checked_by"), ("ui_languages", "checked_by"), ("email_templates", "updated_by"), ("billing_details", "updated_by"), ("support_replies", "created_by")):
+        for t, c in (("feature_flags", "updated_by"), ("system_settings", "updated_by"), ("compliance_register", "owner_user"), ("readiness_items", "checked_by"), ("ui_languages", "checked_by"), ("email_templates", "updated_by"), ("billing_details", "updated_by"), ("support_replies", "created_by"), ("trade_areas", "updated_by"), ("trade_rules", "updated_by")):
             await db.run(f"update {t} set {c} = null")
         for r in await db.all("select tablename from pg_tables where schemaname = 'app'"):
             if r["tablename"] not in KEEP:
@@ -46,6 +46,7 @@ async def database():
         await db.run("update system_settings set value = '{}' where key = 'legal_required'")
         await db.run("update feature_flags set staff_preview = false, enabled = key not in ('institutions_wait_for_approval', 'billing', 'sponsorship')")
         await db.run("update billing_details set legal_name = null, registration_number = null, address = null, vat_number = null, bank_name = null, bank_account_name = null, bank_account_number = null, bank_branch_code = null, bank_swift = null, note = null, payment_days = 7")
+        await db.run("delete from trade_rules where code like 'added_%%'")
         await db.run("update data_sources set import_enabled = false, last_success_at = null, last_failure_at = null")
     yield
     await close_pool()

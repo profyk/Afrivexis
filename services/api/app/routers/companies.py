@@ -22,6 +22,7 @@ from .media import shown
 from .products import check_product
 from .sectors import clean, filters
 from .showcases import gallery
+from .transport import carrier
 
 router = APIRouter(tags=["companies"])
 LEVELS = [
@@ -87,6 +88,7 @@ async def company(slug: str, ctx: Public):
         c["stories"] = await db.all("select slug, kind, title, summary, promotes, published_at from stories where organisation_id = %(o)s and status = 'live' order by published_at desc limit 6", o=o) if await ctx.on("stories") else []
         c["record"] = await record(db, o) if await ctx.on("projects") else None
         c["checks"] = await _public_checks(db, o)
+        c["transport"] = await carrier(ctx, db, o, "logistics" in c["company_types"])
         c["level"] = LEVELS[c["verification_level"]]
         c["disclaimer"] = DISCLAIMER
         c["caution"] = await caution(db, o)
@@ -154,7 +156,7 @@ async def own(org: UUID, ctx: User):
     c = await db.one("select c.*, o.name, o.kind, o.country_code, o.international, o.verification_level, o.verification_expires_on from company_profiles c join organisations o on o.id = c.organisation_id where c.organisation_id = %(o)s", o=org)
     assert c
     c["sectors"] = [r["sector_id"] for r in await db.all("select sector_id from company_sectors where organisation_id = %(o)s", o=org)]
-    c["offerings"] = await db.all("select id, kind, name, category, description, is_public, sector_id, condition, made_in, price_from::float8 as price_from, currency, price_unit, minimum_order, lead_time_days, delivers_to, delivery_terms, hs_code, warranty, after_sales, lawful, review_status, review_note from company_offerings where organisation_id = %(o)s order by kind, name", o=org)
+    c["offerings"] = await db.all("select id, kind, name, category, description, is_public, sector_id, condition, made_in, origin_proof, price_from::float8 as price_from, currency, price_unit, minimum_order, lead_time_days, delivers_to, delivery_terms, hs_code, warranty, after_sales, lawful, review_status, review_note from company_offerings where organisation_id = %(o)s order by kind, name", o=org)
     c["certifications"] = await db.all("select id, name, issuer, number, valid_until, is_public, checked_on, file_id from company_certifications where organisation_id = %(o)s order by name", o=org)
     c["references"] = await db.all("select id, project, client_name, year, description, client_permission, is_public from company_references where organisation_id = %(o)s order by year desc nulls last", o=org)
     c["completeness"] = completeness(c)
@@ -229,6 +231,7 @@ class OfferingIn(In):
     warranty: Annotated[str, Field(max_length=500)] | None = None
     after_sales: Annotated[str, Field(max_length=1000)] | None = None
     lawful: bool = False
+    origin_proof: Annotated[list[str], Field(max_length=10)] = []
 
 
 class CertIn(In):
@@ -344,6 +347,8 @@ async def drop_file(org: UUID, fid: UUID, ctx: User):
             raise conflict("in_use", "This file is part of a quotation you sent.")
         if await db.val("select 1 from verification_files v join verification_cases c on c.id = v.case_id where v.file_id = %(f)s and c.status in ('submitted','in_review','info_requested')", f=fid):
             raise conflict("in_use", "This file is part of an open verification request.")
+        if await db.val("select 1 from transport_papers where file_id = %(f)s and status = 'waiting'", f=fid):
+            raise conflict("in_use", "This file belongs to a transport paper we are checking.")
         row = await db.one("delete from files where id = %(f)s and organisation_id = %(o)s returning path", f=fid, o=org)
     if not row:
         raise not_found("This file")
