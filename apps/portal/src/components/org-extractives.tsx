@@ -1,15 +1,14 @@
 "use client";
-import { EXTRACTIVE_WORK, extractivesForm, offerLabels, type Row } from "@afrivexis/shared";
+import { extractivesForm, offerLabels, type Row } from "@afrivexis/shared";
 import { Crud, Head } from "@afrivexis/ui/area";
 import { useLoad, View } from "@afrivexis/ui/client";
-import { amount, handover, work } from "@afrivexis/ui/extractives";
+import { amount, handover, work, worksFor } from "@afrivexis/ui/extractives";
 import Link from "@afrivexis/ui/link";
 import { price } from "@afrivexis/ui/lists";
 import { Badge, Note, Status } from "@afrivexis/ui/ui";
 import type { OrgProps } from "./org";
 import { PaperList, StepList, type Step } from "./papers";
 
-const kinds = (n: Row) => n.activities.map((k: string) => EXTRACTIVE_WORK[k as keyof typeof EXTRACTIVE_WORK] ?? k).join(", ");
 /** The whole way for a mining, oil or gas company: its adverts, the papers for exactly that work, and a look by a person. */
 export function Extractives({ org, can }: OrgProps) {
   const path = `/organisations/${org}/extractives`, l = useLoad(path);
@@ -27,7 +26,7 @@ export function Extractives({ org, can }: OrgProps) {
       <StepList steps={steps} />
       {d.can_edit && <Crud wide title="What you advertise" items={d.adverts.map((a: Row) => ({ ...a, promise: !!a.promised_at }))} fields={extractivesForm} start={{ is_public: true, country_code: d.country_code, currency: "ZAR", offers: [] }} path={`${path}/adverts`} reload={l.reload} empty="Add your first advert" add="Add an advert"
         row={(a) => <><p className="flex flex-wrap items-center gap-2 font-semibold">{a.title}<State a={a} published={d.published} /></p><p className="text-soft">{[work(a), offerLabels(a.activity, a.offers), a.place, amount(a), handover(a), price(a)].filter(Boolean).join(" · ")}</p>{!!a.missing.length && <p className="mt-1">Still needed: {a.missing.map((c: string) => titles[c] ?? c).join(", ")}.</p>}{a.review_status === "refused" && <p className="mt-1">Our note: {a.review_note} Change the advert, and we look again.</p>}</>} />}
-      <PaperList needs={d.needs} org={org} page="extractives" can={d.can_send} reload={l.reload} title="Papers for your work" others="Papers for other kinds of work" about={kinds} />
+      <PaperList needs={d.needs} org={org} page="extractives" can={d.can_send} reload={l.reload} title="Papers for your work" others="Papers for other kinds of work" about={worksFor} />
       <p className="mt-8 max-w-[42rem] text-[.95rem] text-soft">Information, not legal advice. If you change the words, the goods or the place of an advert, a person looks at it again first. You can change the price and the amount at any time.</p></>; }}</View></>;
 }
 function State({ a, published }: { a: Row; published: boolean }) {

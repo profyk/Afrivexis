@@ -1,6 +1,6 @@
 # API endpoints
 
-Made by `scripts/reference.py`. 539 endpoints.
+Made by `scripts/reference.py`. 551 endpoints.
 
 ## Admin
 
@@ -391,6 +391,23 @@ Made by `scripts/reference.py`. 539 endpoints.
 | GET | `/api/v1/meta/offices` | Offices |
 | GET | `/api/v1/meta/partners` | Partners |
 | GET | `/api/v1/meta/sponsored/{placement}` | Sponsored |
+
+## Mining, oil and gas
+
+| Method | Address | What it does |
+|---|---|---|
+| GET | `/api/v1/extractives` | Search |
+| GET | `/api/v1/extractives/rules` | The papers for each kind of work with the rule behind them, how to become a supplier, and the common frauds. A text past its check date is left out until a person reads it again. |
+| GET | `/api/v1/extractives/{aid}` | One |
+| GET | `/api/v1/organisations/{org}/extractives` | Mine |
+| PUT | `/api/v1/organisations/{org}/extractives/papers/{code}` | Send Paper |
+| POST | `/api/v1/organisations/{org}/extractives/adverts` | Add |
+| PUT | `/api/v1/organisations/{org}/extractives/adverts/{aid}` | Change |
+| DELETE | `/api/v1/organisations/{org}/extractives/adverts/{aid}` | Drop |
+| GET | `/api/v1/desk/extractives/adverts` | Adverts |
+| POST | `/api/v1/desk/extractives/adverts/{aid}` | Decide |
+| GET | `/api/v1/desk/extractives` | Queue |
+| POST | `/api/v1/desk/extractives/{pid}` | Review |
 
 ## Network
 

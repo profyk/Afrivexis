@@ -1,9 +1,9 @@
 "use client";
 import { useState } from "react";
-import { day, EXTRACTIVE_WORK, offerLabels, type Row } from "@afrivexis/shared";
+import { day, offerLabels, type Row } from "@afrivexis/shared";
 import { FormButton, Head } from "@afrivexis/ui/area";
 import { useLoad, View } from "@afrivexis/ui/client";
-import { amount, handover, work } from "@afrivexis/ui/extractives";
+import { amount, handover, work, worksFor } from "@afrivexis/ui/extractives";
 import { Level, price } from "@afrivexis/ui/lists";
 import { Badge, Empty, Facts, Note } from "@afrivexis/ui/ui";
 import { Decide, Tabs, useSend } from "./admin";
@@ -12,7 +12,7 @@ import { PaperDesk } from "./admin-papers";
 /** Two looks at every mining, oil or gas company: first its licence and papers, then the advert itself. */
 export function Extractives() {
   const [part, set] = useState("papers");
-  return <><Tabs label="Mining, oil and gas" value={part} set={set} items={{ papers: "Papers", adverts: "Adverts" }} />{part === "papers" ? <PaperDesk title="Mining, oil and gas papers" path="/desk/extractives" about={(p) => p.activities.map((k: string) => EXTRACTIVE_WORK[k as keyof typeof EXTRACTIVE_WORK] ?? k).join(", ")} /> : <Adverts />}</>;
+  return <><Tabs label="Mining, oil and gas" value={part} set={set} items={{ papers: "Papers", adverts: "Adverts" }} />{part === "papers" ? <PaperDesk title="Mining, oil and gas papers" path="/desk/extractives" about={worksFor} /> : <Adverts />}</>;
 }
 function Adverts() {
   const [tab, set] = useState("waiting"), l = useLoad<Row[]>(`/desk/extractives/adverts?status=${tab}`), send = useSend(l.reload), path = (a: Row) => `/desk/extractives/adverts/${a.id}`;

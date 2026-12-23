@@ -6,11 +6,13 @@ import { CompanyLevel, Papers } from "./transport";
 import { Badge, Note } from "./ui";
 
 export const work = (a: Row) => EXTRACTIVE_WORK[a.activity as keyof typeof EXTRACTIVE_WORK];
+/** The kinds of work a paper is for, in words. */
+export const worksFor = (n: Row) => n.activities.length === Object.keys(EXTRACTIVE_WORK).length ? "All of this work" : n.activities.map((k: string) => EXTRACTIVE_WORK[k as keyof typeof EXTRACTIVE_WORK] ?? k).join(", ");
 export const amount = (a: Row) => a.monthly_volume ? `${count(a.monthly_volume)} ${VOLUME[a.volume_unit as keyof typeof VOLUME]} a month` : null;
 export const handover = (a: Row) => a.delivery ? EXTRACTIVE_HANDOVER[a.delivery as keyof typeof EXTRACTIVE_HANDOVER] : null;
 export const WorkIcon = ({ field, big }: { field: string; big?: boolean }) => <Tile icon={field === "oil_gas" ? "flame-outline" : "layers-outline"} look={field === "oil_gas" ? "clay" : "navy"} big={big} />;
 export function ExtractiveRow({ a }: { a: Row }) {
-  return <li className="card card-link flex gap-4"><span className="max-sm:hidden"><WorkIcon field={a.field} /></span><div className="min-w-0 grow"><div className="flex flex-wrap items-center gap-2 text-[.925rem]"><span className="font-semibold text-bronze">{work(a)}</span><Badge tone="good">Licence and papers confirmed</Badge></div>
+  return <li className="card card-link flex gap-4"><span className="max-sm:hidden"><WorkIcon field={a.field} /></span><div className="min-w-0 grow"><div className="flex flex-wrap items-center gap-2 text-[.925rem]"><span className="font-semibold text-bronze">{work(a)}</span><Badge tone="good">Papers confirmed</Badge></div>
     <h3 className="mt-1.5 text-[1.1rem]"><Link href={`/mining-oil-gas/${a.id}`} className="cover hover:underline">{a.title}</Link></h3>
     <p className="mt-0.5 text-soft">{[offerLabels(a.activity, a.offers), a.grade, a.place, amount(a) && `up to ${amount(a)}`].filter(Boolean).join(" · ")}</p>
     <p className="mt-2 flex flex-wrap items-center gap-2"><span className="font-semibold">{price(a)}</span><span className="text-soft">{a.company}</span><CompanyLevel level={a.verification_level} /></p></div></li>;

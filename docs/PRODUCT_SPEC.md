@@ -29,6 +29,7 @@
 | Products from African suppliers, and from checked sellers outside Africa | `companies`, `international_sellers` | On. Staff look at each product from abroad first |
 | Truck and train companies advertise routes, with their legal papers checked | `transport` | On. South African companies only, goods only, not passengers |
 | Farmers sell harvests and animals, with papers checked for livestock, meat, dairy and prepared food | `farming` | On. South African farms only |
+| Mining, oil and gas companies advertise minerals, fuel, gas, equipment and services, after their licence is confirmed and staff read the advert | `extractives` | On. South African companies only. No gold, platinum, rough diamonds, explosives, mining rights or fuel allocations |
 | African trade rules on products, and a page to check two countries | `trade_rules` | On. Staff check each rule again before its date |
 | Sector pages, including manufacturing and logistics fields | `sector_pages` | On |
 | Quotations | `rfqs` | On |

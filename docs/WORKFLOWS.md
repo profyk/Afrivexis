@@ -89,6 +89,21 @@ Switch: `farming`. South Africa only, until a person has read the law of another
 
 We show the nearest town and never the place of the farm, because animals and equipment get stolen. The words of the law live in the trade rules with the topics `farming` and `farm_help`. The column `produce` says which kinds a rule is about, and an empty list means all. A rule past its check date is hidden until a person reads it again.
 
+## Mining, oil and gas
+
+Switch: `extractives`. South Africa only, until a person has read the law of another country and added its rows to `extractives_requirements`.
+
+1. A company opens a merchant account and chooses Mining, or Oil and gas.
+2. Under **Mining, oil and gas** it adds one advert for each kind of work. The first answer decides the other questions and the papers. It agrees to the rules for this work.
+3. It sends each paper. The steps, the staff desk and the reminders are the same code as for transport and farming, in `app/papers.py`.
+4. In the admin panel, under **Mining, oil and gas**, a reviewer confirms the papers, and then reads the advert. The approve button is there only when every paper is confirmed.
+5. The advert is public while every paper is confirmed, the advert is approved and the company page is public. A change of words, goods or place takes it down until a reviewer has read it again.
+6. Buyers search under **Mining, oil and gas** by industry, kind of work, mineral or fuel, and province. Each page shows which papers were confirmed and what to check before paying. Buyers write to the company, agree the terms and pay it directly.
+
+The page **Rules for mining, oil and gas** holds the papers, the law, how to become a supplier to a mine, and the common frauds. The words live in the trade rules with the topics `extractives`, `extractives_help` and `extractives_fraud`. A rule past its check date is hidden until a person reads it again.
+
+Goods that nobody may offer are in `app/forbidden.py`. To protect another form, call `refuse(field, *texts)` there.
+
 ## African trade rules
 
 1. A supplier says where a product is made, where it delivers, and which certificate of origin it can give.

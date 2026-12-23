@@ -15,7 +15,7 @@ export async function generateMetadata({ params }: P): Promise<Metadata> { const
 export default async function ExtractiveOne({ params }: P) {
   const a = await load(params), goods = !!a.delivery, fuel = ["fuel_bulk", "lpg"].includes(a.activity);
   return <article className="wrap py-8"><div className="mb-3"><WorkIcon field={a.field} big /></div><PageHead back={{ href: "/mining-oil-gas", label: "Mining, oil and gas" }} title={a.title} intro={<>Offered by <Link className="link" href={`/companies/${a.slug}`}>{a.company}</Link></>} />
-    <div className="mb-6 flex flex-wrap gap-2"><Badge tone="info">{work(a)}</Badge><Badge tone="good">Licence and papers confirmed</Badge><CompanyLevel level={a.verification_level} /></div>
+    <div className="mb-6 flex flex-wrap gap-2"><Badge tone="info">{work(a)}</Badge><Badge tone="good">Papers confirmed</Badge><CompanyLevel level={a.verification_level} /></div>
     <div className="grid gap-8 lg:grid-cols-[1fr_20rem]"><div className="min-w-0 space-y-8">
       {a.caution && <Note tone="bad" title="Be careful with this company">{a.caution.note}</Note>}
       {!!a.warnings?.length && <Note tone="warn" title="Watch out for these signs"><ul className="list-disc pl-5">{a.warnings.map((w: Row) => <li key={w.code}>{w.advice}</li>)}</ul></Note>}
