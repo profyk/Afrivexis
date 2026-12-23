@@ -226,3 +226,14 @@ test("a seller from abroad adds a product, staff approve it, and a buyer finds i
   await mine.getByRole("button", { name: "Ask the seller" }).click(); await expect(dialog(mine).getByLabel("Your question")).toHaveValue(new RegExp(name)); await dialog(mine).getByRole("button", { name: "Send request" }).click();
   await seller.goto(`${base}/connections`); await expect(seller.getByText(`We are interested in: ${name}`)).toBeVisible();
 });
+
+test("a buyer sees which African agreement may help, and staff keep the rules current", async ({ page, browser }) => {
+  await page.goto("/trade"); await page.getByLabel("The goods are made in").selectOption("ZA"); await page.getByLabel("They go to").selectOption("KE"); await page.getByRole("button", { name: "Check" }).click();
+  await expect(page.getByRole("heading", { name: "From South Africa to Kenya" })).toBeVisible(); await expect(page.getByText("Register with SARS before your first AfCFTA shipment").first()).toBeVisible();
+  await page.goto("/products?q=maize"); await page.getByRole("link", { name: "Demo maize mill, 500 kg an hour" }).click();
+  await expect(page.getByRole("heading", { name: "Southern African Customs Union" })).toBeVisible(); await expect(page.getByText(/says it can give a SADC certificate of origin/)).toBeVisible(); await expect(page.getByText("We found no agreement in use for Angola")).toBeVisible();
+  await page.goto("/products?q=maize"); await page.getByRole("link", { name: "Demo maize mill, 2 tonnes an hour" }).click(); await expect(page.getByText("African agreements do not lower the duty on this")).toBeVisible();
+  const staff = await as(browser, "admin"); await staff.goto("/admin/trade"); await staff.getByRole("region", { name: "Countries in SADC Free Trade Area" }).getByRole("row", { name: /Comoros/ }).getByRole("button", { name: "Change" }).click();
+  const box = staff.getByRole("dialog", { name: "Comoros, SADC Free Trade Area" }); await box.getByLabel("Check again on").fill(new Date(Date.now() + 60 * 864e5).toISOString().slice(0, 10)); await box.getByLabel("What you checked").fill("Compared with the SADC list"); await box.getByRole("button", { name: "Save" }).click();
+  await expect(box).toBeHidden(); await expect(staff.getByRole("row", { name: /Comoros/ })).toContainText("again by");
+});

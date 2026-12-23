@@ -57,6 +57,19 @@ A seller from outside Africa can't post tenders, jobs or news, ask for quotation
 
 The switch `international_sellers` stops all of this at once. African suppliers keep their products.
 
+## African trade rules
+
+1. A supplier says where a product is made, where it delivers, and which certificate of origin it can give.
+2. The product page groups those countries by agreement: the customs union (SACU), then SADC, then the African Continental Free Trade Area (AfCFTA). When two countries share several, the first of these is shown. A country without one is named too.
+3. Goods made outside Africa get no African agreement, even when an African company sells them. The page says so.
+4. Anyone can check two countries on the page `/trade`.
+5. Staff with `rules.manage` keep the rules under Trade rules in the admin panel. Every change needs the official page, a note and a day to look again, at most a year ahead.
+6. Two weeks before that day they get a message. After that day the rule is no longer shown until somebody checks it.
+
+The rules live in `trade_areas`, `trade_area_members` and `trade_rules`. The switch is `trade_rules`.
+
+First sources, read on 23 December 2026: the [Department of Trade, Industry and Competition briefing of 17 November 2026](https://www.thedtic.gov.za/wp-content/uploads/PC-Trade-Status-Trade-Relations-Negotiations.-17-Nov-2026.pdf), [SARS on SACU](https://www.sars.gov.za/legal-counsel/international-treaties-agreements/trade-agreements/sacu/), the [AfCFTA rules of origin](https://au-afcfta.org/wp-content/uploads/2024/02/EN-UPDATED-ANNEX-2-JAN-2024.pdf), the [SADC guide](https://www.sadc.int/sites/default/files/2021-08/3._Rules_of_Origin__Exporters_Guide_Manual.pdf) and, for part of the AfCFTA country list, [tralac](https://www.tralac.org/resources/by-region/cfta.html).
+
 ## Quotations
 
 ```mermaid

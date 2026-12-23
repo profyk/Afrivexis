@@ -1,6 +1,6 @@
 # Database tables
 
-Made by `scripts/reference.py`. 142 tables in the private schema `app`. Row-level security is on for every one.
+Made by `scripts/reference.py`. 145 tables in the private schema `app`. Row-level security is on for every one.
 
 ## admin_cases
 
@@ -124,7 +124,7 @@ Rules: member_read (select), member_write (all). Indexes: company_certifications
 
 ## company_offerings
 
-`id` uuid required, `organisation_id` uuid required → organisations, `kind` text required, `name` text required, `category` text, `description` text, `is_public` boolean required, `created_at` timestamp with time zone required, `sector_id` uuid → sectors, `condition` text, `made_in` character(2), `price_from` numeric(16,2), `currency` character(3), `price_unit` text, `minimum_order` text, `lead_time_days` integer, `delivers_to` text[] required, `delivery_terms` text, `hs_code` text, `warranty` text, `after_sales` text, `lawful` boolean required, `review_status` text required, `review_note` text, `reviewed_by` uuid → users, `reviewed_at` timestamp with time zone, `updated_at` timestamp with time zone required, `search` tsvector
+`id` uuid required, `organisation_id` uuid required → organisations, `kind` text required, `name` text required, `category` text, `description` text, `is_public` boolean required, `created_at` timestamp with time zone required, `sector_id` uuid → sectors, `condition` text, `made_in` character(2), `price_from` numeric(16,2), `currency` character(3), `price_unit` text, `minimum_order` text, `lead_time_days` integer, `delivers_to` text[] required, `delivery_terms` text, `hs_code` text, `warranty` text, `after_sales` text, `lawful` boolean required, `review_status` text required, `review_note` text, `reviewed_by` uuid → users, `reviewed_at` timestamp with time zone, `updated_at` timestamp with time zone required, `search` tsvector, `origin_proof` text[] required
 
 Rules: member_read (select), member_write (all). Indexes: company_offerings_pkey, offerings_org, offerings_search, offerings_sector, offerings_waiting.
 
@@ -763,6 +763,24 @@ Rules: support_ask (insert), support_decide (update), support_read (select). Ind
 `key` text required, `value` jsonb required, `updated_by` uuid → users, `updated_at` timestamp with time zone required
 
 Rules: staff_settings (all). Indexes: system_settings_pkey.
+
+## trade_area_members
+
+`area_code` text required → trade_areas, `country_code` character(2) required, `status` text required, `note` text, `source_url` text required, `checked_on` date required, `check_again_on` date required
+
+Rules: everyone_reads (select). Indexes: trade_area_members_pkey.
+
+## trade_areas
+
+`code` text required, `name` text required, `kind` text required, `lowers` text required, `needs` text required, `proof` text, `rank` integer required, `source_url` text required, `checked_on` date required, `check_again_on` date required, `active` boolean required, `updated_by` uuid → users, `updated_at` timestamp with time zone required
+
+Rules: everyone_reads (select). Indexes: trade_areas_pkey.
+
+## trade_rules
+
+`id` uuid required, `code` text required, `topic` text required, `area_code` text → trade_areas, `country_code` character(2), `audience` text required, `title` text required, `body` text required, `source_url` text required, `checked_on` date required, `check_again_on` date required, `sort` integer required, `active` boolean required, `updated_by` uuid → users, `updated_at` timestamp with time zone required
+
+Rules: everyone_reads (select). Indexes: trade_rules_code_key, trade_rules_pkey.
 
 ## ui_languages
 

@@ -1,6 +1,6 @@
 # API endpoints
 
-Made by `scripts/reference.py`. 422 endpoints.
+Made by `scripts/reference.py`. 431 endpoints.
 
 ## Admin
 
@@ -573,6 +573,20 @@ Made by `scripts/reference.py`. 422 endpoints.
 | GET | `/api/v1/desk/stories` | Queue |
 | POST | `/api/v1/desk/stories/{sid}` | Review |
 | POST | `/api/v1/desk/media/{mid}` | Shows one picture or video, or deletes it with its files. Staff can also delete one that is already shown. |
+
+## Trade
+
+| Method | Address | What it does |
+|---|---|---|
+| GET | `/api/v1/trade` | Overview |
+| GET | `/api/v1/trade/rules` | The current rules on one topic. A country also gets the rules that hold everywhere. |
+| GET | `/api/v1/trade/route` | Between |
+| GET | `/api/v1/desk/trade` | Everything |
+| PUT | `/api/v1/desk/trade/areas/{code}` | Change Area |
+| PUT | `/api/v1/desk/trade/areas/{code}/countries/{country}` | Change Member |
+| DELETE | `/api/v1/desk/trade/areas/{code}/countries/{country}` | Drop Member |
+| POST | `/api/v1/desk/trade/rules` | Add Rule |
+| PUT | `/api/v1/desk/trade/rules/{rid}` | Change Rule |
 
 ## Website
 

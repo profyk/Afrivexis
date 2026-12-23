@@ -27,6 +27,7 @@
 | Opportunities, saved searches, alerts, reports of errors | `opportunities` | On |
 | Company pages, directory, verification | `companies` | On |
 | Products from African suppliers, and from checked sellers outside Africa | `companies`, `international_sellers` | On. Staff look at each product from abroad first |
+| African trade rules on products, and a page to check two countries | `trade_rules` | On. Staff check each rule again before its date |
 | Sector pages, including manufacturing and logistics fields | `sector_pages` | On |
 | Quotations | `rfqs` | On |
 | Bid workspace and document vault | `bids` | On. File upload waits for a virus scanner |
