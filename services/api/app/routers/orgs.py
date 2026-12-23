@@ -11,6 +11,7 @@ from pydantic import EmailStr
 from ..context import Ctx, User
 from ..errors import ApiError, conflict, forbidden, invalid, not_found
 from ..notify import notify, notify_org, queue_email
+from ..projects import banned
 from .common import In, Page, Reason, Short, Size, Url, entitlement
 from .companies import TYPES
 
@@ -40,6 +41,9 @@ class OrgEdit(In):
     official_url: Url | None = None
 
 
+BANNED = "This cannot be used right now, because of an earlier decision about unfinished work. Write to us if you think that is wrong."
+
+
 @router.post("/organisations", status_code=201)
 async def create(body: OrgIn, ctx: User):
     await ctx.limit("org_create", 5, 86400)
@@ -47,6 +51,8 @@ async def create(body: OrgIn, ctx: User):
         raise invalid("official_url", "Institutions need a type and an official web page.")
     if body.kind in ("individual", "informal") and body.registration_number:
         raise invalid("registration_number", "Choose “Registered business” if you have a registration number.")
+    if await banned(ctx.db, ctx.uid, body.registration_number):
+        raise forbidden(BANNED)
     async with ctx.db.system() as db:
         if not await db.val("select 1 from country_config where code = %(c)s and status = 'active'", c=body.country_code):
             raise invalid("country_code", "Afrivexis is not open in this country yet.")
@@ -100,6 +106,8 @@ async def edit(org: UUID, body: OrgEdit, ctx: User):
         raise conflict("institution", "An institution stays an institution. Open another account for a business.")
     if old["verification_level"] >= 2 and any(k in vals and vals[k] != old[k] for k in ("name", "registration_number", "kind")):
         raise conflict("verified_details", "This name and number were checked. Ask for a new check to change them.")
+    if vals.get("registration_number") and vals["registration_number"] != old["registration_number"] and await banned(ctx.db, ctx.uid, vals["registration_number"]):
+        raise forbidden(BANNED)
     row = await ctx.db.update("organisations", {"id": org}, vals)
     await ctx.audit("organisation.edited", org=org, target=("organisation", org), changes={k: [old[k], v] for k, v in vals.items() if old[k] != v})
     return row
@@ -129,6 +137,9 @@ async def close(org: UUID, body: CloseIn, ctx: User):
     name = await ctx.db.val("select name from organisations where id = %(o)s", o=org)
     if body.confirm_name.strip() != name:
         raise invalid("confirm_name", "Type the organisation’s name exactly.")
+    async with ctx.db.system() as db:
+        if await db.val("select 1 from organisations where id = %(o)s and work_hold_at is not null union all select 1 from project_cases c left join projects p on p.id = c.project_id where c.status in ('open','second','appealed') and %(o)s in (c.organisation_id, p.contractor_org, p.client_org) limit 1", o=org):
+            raise conflict("open_case", "This organisation has an open case about a job. It can close once our team has decided.")
     await notify_org(ctx.db, org, "org.read", "team", f"{name} is being closed", "It is hidden now. An Owner can undo this for 30 days.", f"/orgs/{org}/settings")
     async with ctx.db.system() as db:
         await db.run("update organisations set status = 'closing', close_after = now() + interval '30 days' where id = %(o)s", o=org)

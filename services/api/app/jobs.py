@@ -24,6 +24,7 @@ from .context import write_audit
 from .db import Db, transaction
 from .importers import IMPORTERS, country_figures, run_import
 from .notify import notify, notify_org
+from .projects import follow_up
 from .publishing import scheduled
 from .search import CARD, OppFilters, where
 
@@ -195,7 +196,7 @@ async def privacy() -> int:
         async with transaction() as db:
             paths = [r["path"] for r in await db.all("delete from files where organisation_id = %(o)s returning path", o=o["id"])]
             await db.run("update organisations set status = 'closed', name = 'Closed organisation', registration_number = null, official_url = null where id = %(o)s", o=o["id"])
-            for t in ("company_profiles", "stories", "media", "company_offerings", "company_certifications", "company_references", "company_sectors", "compliance_items", "results", "bids", "webhook_endpoints", "api_keys", "invitations", "saved_searches"):
+            for t in ("company_profiles", "stories", "showcases", "media", "company_offerings", "company_certifications", "company_references", "company_sectors", "compliance_items", "results", "bids", "webhook_endpoints", "api_keys", "invitations", "saved_searches"):
                 await db.run(f"delete from {t} where organisation_id = %(o)s", o=o["id"])  # noqa: S608
             await write_audit(db, None, o["id"], "organisation.closed", target=("organisation", o["id"]))
             await files.remove(paths)
@@ -295,5 +296,5 @@ async def empty_trash() -> int:
 
 JOBS: dict[str, tuple[int, Callable[[], Awaitable[int]]]] = {  # name -> (seconds between runs, job)
     "emails": (15, emails), "whatsapp": (15, whatsapp.send_due), "publish_scheduled": (30, scheduled), "close_expired": (60, close_expired), "alerts": (300, alerts), "announce": (60, announce), "webhooks": (20, webhooks),
-    "reminders": (3600, reminders), "expire_verification": (3600, expire_verification), "imports": (900, imports), "country_figures": (86400, country_figures.update), "privacy": (3600, privacy), "storage_trash": (60, empty_trash),
+    "reminders": (3600, reminders), "projects": (3600, follow_up), "expire_verification": (3600, expire_verification), "imports": (900, imports), "country_figures": (86400, country_figures.update), "privacy": (3600, privacy), "storage_trash": (60, empty_trash),
 }

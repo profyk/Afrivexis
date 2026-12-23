@@ -14,6 +14,7 @@ from ..errors import conflict, forbidden, invalid, not_found
 from ..notify import notify, notify_org
 from .common import In, Page, Reason, Short, Size
 from .integrations import CONNECTIONS
+from .stories import WAITING
 
 router = APIRouter(prefix="/admin", tags=["admin"])
 REASONS = Literal["fraud", "false_information", "abuse", "spam", "illegal", "security", "other"]
@@ -31,7 +32,7 @@ async def dashboard(ctx: User):
           (select count(*) from opportunities where status in ('verified_active','unverified_lead','upcoming') and coalesce(closes_at, 'infinity'::timestamptz) > now()) as open_opportunities,
           (select count(*) from opportunities where status = 'verified_active' and coalesce(closes_at, 'infinity'::timestamptz) > now()) as verified_opportunities,
           (select count(*) from opportunities where status in ('verified_active','unverified_lead') and coalesce(last_checked_at, captured_at) < now() - interval '14 days' and (closes_at is null or closes_at > now())) as stale_opportunities""")
-        q = await db.one("""select
+        q = await db.one(f"""select
           (select count(*) from opportunities where status = 'under_review') as opportunities,
           (select count(*) from verification_cases where status in ('submitted','in_review')) as verification,
           (select count(*) from user_reports where status in ('open','investigating')) as reports,
@@ -39,11 +40,13 @@ async def dashboard(ctx: User):
           (select count(*) from articles where status = 'in_review') as pages,
           (select count(*) from site_changes where status = 'in_review') as wording,
           (select count(*) from events where status = 'in_review') as events,
-          (select count(*) from stories where status = 'in_review') + (select count(*) from media m left join stories s on s.id = m.story_id where m.status = 'waiting' and (s.id is null or s.status = 'live')) as stories,
+          (select count(*) from stories where status = 'in_review') + (select count(*) from media m left join stories s on s.id = m.story_id left join showcases w on w.id = m.showcase_id where {WAITING}) as stories,
+          (select count(*) from showcases where status = 'in_review') as showcases,
+          (select count(*) from project_cases where status in ('open','second','appealed')) as projects,
           (select count(*) from mentor_profiles where status = 'pending') as mentors,
           (select count(*) from contact_messages where status = 'open') as inbox,
           (select count(*) from contact_messages where status in ('open','in_progress') and due_on < current_date) as inbox_late,
-          (select count(*) from diligence_cases where status in ('waiting','in_progress','second_review')) as diligence""")
+          (select count(*) from diligence_cases where status in ('waiting','in_progress','second_review')) as diligence""")  # noqa: S608
         trend = await db.all("select d::date as day, (select count(*) from users where created_at::date = d::date and account_kind = 'customer') as people, (select count(*) from organisations where created_at::date = d::date) as organisations from generate_series(current_date - 29, current_date, '1 day') d")
         health = await db.one("""select (select count(*) from email_outbox where status = 'failed') as failed_emails, (select count(*) from email_outbox where status = 'queued' and next_attempt_at < now() - interval '15 minutes') as late_emails,
           (select count(*) from data_sources where import_enabled and last_failure_at > coalesce(last_success_at, 'epoch')) as failing_imports, (select count(*) from webhook_deliveries where status = 'failed') as failed_webhooks""")
