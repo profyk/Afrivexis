@@ -116,7 +116,7 @@ async def mine(org: UUID, ctx: User):
         needs = await FARMING.needs(db, org, country, docs)
         produce = await db.all("""select f.*, f.quantity::float8 as quantity, f.price_from::float8 as price_from, app.may_farm(f.organisation_id, f.kind) as open, array(select app.farm_missing(f.organisation_id, f.kind)) as missing, f.available_until < current_date as past,
             f.kind = 'livestock' and coalesce(f.healthy_at, 'epoch') < now() - interval '30 days' as ask_health, exists (select 1 from public_produce p where p.id = f.id) as live from farm_produce f where f.organisation_id = %(o)s order by f.sold_out or f.available_until < current_date, f.available_from, f.created_at""", o=org) if edit else []
-        published = await db.val("select published from company_profiles where organisation_id = %(o)s", o=org)
+        page = await db.one("select published, tagline, description, exists (select 1 from company_sectors s where s.organisation_id = c.organisation_id) as in_a_sector from company_profiles c where organisation_id = %(o)s", o=org) or {"published": False}
         # People who are looking for farm products right now. Only requests that everybody may read.
         buyers = await db.all("""select * from (
               select 'rfq' as kind, r.id, r.title, r.delivery_location as place, r.closes_at from rfqs r join organisations o on o.id = r.organisation_id and o.status = 'active' where r.visibility = 'public' and r.status = 'open' and r.closes_at > now() and r.organisation_id <> %(o)s and r.country_code = %(c)s
@@ -129,7 +129,7 @@ async def mine(org: UUID, ctx: User):
     kinds = {f["kind"] for f in produce}
     for n in needs:
         n["used"] = bool(kinds & set(n["produce"]))
-    return {"country_code": country, "published": published, "needs": needs, "produce": produce, "buyers": buyers, "help": help_, "can_send": await ctx.can(org, "docs.manage"), "can_edit": edit}
+    return {"country_code": country, "published": page["published"], "page": page if edit else None, "needs": needs, "produce": produce, "buyers": buyers, "help": help_, "can_send": await ctx.can(org, "docs.manage"), "can_edit": edit}
 
 
 @router.put("/organisations/{org}/farming/papers/{code}")
