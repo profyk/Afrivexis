@@ -1,5 +1,5 @@
 "use client";
-import Link from "next/link";
+import Link from "@/components/link";
 import { useState } from "react";
 import { count, day, words, type Field, type PageOf, type Row } from "@afrivexis/shared";
 import { pick, say, Pages, reason, Search, Tabs, useSend, type AdminProps } from "./admin";

@@ -1,10 +1,11 @@
 import AxeBuilder from "@axe-core/playwright";
 import { expect, test, type Page } from "@playwright/test";
-import { as } from "./help";
+import { as, PORTAL } from "./help";
 
 const PUBLIC = ["/", "/opportunities", "/companies", "/sectors", "/investment", "/learn", "/guides", "/start", "/youth", "/campaigns", "/countries", "/countries/ZA", "/readiness", "/events", "/governments", "/institutions", "/about", "/verification", "/safety", "/results", "/help", "/legal", "/legal/privacy", "/pricing", "/partners", "/offices", "/contact", "/sign-in", "/sign-up", "/delete-account"];
-const MEMBER = ["/account", "/account/profile", "/account/notifications", "/account/security", "/account/privacy", "/account/saved", "/account/results", "/messages", "/people", "/groups", "/impact", "/impact/ideas", "/impact/skills", "/impact/mentors", "/assistant", "/orgs"];
+const MEMBER = ["/account", "/account/profile", "/account/notifications", "/account/security", "/account/privacy", "/account/saved", "/account/results", "/messages", "/people", "/groups", "/impact", "/impact/ideas", "/impact/skills", "/impact/mentors", "/assistant"];
 const ORG = ["", "/matches", "/saved", "/readiness", "/bids", "/compliance", "/company", "/verification", "/connections", "/rfqs", "/rfqs/new", "/quotations", "/listings", "/events", "/results", "/team", "/plan", "/activity", "/settings"];
+const MERCHANT = ["/portal", "/portal/post", "/portal/posts", "/portal/investors", "/orgs", "/orgs/new"];
 const ADMIN = ["", "/content", "/content/new", "/site", "/notices", "/languages", "/inbox", "/users", "/organisations", "/cases", "/offices", "/staff", "/tasks", "/partners", "/features", "/plans", "/sectors", "/countries", "/compliance", "/audit", "/health", "/diligence", "/campaigns", "/reviews"];
 
 /** Fits the screen, has no script errors, and passes the automatic WCAG 2.2 AA rules. */
@@ -21,6 +22,7 @@ for (const width of [360, 768, 1024, 1280]) {
   test(`public pages at ${width}`, async ({ page }) => { test.setTimeout(120_000); for (const p of PUBLIC) await check(await page.context().newPage(), p, width); });
   test(`member pages at ${width}`, async ({ browser }) => { test.setTimeout(120_000); const c = (await as(browser, "owner")).context(); for (const p of MEMBER) await check(await c.newPage(), p, width); });
   test(`organisation pages at ${width}`, async ({ browser }) => { test.setTimeout(120_000); const page = await as(browser, "owner"); await page.goto("/orgs"); const base = await page.locator("main a[href^='/orgs/']:not([href='/orgs/new'])").first().getAttribute("href"); for (const p of ORG) await check(await page.context().newPage(), base + p, width); });
+  test(`merchant portal at ${width}`, async ({ page, browser }) => { await check(await page.context().newPage(), `${PORTAL}/portal`, width); const c = (await as(browser, "owner")).context(); for (const p of MERCHANT) await check(await c.newPage(), PORTAL + p, width); });
   test(`admin pages at ${width}`, async ({ browser }) => { test.setTimeout(150_000); const c = (await as(browser, "admin")).context(); for (const p of ADMIN) await check(await c.newPage(), `/admin${p}`, width); });
 }
 

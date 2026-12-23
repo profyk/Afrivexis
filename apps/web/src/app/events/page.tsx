@@ -1,5 +1,5 @@
 import type { Metadata } from "next";
-import Link from "next/link";
+import Link from "@/components/link";
 import { moment, query, words, type PageOf } from "@afrivexis/shared";
 import { Badge, Empty, PageHead, Pager } from "@/components/ui";
 import { need } from "@/lib/server";

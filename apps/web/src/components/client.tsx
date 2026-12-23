@@ -2,13 +2,14 @@
 import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import { ApiError, makeApi, translator, type Api, type ApiOptions, type Key, type Row, type T } from "@afrivexis/shared";
 import { API } from "@/lib/env";
+import { BASE, type Place } from "@/lib/places";
 import { supabase } from "@/lib/supabase";
 
-type Ctx = { api: Api; me: Row | null; signedIn: boolean | null; meta: Row; t: T; low: boolean; reloadMe: () => Promise<void>; say: (text: string, bad?: boolean) => void };
+type Ctx = { place: Place; api: Api; me: Row | null; signedIn: boolean | null; meta: Row; t: T; low: boolean; reloadMe: () => Promise<void>; say: (text: string, bad?: boolean) => void };
 const Context = createContext<Ctx | null>(null);
 export const useApp = () => { const c = useContext(Context); if (!c) throw new Error("App provider is missing"); return c; };
 
-export function AppProvider({ children, meta, lang, fixes, low }: { children: ReactNode; meta: Row; lang: string; fixes: Record<string, string>; low: boolean }) {
+export function AppProvider({ children, place, meta, lang, fixes, low }: { children: ReactNode; place: Place; meta: Row; lang: string; fixes: Record<string, string>; low: boolean }) {
   const [me, setMe] = useState<Row | null>(null);
   const [signedIn, setSignedIn] = useState<boolean | null>(null);
   const [liveMeta, setMeta] = useState(meta);
@@ -33,10 +34,10 @@ export function AppProvider({ children, meta, lang, fixes, low }: { children: Re
       setMe(m);
       if (m.staff) setMeta(await api("/meta")); // staff can try features before the public sees them
     } catch (e) {
-      if (e instanceof ApiError && e.code === "finish_sign_up" && location.pathname !== "/welcome") location.assign("/welcome");
+      if (e instanceof ApiError && e.code === "finish_sign_up" && location.pathname !== "/welcome") location.assign(place === "admin" ? `${BASE.site}/welcome` : "/welcome");
       setMe(null);
     }
-  }, [api]);
+  }, [api, place]);
 
   useEffect(() => {
     const { data } = supabase().auth.onAuthStateChange((event: string, session: unknown) => {
@@ -48,7 +49,7 @@ export function AppProvider({ children, meta, lang, fixes, low }: { children: Re
   }, [reloadMe]);
   useEffect(() => { if (!toast) return; const x = setTimeout(() => setToast(null), toast.bad ? 9000 : 4500); return () => clearTimeout(x); }, [toast]);
 
-  const value = useMemo(() => ({ api, me, signedIn, meta: liveMeta, t, low, reloadMe, say }), [api, me, signedIn, liveMeta, t, low, reloadMe, say]);
+  const value = useMemo(() => ({ place, api, me, signedIn, meta: liveMeta, t, low, reloadMe, say }), [place, api, me, signedIn, liveMeta, t, low, reloadMe, say]);
   return <Context.Provider value={value}>{children}
     <Modal open={!!asking} onClose={() => { asking?.(false); setAsking(null); }} title="Please confirm it is you"><Reauth email={me?.email} done={() => { asking?.(true); setAsking(null); }} /></Modal>
     <div aria-live="polite" className="pointer-events-none fixed inset-x-0 bottom-4 z-50 flex justify-center px-4">

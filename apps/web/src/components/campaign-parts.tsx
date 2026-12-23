@@ -1,5 +1,5 @@
 "use client";
-import Link from "next/link";
+import Link from "@/components/link";
 import { moment, plural, type Row } from "@afrivexis/shared";
 import { Act, useApp, useLoad } from "./client";
 import { Badge, Out } from "./ui";

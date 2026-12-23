@@ -1,5 +1,5 @@
 import type { Metadata } from "next";
-import Link from "next/link";
+import Link from "@/components/link";
 import { PageHead } from "@/components/ui";
 import { meta } from "@/lib/server";
 export const metadata: Metadata = { title: "For institutions", description: "NGOs, chambers, universities, funders and support organisations: run programmes and report real results.", alternates: { canonical: "/institutions" } };

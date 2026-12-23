@@ -1,5 +1,5 @@
 "use client";
-import Link from "next/link";
+import Link from "@/components/link";
 import { useRouter, useSearchParams } from "next/navigation";
 import { useState } from "react";
 import { day, moment, PAPER, paperForm, plural, READY, words, type Row } from "@afrivexis/shared";

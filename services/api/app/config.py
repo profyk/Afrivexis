@@ -12,7 +12,8 @@ class Settings(BaseSettings):
     db_pool_max: int = 10
     web_url: str = "http://localhost:3000"
     api_url: str = "http://localhost:8000"
-    cors_origins: str = "http://localhost:3000,http://localhost:8081"
+    admin_url: str = ""  # when set, staff tools answer browsers only from this address
+    cors_origins: str = "http://localhost:3000,http://admin.localhost:3000,http://portal.localhost:3000,http://localhost:8081"
 
     supabase_url: str = "http://127.0.0.1:54321"
     supabase_secret_key: str = ""  # server only: storage and account deletion

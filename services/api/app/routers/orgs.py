@@ -12,6 +12,7 @@ from ..context import Ctx, User
 from ..errors import ApiError, conflict, forbidden, invalid, not_found
 from ..notify import notify, notify_org, queue_email
 from .common import In, Page, Reason, Short, Size, Url, entitlement
+from .companies import TYPES
 
 router = APIRouter(tags=["organisations"])
 Role = Literal["owner", "admin", "procurement", "sales", "finance", "programme_manager", "readonly"]
@@ -19,7 +20,7 @@ Role = Literal["owner", "admin", "procurement", "sales", "finance", "programme_m
 
 class OrgIn(In):
     name: Short
-    kind: Literal["informal", "registered", "institution"]
+    kind: Literal["individual", "informal", "registered", "institution"]
     institution_type: Literal["government", "ngo", "chamber", "funder", "university", "support_organisation", "corporate", "bank", "insurer", "telecom"] | None = None
     buys: bool = False
     supplies: bool = False
@@ -27,10 +28,12 @@ class OrgIn(In):
     registration_number: str | None = None
     official_url: Url | None = None
     sectors: list[UUID] = []
+    company_types: list[TYPES] = []
 
 
 class OrgEdit(In):
     name: Short | None = None
+    kind: Literal["individual", "informal", "registered"] | None = None
     buys: bool | None = None
     supplies: bool | None = None
     registration_number: str | None = None
@@ -42,12 +45,12 @@ async def create(body: OrgIn, ctx: User):
     await ctx.limit("org_create", 5, 86400)
     if body.kind == "institution" and not (body.institution_type and body.official_url):
         raise invalid("official_url", "Institutions need a type and an official web page.")
-    if body.kind == "informal" and body.registration_number:
+    if body.kind in ("individual", "informal") and body.registration_number:
         raise invalid("registration_number", "Choose “Registered business” if you have a registration number.")
     async with ctx.db.system() as db:
         if not await db.val("select 1 from country_config where code = %(c)s and status = 'active'", c=body.country_code):
             raise invalid("country_code", "Afrivexis is not open in this country yet.")
-        org = await db.insert("organisations", "*", **body.model_dump(exclude={"sectors"}), created_by=ctx.uid, institution_status="pending" if body.kind == "institution" else "not_applicable")
+        org = await db.insert("organisations", "*", **body.model_dump(exclude={"sectors", "company_types"}), created_by=ctx.uid, institution_status="pending" if body.kind == "institution" else "not_applicable")
         m = await db.insert("organisation_members", organisation_id=org["id"], user_id=ctx.uid)
         await db.run("insert into member_roles values (%(m)s, 'owner')", m=m["id"])
         slug = "".join(c if c.isalnum() else "-" for c in body.name.lower()).strip("-")[:60] or "company"
@@ -55,7 +58,7 @@ async def create(body: OrgIn, ctx: User):
             slug = slug.replace("--", "-")
         if await db.val("select 1 from company_profiles where slug = %(s)s", s=slug):
             slug = f"{slug}-{secrets.token_hex(3)}"
-        await db.insert("company_profiles", "slug", organisation_id=org["id"], slug=slug, operating_countries=[body.country_code])
+        await db.insert("company_profiles", "slug", organisation_id=org["id"], slug=slug, operating_countries=[body.country_code], company_types=list(body.company_types))
         await db.run("insert into company_sectors select %(o)s, id from sectors where id = any(%(s)s)", o=org["id"], s=body.sectors)
         if body.kind == "institution":
             await db.insert("admin_cases", kind="institution_approval", organisation_id=org["id"], opened_by=ctx.uid, details=body.official_url)
@@ -65,11 +68,11 @@ async def create(body: OrgIn, ctx: User):
 
 @router.get("/organisations/similar")
 async def similar(name: str, ctx: User, registration_number: str | None = None):
-    """Shown while creating an organisation, so people join an existing one instead of repeating it."""
+    """Shown while creating an organisation, so people join an existing one instead of repeating it. The account of one person is never suggested to others."""
     await ctx.limit("org_similar", 60, 60)
     async with ctx.db.system() as db:
         return await db.all(
-            """select id, name, country_code, verification_level from organisations where status = 'active'
+            """select id, name, country_code, verification_level from organisations where status = 'active' and kind <> 'individual'
                and (extensions.similarity(name, %(n)s) > 0.45 or (%(r)s::text is not null and registration_number = %(r)s)) order by extensions.similarity(name, %(n)s) desc limit 5""", n=name, r=registration_number)
 
 
@@ -93,7 +96,9 @@ async def edit(org: UUID, body: OrgEdit, ctx: User):
     old = await ctx.db.one("select * from organisations where id = %(o)s", o=org)
     vals = {k: v for k, v in body.given().items() if v is not None or k in ("registration_number", "official_url")}
     assert old
-    if old["verification_level"] >= 2 and any(k in vals and vals[k] != old[k] for k in ("name", "registration_number")):
+    if old["kind"] == "institution" and vals.get("kind"):
+        raise conflict("institution", "An institution stays an institution. Open another account for a business.")
+    if old["verification_level"] >= 2 and any(k in vals and vals[k] != old[k] for k in ("name", "registration_number", "kind")):
         raise conflict("verified_details", "This name and number were checked. Ask for a new check to change them.")
     row = await ctx.db.update("organisations", {"id": org}, vals)
     await ctx.audit("organisation.edited", org=org, target=("organisation", org), changes={k: [old[k], v] for k, v in vals.items() if old[k] != v})

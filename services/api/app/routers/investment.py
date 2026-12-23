@@ -151,8 +151,10 @@ async def save_page(body: PageIn, ctx: User):
     await ctx.feature("investor_directory")
     if body.organisation_id:
         await ctx.require(body.organisation_id, "investment.manage")
-    elif body.kind not in ("individual", "diaspora"):
-        raise invalid("organisation_id", "A fund, incubator or accelerator page belongs to an organisation. Create the organisation first.")
+        if body.kind not in ("individual", "diaspora") and await ctx.db.val("select kind from organisations where id = %(o)s", o=body.organisation_id) == "individual":
+            raise invalid("kind", "This account is for one person. Open an account for the fund, incubator or accelerator.")
+    elif not await ctx.db.val("select 1 from investor_profiles where user_id = %(u)s", u=ctx.uid):  # pages made before merchant accounts stay editable
+        raise invalid("organisation_id", "Open a merchant account first. It is free, and you can open one as yourself.")
     if body.amount_max is not None and body.amount_max < (body.amount_min or 0):
         raise invalid("amount_max", "The highest amount must be more than the lowest.")
     everyday = body.model_dump(exclude={"facts", "understood_risks", "organisation_id", "kind"})

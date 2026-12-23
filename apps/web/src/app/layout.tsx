@@ -8,6 +8,7 @@ import { Header } from "@/components/header";
 import { LegalGate } from "@/components/legal-gate";
 import { Notices } from "@/components/notices";
 import { ServiceWorker } from "@/components/service-worker";
+import { placeOf } from "@/lib/places";
 import { CONNECTED, INDEX, SITE } from "@/lib/env";
 import { choices, meta, site, words } from "@/lib/server";
 import "./globals.css";
@@ -23,18 +24,18 @@ export async function generateMetadata(): Promise<Metadata> {
 export const viewport: Viewport = { themeColor: "#06225a", width: "device-width", initialScale: 1 };
 
 export default async function Layout({ children }: { children: ReactNode }) {
-  await headers(); // every page carries its own security code, so none is built ahead of time
+  const place = placeOf((await headers()).get("host")); // reading the headers also keeps pages from being built ahead of time: each one carries its own security code
   const [s, m, { lang, draft, fixes, t }, { low, theme }] = await Promise.all([site(), meta(), words(), choices()]);
-  return <html lang={lang} data-theme={theme} className={low ? undefined : lexend.variable}><body data-low={low ? "1" : undefined} className="flex min-h-dvh flex-col">
+  return <html lang={lang} data-place={place} data-theme={theme} className={low ? undefined : lexend.variable}><body data-low={low ? "1" : undefined} className="flex min-h-dvh flex-col">
     <a href="#main" className="sr-only focus:not-sr-only focus:absolute focus:left-3 focus:top-3 focus:z-50 focus:bg-surface focus:p-3">Skip to the main content</a>
-    <AppProvider meta={m} lang={lang} fixes={fixes} low={low}>
+    <AppProvider place={place} meta={m} lang={lang} fixes={fixes} low={low}>
       <Header />
       {!CONNECTED && <p className="bg-sun px-4 py-1.5 text-center text-[.925rem]">Early preview. Search, sign-in and live information are not switched on yet.</p>}
       <Notices items={s.notices} />
       {draft && lang !== "en" && <p className="bg-sun px-4 py-1.5 text-center text-[.925rem]">{t("lang.draft")}</p>}
       <main id="main" className="grow"><LegalGate>{children}</LegalGate></main>
-      <Footer site={s} lang={lang} low={low} features={m.features} />
-      <ServiceWorker />
+      <Footer place={place} site={s} lang={lang} low={low} features={m.features} />
+      {place !== "admin" && <ServiceWorker />}
     </AppProvider>
   </body></html>;
 }

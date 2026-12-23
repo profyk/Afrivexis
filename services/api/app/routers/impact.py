@@ -332,7 +332,7 @@ PERIOD = "between %(a)s and %(b)s::date + 1"
 AUTOMATIC: dict[str, str] = {
     "entrepreneurs_registered": "select count(*) from users u join user_profiles p on p.user_id = u.id where u.status = 'active' and p.labels && '{entrepreneur,youth_entrepreneur,informal_business,sme,farmer}' and u.created_at < %(b)s::date + 1 and %(a)s::date is not null",
     "learning_milestones": f"select count(distinct user_id) from (select user_id from learning_progress where completed_at {PERIOD} union select user_id from journey_progress where completed_at {PERIOD}) x",
-    "businesses_onboarded": "select count(*) from organisations where status = 'active' and kind <> 'institution' and created_at < %(b)s::date + 1 and %(a)s::date is not null",
+    "businesses_onboarded": "select count(*) from organisations where status = 'active' and kind not in ('institution', 'individual') and created_at < %(b)s::date + 1 and %(a)s::date is not null",
     "businesses_verified": "select count(*) from organisations where status = 'active' and verification_level >= 2 and %(a)s::date is not null and %(b)s::date is not null",
     "women_owned": "select count(*) from public_companies where 'women_owned' = any(ownership_labels) and %(a)s::date is not null and %(b)s::date is not null",
     "township_rural": "select count(*) from public_companies where ownership_labels && '{township,rural}' and %(a)s::date is not null and %(b)s::date is not null",

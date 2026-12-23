@@ -1,6 +1,6 @@
 # API endpoints
 
-Made by `scripts/reference.py`. 359 endpoints.
+Made by `scripts/reference.py`. 362 endpoints.
 
 ## Admin
 
@@ -255,6 +255,12 @@ Made by `scripts/reference.py`. 359 endpoints.
 | POST | `/api/v1/me/delete` | Delete |
 | POST | `/api/v1/me/delete/cancel` | Cancel Delete |
 
+## Merchants
+
+| Method | Address | What it does |
+|---|---|---|
+| GET | `/api/v1/organisations/{org}/posts` | Posts |
+
 ## Meta
 
 | Method | Address | What it does |
@@ -350,6 +356,8 @@ Made by `scripts/reference.py`. 359 endpoints.
 | DELETE | `/api/v1/opportunities/searches/{sid}` | Drop Search |
 | POST | `/api/v1/opportunities/submit` | Submit |
 | GET | `/api/v1/opportunities/submitted` | Submitted |
+| PUT | `/api/v1/opportunities/submitted/{oid}` | The merchant corrects its post. It leaves the public list until a person has looked again. |
+| POST | `/api/v1/opportunities/submitted/{oid}/close` | Close Submitted |
 | GET | `/api/v1/opportunities/{oid}` | Get |
 | GET | `/api/v1/opportunities/{oid}/match` | One Match |
 | PUT | `/api/v1/opportunities/{oid}/save` | Save |
@@ -364,7 +372,7 @@ Made by `scripts/reference.py`. 359 endpoints.
 | Method | Address | What it does |
 |---|---|---|
 | POST | `/api/v1/organisations` | Create |
-| GET | `/api/v1/organisations/similar` | Shown while creating an organisation, so people join an existing one instead of repeating it. |
+| GET | `/api/v1/organisations/similar` | Shown while creating an organisation, so people join an existing one instead of repeating it. The account of one person is never suggested to others. |
 | GET | `/api/v1/organisations/{org}` | Get |
 | PATCH | `/api/v1/organisations/{org}` | Edit |
 | GET | `/api/v1/organisations/{org}/activity` | Activity |

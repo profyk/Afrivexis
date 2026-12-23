@@ -21,6 +21,8 @@
 
 Supabase holds passwords. The API checks the token's signature, issuer, audience and expiry. The website keeps the session in cookies, and the phone app keeps it in the phone's keychain.
 
+The website, the merchant portal and the admin panel have separate addresses, so each has its own cookies. A fault on the public website can't use the session of a staff member, and with `ADMIN_URL` set the API refuses staff requests that a browser sends from any other address. Search engines are kept away from the portal and the admin panel.
+
 ## Review on 22 December 2026
 
 Checked by the build itself, not by an outside company.

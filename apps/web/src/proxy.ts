@@ -1,6 +1,7 @@
 import { createServerClient } from "@supabase/ssr";
 import { NextResponse, type NextRequest } from "next/server";
 import { API, CONNECTED, SUPABASE_KEY, SUPABASE_URL } from "@/lib/env";
+import { BASE, owner, placeOf, START } from "@/lib/places";
 
 const PRIVATE = /^\/(account|orgs|messages|admin|saved|notifications|welcome|rfqs\/|impact\/(journey|ideas|skills|results)|investment\/mine|people)/;
 /** Pages that only work with the backend but would otherwise open with a form that cannot be sent. */
@@ -20,10 +21,13 @@ async function redirectFor(path: string) {
 }
 
 export async function proxy(request: NextRequest) {
-  const { pathname, search } = request.nextUrl;
-  if (!CONNECTED && (PRIVATE.test(pathname) || NEEDS_BACKEND.test(pathname))) return NextResponse.redirect(new URL("/soon", request.url));
+  const { pathname, search } = request.nextUrl, place = placeOf(request.headers.get("host")), here = place === "site" ? request.url : BASE[place];
+  if (place !== "site" && pathname === "/") return NextResponse.redirect(BASE[place] + START[place]);
+  const at = owner(pathname, place);
+  if (at !== place) return NextResponse.redirect(BASE[at] + pathname + search);
+  if (!CONNECTED && (PRIVATE.test(pathname) || NEEDS_BACKEND.test(pathname))) return NextResponse.redirect(new URL("/soon", here));
   const to = await redirectFor(pathname);
-  if (to) return NextResponse.redirect(new URL(to, request.url), 308);
+  if (to) return NextResponse.redirect(new URL(to, here), 308);
 
   // Every page gets its own code, so only our scripts can run.
   const nonce = btoa(crypto.randomUUID()), dev = process.env.NODE_ENV === "development";
@@ -40,13 +44,14 @@ export async function proxy(request: NextRequest) {
       setAll: (list) => { list.forEach(({ name, value }) => request.cookies.set(name, value)); headers.set("cookie", request.cookies.toString()); response = NextResponse.next({ request: { headers } }); list.forEach(({ name, value, options }) => response.cookies.set(name, value, options)); },
     } });
     const { data } = await auth.auth.getClaims();
-    if (!data?.claims && PRIVATE.test(pathname)) return signIn(request, pathname + search);
-  } else if (PRIVATE.test(pathname)) return signIn(request, pathname + search);
+    if (!data?.claims && PRIVATE.test(pathname)) return signIn(here, pathname + search);
+  } else if (PRIVATE.test(pathname)) return signIn(here, pathname + search);
 
   response.headers.set("content-security-policy", csp);
+  if (place !== "site") response.headers.set("x-robots-tag", "noindex");
   if (PRIVATE.test(pathname)) { response.headers.set("x-robots-tag", "noindex"); response.headers.set("cache-control", "private, no-store"); }
   return response;
 }
-const signIn = (request: NextRequest, next: string) => NextResponse.redirect(new URL(`/sign-in?next=${encodeURIComponent(next)}`, request.url));
+const signIn = (here: string, next: string) => NextResponse.redirect(new URL(`/sign-in?next=${encodeURIComponent(next)}`, here));
 
 export const config = { matcher: [{ source: "/((?!_next/|brand/|icon-|apple-icon|favicon|manifest|sw\\.js|robots|sitemap|offline).*)" }] };

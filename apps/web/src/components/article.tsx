@@ -1,5 +1,5 @@
 import type { Metadata } from "next";
-import Link from "next/link";
+import Link from "@/components/link";
 import { day, moment, plural, type PageOf, type Row } from "@afrivexis/shared";
 import { need, meta } from "@/lib/server";
 import { Prose } from "./markdown";

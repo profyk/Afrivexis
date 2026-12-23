@@ -258,7 +258,7 @@ Rules: er_host (update), er_read (select). Indexes: event_registrations_pkey.
 
 `id` uuid required, `organisation_id` uuid → organisations, `title` text required, `kind` text required, `description` text required, `starts_at` timestamp with time zone required, `ends_at` timestamp with time zone required, `timezone` text required, `country_code` character(2) → country_config, `location` text, `join_url` text, `capacity` integer, `sponsor_name` text, `status` text required, `created_by` uuid required → users, `follow_up` text, `created_at` timestamp with time zone required, `updated_at` timestamp with time zone required
 
-Rules: ev_edit (all), ev_read (select). Indexes: events_pkey.
+Rules: ev_edit (all), ev_read (select). Indexes: events_by_merchant, events_pkey.
 
 ## feature_flags
 
@@ -424,9 +424,9 @@ Rules: office_edit (all), office_public (select). Indexes: offices_pkey, offices
 
 ## opportunities
 
-`id` uuid required, `ref` text required, `category` text required, `type` text required, `title` text required, `description` text required, `buyer_name` text required, `country_code` character(2) required → country_config, `region_id` uuid → country_regions, `location` text, `procurement_class` text, `published_on` date, `closes_at` timestamp with time zone, `timezone` text required, `status` text required, `value_min` numeric(18,2), `value_max` numeric(18,2), `currency` character(3), `eligibility` text, `submission_method` text, `submission_instructions` text, `contact_details` text, `details` jsonb required, `source_id` uuid required → data_sources, `source_url` text required, `source_reference` text, `source_published_at` timestamp with time zone, `captured_at` timestamp with time zone required, `last_checked_at` timestamp with time zone, `verified_at` timestamp with time zone, `verified_by` uuid → users, `confidence` text required, `submitted_by_org` uuid → organisations, `accepts_applications` boolean required, `first_published_at` timestamp with time zone, `created_by` uuid → users, `created_at` timestamp with time zone required, `updated_at` timestamp with time zone required, `search` tsvector, `for_groups` text[] required, `official` boolean required, `external_id` text
+`id` uuid required, `ref` text required, `category` text required, `type` text required, `title` text required, `description` text required, `buyer_name` text required, `country_code` character(2) required → country_config, `region_id` uuid → country_regions, `location` text, `procurement_class` text, `published_on` date, `closes_at` timestamp with time zone, `timezone` text required, `status` text required, `value_min` numeric(18,2), `value_max` numeric(18,2), `currency` character(3), `eligibility` text, `submission_method` text, `submission_instructions` text, `contact_details` text, `details` jsonb required, `source_id` uuid required → data_sources, `source_url` text required, `source_reference` text, `source_published_at` timestamp with time zone, `captured_at` timestamp with time zone required, `last_checked_at` timestamp with time zone, `verified_at` timestamp with time zone, `verified_by` uuid → users, `confidence` text required, `submitted_by_org` uuid → organisations, `accepts_applications` boolean required, `first_published_at` timestamp with time zone, `created_by` uuid → users, `created_at` timestamp with time zone required, `updated_at` timestamp with time zone required, `search` tsvector, `for_groups` text[] required, `official` boolean required, `external_id` text, `own_offer` boolean required
 
-Rules: opp_read (select), opp_staff (all), opp_submit (insert). Indexes: opp_first_published, opp_groups, opp_newest, opp_official_id, opp_open_category, opp_open_closing, opp_search, opp_sitemap, opp_title_trgm, opportunities_pkey, opportunities_ref_key.
+Rules: opp_read (select), opp_staff (all), opp_submit (insert). Indexes: opp_by_merchant, opp_first_published, opp_groups, opp_newest, opp_official_id, opp_open_category, opp_open_closing, opp_search, opp_sitemap, opp_title_trgm, opportunities_pkey, opportunities_ref_key.
 
 ## opportunity_documents
 

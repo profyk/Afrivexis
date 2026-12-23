@@ -22,24 +22,27 @@ export async function link(to: string): Promise<string> {
   }, { timeout: 15_000 }).not.toBe("");
   return url;
 }
-export async function signIn(page: Page, email: string, secret?: string) {
-  await page.goto("/sign-in");
+/** The three addresses. Each keeps its own sign-in. */
+export const SITE = process.env.E2E_URL ?? "http://localhost:3000", ADMIN = SITE.replace("://", "://admin."), PORTAL = SITE.replace("://", "://portal.");
+export async function signIn(page: Page, email: string, secret?: string, at = SITE) {
+  await page.goto(`${at}/sign-in`);
   await page.getByLabel("Email").fill(email); await page.getByLabel("Password").fill(PASSWORD);
   await page.getByRole("main").getByRole("button", { name: "Sign in" }).click();
   if (secret) { await page.getByLabel("Six-digit code").fill(code(secret)); await page.getByRole("button", { name: "Confirm" }).click(); }
-  await page.waitForURL("**/account");
+  await page.waitForURL(at + (at === ADMIN ? "/admin" : at === PORTAL ? "/portal" : "/account"));
 }
 const file = (who: string) => `e2e/.people/${who}.json`;
 /** A page where this demo person is already signed in. */
 export const as = async (browser: Browser, who: string) => (await browser.newContext({ storageState: file(who) })).newPage();
-/** Signs a demo person in once for the whole run. Staff turn on two-step sign-in the first time. */
+/** Signs a demo person in once for the whole run: staff at the admin address, everyone else on the website and the merchant portal. Staff turn on two-step sign-in the first time. */
 export async function remember(browser: Browser, who: string, staff: boolean) {
   mkdirSync("e2e/.people", { recursive: true });
   const key = `${process.env.TOTP_DIR ?? "e2e/.people"}/totp_${who}`;
   const page = await (await browser.newContext()).newPage();
-  await signIn(page, `${who}@demo.test`, staff && existsSync(key) ? readFileSync(key, "utf8").trim() : undefined);
+  await signIn(page, `${who}@demo.test`, staff && existsSync(key) ? readFileSync(key, "utf8").trim() : undefined, staff ? ADMIN : SITE);
+  if (!staff) await signIn(page, `${who}@demo.test`, undefined, PORTAL);
   if (staff && !existsSync(key)) {
-    await page.goto("/account/security"); await page.getByRole("button", { name: "Set up two-step sign-in" }).click();
+    await page.goto(`${ADMIN}/account/security`); await page.getByRole("button", { name: "Set up two-step sign-in" }).click();
     const secret = (await page.locator("code").first().textContent())!.trim();
     await page.getByLabel(/code/i).last().fill(code(secret)); await page.getByRole("button", { name: "Turn on" }).click();
     await expect(page.getByRole("button", { name: "Turn off" })).toBeVisible(); writeFileSync(key, secret);

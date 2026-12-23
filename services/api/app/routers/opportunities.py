@@ -5,6 +5,7 @@ from uuid import UUID
 
 from fastapi import APIRouter, Query
 
+from ..config import settings
 from ..context import Ctx, Public, User
 from ..errors import ApiError, conflict, invalid, not_found
 from ..kept import keep
@@ -180,7 +181,10 @@ class OppIn(In):
 
 class SubmitIn(OppIn):
     source_id: UUID | None = None  # type: ignore[assignment]
+    source_url: Url | None = None  # type: ignore[assignment]
+    buyer_name: Short | None = None  # type: ignore[assignment]
     organisation_id: UUID
+    own_offer: bool = False
 
 
 def _columns(body: OppIn) -> dict[str, Any]:
@@ -208,10 +212,28 @@ async def _children(ctx: Ctx, oid: UUID, body: OppIn, replace: bool = False) -> 
         await ctx.db.run("insert into opportunity_documents (opportunity_id, title, url) values (%(o)s, %(t)s, %(u)s)", o=oid, t=d.title, u=d.url)
 
 
+async def _own_offer(ctx: Ctx, body: SubmitIn) -> None:
+    """A merchant's own offer needs no notice elsewhere. A government body always links to its official notice."""
+    o = await ctx.db.one("select o.name, o.institution_type, c.slug from organisations o join company_profiles c on c.organisation_id = o.id where o.id = %(o)s", o=body.organisation_id)
+    assert o
+    if not body.own_offer:
+        if not body.source_url:
+            raise invalid("source_url", "Link to the original notice, or say that this is your own offer.")
+        if not body.buyer_name:
+            raise invalid("buyer_name", "Say which organisation offers it.")
+        return
+    if o["institution_type"] == "government":
+        raise invalid("source_url", "A public body links to its official notice, so people can check it there.")
+    if not (body.accepts_applications or body.submission_instructions or body.contact_details):
+        raise invalid("submission_instructions", "Say how people can answer you, or let them answer here.")
+    body.buyer_name, body.source_url = o["name"], f"{settings().web_url}/companies/{o['slug']}"
+
+
 @router.post("/submit", status_code=201)
 async def submit(body: SubmitIn, ctx: User):
     await ctx.require(body.organisation_id, "opps.submit")
     await ctx.limit("opp_submit", 20, 86400)
+    await _own_offer(ctx, body)
     vals = _columns(body)
     vals["source_id"] = await ctx.db.val("select id from data_sources where code = 'member'")
     row = await ctx.db.insert("opportunities", "id, ref, status", **vals, status="under_review", submitted_by_org=body.organisation_id, created_by=ctx.uid)
@@ -224,6 +246,47 @@ async def submit(body: SubmitIn, ctx: User):
 async def submitted(org: UUID, ctx: User):
     await ctx.require(org, "opps.submit")
     return await ctx.db.all("select o.id, o.ref, o.title, o.category, app.effective_status(o.status, o.closes_at) as status, o.closes_at, o.accepts_applications, (select count(*) from applications a where a.opportunity_id = o.id and a.status <> 'withdrawn') as applications from opportunities o where submitted_by_org = %(o)s order by o.created_at desc", o=org)
+
+
+async def _posted(ctx: Ctx, oid: UUID) -> dict[str, Any]:
+    o = await ctx.db.one("select id, ref, title, status, closes_at, submitted_by_org, official from opportunities where id = %(i)s", i=oid)
+    if not o or not o["submitted_by_org"] or o["official"] or not await ctx.can(o["submitted_by_org"], "opps.submit"):
+        raise not_found("This post")
+    return o
+
+
+@router.put("/submitted/{oid}")
+async def change_submitted(oid: UUID, body: SubmitIn, ctx: User):
+    """The merchant corrects its post. It leaves the public list until a person has looked again."""
+    o = await _posted(ctx, oid)
+    if o["submitted_by_org"] != body.organisation_id:
+        raise not_found("This post")
+    if o["status"] in ("cancelled", "suspended", "archived"):
+        raise conflict("not_open", "This post is closed. Post it again instead.")
+    await _own_offer(ctx, body)
+    vals = _columns(body)
+    vals.pop("source_id")
+    async with ctx.db.system() as db:
+        await db.val("select set_config('app.note', 'Changed by the merchant', true)")
+        await db.update("opportunities", {"id": oid}, vals | {"status": "under_review", "verified_at": None, "verified_by": None}, "id")
+        await _children(ctx, oid, body, replace=True)
+    await ctx.audit("opportunity.resubmitted", org=body.organisation_id, target=("opportunity", oid))
+    return {"id": oid, "status": "under_review"}
+
+
+@router.post("/submitted/{oid}/close")
+async def close_submitted(oid: UUID, ctx: User):
+    o = await _posted(ctx, oid)
+    if o["status"] not in ("draft", "under_review", "verified_active", "unverified_lead", "upcoming"):
+        raise conflict("not_open", "This post is already closed.")
+    async with ctx.db.system() as db:
+        await db.val("select set_config('app.note', 'Closed by the merchant', true)")
+        await db.update("opportunities", {"id": oid}, {"status": "cancelled"}, "id")
+        watchers = await db.all("select user_id from saved_opportunities where opportunity_id = %(i)s and stage not in ('dismissed','not_won','withdrawn') union select user_id from applications where opportunity_id = %(i)s and status not in ('withdrawn','not_selected')", i=oid)
+    for w in watchers:
+        await notify(ctx.db, w["user_id"], "opportunity_changes", f"{o['ref']} was closed", o["title"], f"/opportunities/{oid}", f"opp:{oid}:cancelled:{date.today()}")
+    await ctx.audit("opportunity.closed_by_merchant", org=o["submitted_by_org"], target=("opportunity", oid))
+    return {"ok": True}
 
 
 # ---------- One opportunity ----------
@@ -245,6 +308,8 @@ async def get(oid: str, ctx: Public):
     i = o["id"]
     o["warnings"] = await warnings(db, o["title"], o["description"])
     o["caution"] = await caution(db, o["submitted_by_org"]) if o["submitted_by_org"] else None
+    async with db.system():  # who posted it, with a link only when that merchant's page is public
+        o["poster"] = await db.one("select g.name, g.kind, g.verification_level, g.institution_status, case when c.published and g.status = 'active' then c.slug end as slug from organisations g join company_profiles c on c.organisation_id = g.id where g.id = %(g)s", g=o["submitted_by_org"]) if o["submitted_by_org"] else None
     o["sectors"] = await db.all("select s.id, s.name, s.code from opportunity_sectors os join sectors s on s.id = os.sector_id where opportunity_id = %(i)s", i=i)
     o["requirements"] = await db.all("select kind, description, mandatory from opportunity_requirements where opportunity_id = %(i)s order by sort", i=i)
     o["documents"] = await db.all("select title, url, published_at from opportunity_documents where opportunity_id = %(i)s order by title", i=i)

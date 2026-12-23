@@ -5,7 +5,7 @@ Set up **staging** first, then **production**, each with its own Supabase projec
 ## 1. Supabase
 
 1. Create the project. Use a paid plan for production, because it has daily backups. Add point-in-time recovery when losing a day would hurt.
-2. Copy the settings of `supabase/config.jsonc`: 12-character passwords, email confirmation, authenticator apps on, the email texts in `supabase/templates`, your website and `afrivexis://**` as allowed return addresses.
+2. Copy the settings of `supabase/config.jsonc`: 12-character passwords, email confirmation, authenticator apps on, the email texts in `supabase/templates`, the website, the admin address, the merchant portal address and `afrivexis://**` as allowed return addresses. The email texts use the address a person came from, so a missing return address sends them to the website instead.
 3. Set Resend as the SMTP service.
 4. Turn off the Data API, or leave only the empty `public` schema.
 5. Create the private storage bucket named `private`.
@@ -19,9 +19,19 @@ Create two services from this repository, both with root folder `services/api`:
 | `api` | `railway.json` |
 | `worker` | `railway.worker.json` |
 
-Give both the settings listed in `services/api/.env.example`. For live systems, set `ENVIRONMENT`, `TRUST_PROXY=true`, `CORS_ORIGINS` (your website only) and the session pooler address as `DATABASE_URL`. Leave `SUPABASE_JWT_SECRET` empty.
+Give both the settings listed in `services/api/.env.example`. For live systems, set `ENVIRONMENT`, `TRUST_PROXY=true`, `CORS_ORIGINS` (the website, the admin address and the portal address), `ADMIN_URL` (the admin address) and the session pooler address as `DATABASE_URL`. Leave `SUPABASE_JWT_SECRET` empty.
 
 ## 3. Vercel
+
+One project serves three addresses. Add all three to it under Settings, Domains:
+
+| Address | For | On Vercel now |
+|---|---|---|
+| `afrivexis.com` | Everyone | `afrivexis.vercel.app` |
+| `portal.afrivexis.com` | Merchants: everyone who posts | `afrivexis-portal.vercel.app` |
+| `admin.afrivexis.com` | Staff | `afrivexis-admin.vercel.app` |
+
+The website works out the other two from its own address. Set `NEXT_PUBLIC_ADMIN_URL` and `NEXT_PUBLIC_PORTAL_URL` only to use different names. Preview releases keep everything on one address. On your own computer they are `admin.localhost:3000` and `portal.localhost:3000`. Each address keeps its own sign-in.
 
 Root folder `apps/web`. Settings are in `apps/web/.env.example`. `WEB_SERVER_KEY` must be the same long random text as on Railway. On staging set `NEXT_PUBLIC_INDEX=off`, so search engines stay away. Turn off automatic releases in Vercel and Railway, because GitHub does them in the right order.
 

@@ -6,7 +6,7 @@
       <div style="background:#fff;border:1px solid #d3dcec;border-radius:10px;padding:24px">
         <h1 style="font-size:22px;margin:0 0 12px">Choose a new password</h1>
         <p style="font-size:16px;line-height:1.5;margin:0 0 20px">Someone asked to reset the password for this email. If it was you, press the button. If not, ignore this message and nothing changes.</p>
-        <a href="{{ .SiteURL }}/auth/confirm?token_hash={{ .TokenHash }}&type=recovery" style="display:inline-block;background:#06225a;color:#fff;text-decoration:none;font-weight:bold;padding:12px 20px;border-radius:8px">Choose a new password</a>
+        <a href="{{ .RedirectTo }}/auth/confirm?token_hash={{ .TokenHash }}&type=recovery" style="display:inline-block;background:#06225a;color:#fff;text-decoration:none;font-weight:bold;padding:12px 20px;border-radius:8px">Choose a new password</a>
       </div>
       <p style="font-size:14px;color:#4d5b78;margin:16px 0 0">Connecting Africa to Opportunity</p>
     </div>

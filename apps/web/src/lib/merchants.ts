@@ -1,0 +1,49 @@
+import type { Look, Row } from "@afrivexis/shared";
+
+/** The categories a merchant account can have, as people meet them. Each one gathers the exact company types kept on the account, so nobody answers the same question twice. */
+export const CATEGORIES: { key: string; label: string; icon: string; look: Look; line: string; types: string[] }[] = [
+  { key: "maker", label: "Manufacturer", icon: "cog-outline", look: "navy", line: "Show what you make and answer buyers", types: ["manufacturer"] },
+  { key: "farmer", label: "Farmer or producer", icon: "leaf-outline", look: "green", line: "Offer your harvest and find buyers", types: ["producer", "cooperative"] },
+  { key: "trader", label: "Shop or trader", icon: "storefront-outline", look: "clay", line: "Retail, wholesale, import and export", types: ["retailer", "wholesaler", "distributor", "importer", "exporter"] },
+  { key: "transport", label: "Transport", icon: "boat-outline", look: "teal", line: "Offer routes, storage and delivery", types: ["logistics"] },
+  { key: "builder", label: "Builder or contractor", icon: "hammer-outline", look: "gold", line: "Find work and hire a team", types: ["contractor"] },
+  { key: "services", label: "Services", icon: "briefcase-outline", look: "blue", line: "Professionals, technology and advice", types: ["professional_services", "technology", "consultant"] },
+  { key: "trainer", label: "Training and support", icon: "school-outline", look: "green", line: "Courses, coaching and programmes", types: ["training_provider", "support_organisation"] },
+  { key: "investor", label: "Investor", icon: "trending-up-outline", look: "gold", line: "Write your page and meet businesses", types: ["investor"] },
+];
+export const categoriesOf = (o: Row) => CATEGORIES.filter((c) => c.types.some((t) => o.company_types?.includes(t)));
+const institution = (o: Row) => o.kind === "institution";
+
+type Kind = { key: string; title: string; text: string; icon: string; look: Look; to: (o: Row) => string; needs: string; feature?: string; when?: (o: Row) => boolean; best?: string[] };
+const share = (o: Row, category: string) => `/orgs/${o.id}/listings/new?category=${category}`;
+/** Everything a merchant can post. `best` lists the categories that see it first. */
+const KINDS: Kind[] = [
+  { key: "official", title: "Official notice", text: "It appears at once when we have confirmed your body, and links to your own website.", icon: "newspaper-outline", look: "navy", to: (o) => `/orgs/${o.id}/official`, needs: "opps.submit", feature: "official_publishers", when: (o) => o.institution_type === "government", best: ["institution"] },
+  { key: "product", title: "Product or service", text: "It shows on your public page, where buyers search.", icon: "pricetag-outline", look: "gold", to: (o) => `/orgs/${o.id}/company#offerings`, needs: "company.edit", feature: "companies", best: ["maker", "farmer", "trader", "transport", "builder", "services", "trainer"] },
+  { key: "trade", title: "Trade offer", text: "Sell in bulk, look for supply, or find a distributor.", icon: "basket-outline", look: "clay", to: (o) => share(o, "trade"), needs: "opps.submit", best: ["maker", "farmer", "trader", "transport"] },
+  { key: "work", title: "Job or learnership", text: "People can apply here, and you answer them here.", icon: "briefcase-outline", look: "blue", to: (o) => share(o, "work"), needs: "opps.submit", best: ["builder", "services"] },
+  { key: "rfq", title: "Request for prices", text: "Say what you need, and compare quotations side by side.", icon: "document-text-outline", look: "navy", to: (o) => `/orgs/${o.id}/rfqs/new`, needs: "rfq.manage", feature: "rfqs", when: (o) => o.buys, best: ["maker", "trader", "builder"] },
+  { key: "tender", title: "Tender or contract", text: "A formal request with a closing date and rules.", icon: "folder-open-outline", look: "navy", to: (o) => share(o, "procurement"), needs: "opps.submit", best: ["institution"] },
+  { key: "funding", title: "Grant, bursary or loan", text: "Money that people or businesses can apply for.", icon: "cash-outline", look: "gold", to: (o) => share(o, "funding"), needs: "opps.submit", best: ["investor", "institution"] },
+  { key: "support", title: "Training or support programme", text: "A course, incubator, mentor or market programme.", icon: "school-outline", look: "green", to: (o) => share(o, "support_programme"), needs: "opps.submit", best: ["trainer", "institution"] },
+  { key: "event", title: "Event", text: "A workshop, webinar or trade day. You see who registers.", icon: "calendar-outline", look: "teal", to: (o) => `/orgs/${o.id}/events`, needs: "events.manage", feature: "events", best: ["trainer", "services"] },
+  { key: "investor", title: "Investor page", text: "Say what you look for. We check the key facts first.", icon: "trending-up-outline", look: "green", to: (o) => `/portal/investors?org=${o.id}`, needs: "investment.manage", feature: "investor_directory", best: ["investor"] },
+  { key: "case", title: "Business case for investors", text: "Say what money would do for your business.", icon: "rocket-outline", look: "clay", to: (o) => `/orgs/${o.id}/investment`, needs: "investment.manage", feature: "investment", when: (o) => !institution(o) },
+  { key: "project", title: "Community project", text: "A public project that people or companies can join.", icon: "people-outline", look: "teal", to: (o) => share(o, "community_project"), needs: "opps.submit", best: ["institution"] },
+  { key: "campaign", title: "Education campaign", text: "Lessons on money or business. Our team reviews it first.", icon: "bulb-outline", look: "gold", to: (o) => `/orgs/${o.id}/campaigns/new`, needs: "programme.manage", feature: "campaigns", when: institution, best: ["institution"] },
+  { key: "programme", title: "Programme with groups", text: "Invite people and follow the progress they share.", icon: "git-network-outline", look: "blue", to: (o) => `/orgs/${o.id}/programmes`, needs: "programme.manage", feature: "programmes", when: institution, best: ["institution"] },
+];
+/** What this account may post, split into what fits its categories and the rest. */
+export function postable(o: Row, features: Row) {
+  const open = KINDS.filter((k) => o.permissions.includes(k.needs) && (!k.feature || features[k.feature]) && (!k.when || k.when(o)));
+  const keys = [...categoriesOf(o).map((c) => c.key), ...(institution(o) ? ["institution"] : [])], fits = open.filter((k) => k.best?.some((b) => keys.includes(b)));
+  return { fits, rest: open.filter((k) => !fits.includes(k)) };
+}
+
+/** How each posted thing is named in lists, and what an answer to it is called. */
+export const POSTED: Record<string, { label: string; icon: string; look: Look; answer?: [string, string] }> = {
+  opportunity: { label: "Opportunity", icon: "search-outline", look: "navy", answer: ["answer", "answers"] }, rfq: { label: "Request for prices", icon: "document-text-outline", look: "navy", answer: ["quotation", "quotations"] },
+  event: { label: "Event", icon: "calendar-outline", look: "teal", answer: ["person registered", "people registered"] }, offering: { label: "Product or service", icon: "pricetag-outline", look: "gold" },
+  campaign: { label: "Campaign", icon: "bulb-outline", look: "gold" }, programme: { label: "Programme", icon: "git-network-outline", look: "blue" },
+  investor_page: { label: "Investor page", icon: "trending-up-outline", look: "green", answer: ["contact", "contacts"] }, case: { label: "Business case", icon: "rocket-outline", look: "clay", answer: ["contact", "contacts"] },
+};

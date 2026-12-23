@@ -2,9 +2,9 @@
 
 | Command | Where | What it covers |
 |---|---|---|
-| `uv run pytest` | `services/api` | API, permissions, row-level security, closing dates, matching, webhooks, limits, workers. 334 tests, about 30 seconds |
+| `uv run pytest` | `services/api` | API, permissions, row-level security, closing dates, matching, webhooks, limits, workers. 343 tests, about 30 seconds |
 | `pnpm --filter @afrivexis/shared test` | anywhere | Forms, languages, CSV, text reader, next steps. 20 tests |
-| `pnpm --filter @afrivexis/web e2e` | anywhere, with the local system running | The twelve journeys and every main page. 20 tests, about 2 minutes |
+| `pnpm --filter @afrivexis/web e2e` | anywhere, with the local system running | The main journeys and every main page, at all three addresses. 35 tests, about 3 minutes |
 | `pnpm --filter @afrivexis/web lint` and `types` | anywhere | Also for `@afrivexis/mobile` |
 
 Backend tests need the local Supabase. They erase what they find, so they only run against a database on your own computer. Set `TEST_DATABASE_URL` to a second local database to keep your demo records.
@@ -23,7 +23,7 @@ It shows whether the screens are clear and work on a phone or tablet, in light a
 
 - `test_staff_matrix.py` tries every staff role on every desk.
 - `test_hardening.py` reads the database's own catalogue, so a new table can't forget the rules.
-- `e2e/pages.spec.ts` opens public, member, organisation and staff pages at 360 (phone), 768 (tablet, in dark mode), 1024 (small laptop) and 1280 pixels (computer), and fails on a sideways scroll, a console error or an accessibility fault that axe can find (WCAG 2.2 AA). It also checks that a choice of light or dark stays.
+- `e2e/pages.spec.ts` opens public, member, merchant, organisation and staff pages at 360 (phone), 768 (tablet, in dark mode), 1024 (small laptop) and 1280 pixels (computer), and fails on a sideways scroll, a console error or an accessibility fault that axe can find (WCAG 2.2 AA). It also checks that a choice of light or dark stays.
 
 ## Not covered
 

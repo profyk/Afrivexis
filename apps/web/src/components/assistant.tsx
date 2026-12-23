@@ -1,5 +1,5 @@
 "use client";
-import Link from "next/link";
+import Link from "@/components/link";
 import { useState, type FormEvent } from "react";
 import { moment, type Row } from "@afrivexis/shared";
 import { Act, useAct, useApp, useLoad, View } from "./client";
