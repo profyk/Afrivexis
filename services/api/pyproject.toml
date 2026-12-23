@@ -4,7 +4,7 @@ version = "0.1.0"
 requires-python = ">=3.13"
 dependencies = [
   "fastapi>=0.168,<1", "uvicorn[standard]>=0.58", "pydantic[email]>=2.14", "pydantic-settings>=2.6",
-  "psycopg[binary,pool]>=3.3", "pyjwt[crypto]>=2.15", "httpx>=0.29", "python-multipart>=0.0.20",
+  "psycopg[binary,pool]>=3.3", "pyjwt[crypto]>=2.15.1", "httpx>=0.29", "python-multipart>=0.0.20",
   "anthropic>=2.24", "sentry-sdk[fastapi]>=2.20", "redis>=5.2",
 ]
 [dependency-groups]
