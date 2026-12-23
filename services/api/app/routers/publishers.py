@@ -208,7 +208,7 @@ class GrantIn(In):
 async def grant(org: UUID, body: GrantIn, ctx: User):
     await ctx.require_staff("institutions.approve")
     async with ctx.db.system() as db:
-        o = await db.one("select kind, institution_status, status from organisations where id = %(o)s for update", o=org)
+        o = await db.one("select kind, institution_status, status from organisations where id = %(o)s and app.staff_in('institutions.approve', country_code) for update", o=org)
         if not o:
             raise not_found("This organisation")
         if body.allow and (o["kind"] != "institution" or o["institution_status"] != "approved" or o["status"] != "active"):

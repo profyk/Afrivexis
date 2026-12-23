@@ -6,13 +6,17 @@ from app.db import transaction
 from .conftest import Person, organisation, sign_up, staff
 
 DESKS = {
-    "/admin/users": {"users.find"}, "/admin/organisations": {"orgs.find"}, "/admin/cases": {"cases.read"}, "/admin/reviews": {"content.publish"}, "/admin/flags": {"flags.manage"}, "/admin/pricing": {"plans.manage"},
+    "/admin/users": {"users.find"}, "/admin/organisations": {"orgs.find"}, "/admin/cases": {"cases.read", "institutions.approve"}, "/admin/reviews": {"content.publish"}, "/admin/flags": {"flags.manage"}, "/admin/pricing": {"plans.manage"},
     "/admin/sponsored": {"sponsor.manage"}, "/admin/audit": {"audit.read"}, "/admin/health": {"integrations.read"}, "/admin/staff": {"workforce.read"}, "/admin/tasks": {"workforce.read"}, "/admin/partners": {"partners.manage"},
-    "/admin/dashboard": {"dashboard.read"}, "/research/opportunities": {"opps.edit"}, "/research/sources": {"sources.edit"}, "/research/reports": {"corrections.handle", "reports.handle"}, "/research/verification": {"verify.decide"},
+    "/admin/dashboard": {"dashboard.read"}, "/research/opportunities": {"opps.edit"}, "/research/sources": {"sources.edit", "opps.edit"}, "/research/reports": {"corrections.handle", "reports.handle"}, "/research/verification": {"verify.decide"},
     "/desk/content": {"content.edit"}, "/desk/site/fields": {"site.edit"}, "/desk/site/inbox": {"inbox.handle"}, "/desk/compliance": {"compliance.manage", "legal.publish"}, "/desk/diligence": {"diligence.do"},
-    "/desk/campaigns": {"content.publish"}, "/desk/products": {"content.publish"}, "/admin/seller-countries": {"country.manage"}, "/desk/results": {"impact.record"}, "/desk/safety": {"reports.handle"}, "/desk/projects": {"projects.check"}, "/desk/showcases": {"content.publish"}, "/impact/observations": {"impact.record"},
+    "/desk/campaigns": {"content.publish"}, "/desk/products": {"content.publish"}, "/admin/seller-countries": {"country.manage"}, "/desk/trade": {"rules.manage"}, "/desk/transport": {"verify.decide"}, "/desk/results": {"impact.record"}, "/desk/safety": {"reports.handle"}, "/desk/projects": {"projects.check"}, "/desk/showcases": {"content.publish"}, "/impact/observations": {"impact.record"},
+    "/admin/offices": {"workforce.read"}, "/admin/announcements": {"workforce.read"}, "/admin/roles": {"workforce.read"}, "/admin/regions": {"office.dashboard"}, "/admin/security": {"security.read"}, "/admin/access-review": {"staff.manage", "audit.read"}, "/admin/staff-invitations": {"staff.manage", "staff.invite"},
+    "/admin/finance": {"finance.read"}, "/admin/finance/subscriptions": {"finance.read"}, "/desk/support": {"tickets.handle", "tickets.billing", "compliance.manage"}, "/desk/support/replies": {"tickets.handle", "tickets.billing", "tickets.manage"},
+    "/desk/support/settings": {"tickets.manage"}, "/desk/support/results": {"tickets.manage"}, "/desk/email": {"email.manage"}, "/desk/email/log": {"email.manage"},
 }
-ROLES = ["super_admin", "researcher", "reviewer", "content_editor", "moderator", "support", "regional_manager", "partnerships_manager", "diligence_analyst", "compliance_officer", "auditor"]
+ROLES = ["super_admin", "researcher", "reviewer", "content_editor", "moderator", "support", "regional_manager", "partnerships_manager", "diligence_analyst", "compliance_officer", "auditor",
+         "chief_executive", "operations_manager", "country_manager", "people_manager", "finance_manager", "support_manager", "trade_officer", "privacy_officer", "government_relations", "commercial_manager", "communications_manager", "technical_admin"]
 
 
 @pytest.mark.parametrize("role", ROLES)
@@ -30,24 +34,6 @@ async def test_members_and_visitors_see_no_desk():
     for path in DESKS:
         assert (await p.call("GET", path)).status_code == 404, path  # staff pages stay hidden from members
         assert (await Person().call("GET", path)).status_code == 401, path
-
-
-async def test_first_admins_need_two_people_and_two_steps():
-    from scripts.first_admins import make
-    a, b = await sign_up(), await sign_up()
-    await a.get("/me"), await b.get("/me")
-    async with transaction() as db:
-        await db.run("update staff_roles set role_code = 'auditor' where role_code = 'super_admin'")
-    with pytest.raises(SystemExit, match="two different"):
-        await make([a.email, a.email])
-    with pytest.raises(SystemExit, match="two-step"):
-        await make([a.email, b.email])
-    async with transaction() as db:
-        for x in (a, b):
-            await db.run("insert into auth.mfa_factors (id, user_id, factor_type, status, created_at, updated_at) values (gen_random_uuid(), %(u)s, 'totp', 'verified', now(), now())", u=x.id)
-    assert "Done" in await make([a.email, b.email])
-    with pytest.raises(SystemExit, match="already"):
-        await make([a.email, b.email])
 
 
 async def test_sitemap_lists_public_pages_only(anon):

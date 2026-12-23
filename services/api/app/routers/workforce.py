@@ -1,15 +1,17 @@
 """Afrivexis's own people: offices, staff roles by region, directory, tasks, announcements and partnerships."""
+import secrets
 from datetime import UTC, date, datetime
-from typing import Any, Literal
+from typing import Literal
 from uuid import UUID
 
 from fastapi import APIRouter
 from pydantic import EmailStr
 
+from ..africa import AFRICA
 from ..context import Ctx, User
 from ..errors import conflict, forbidden, invalid, not_found
 from ..notify import notify
-from .common import In, Page, Reason, Short, Size, Text, Url
+from .common import In, Page, Short, Size, Text, Url
 
 router = APIRouter(prefix="/admin", tags=["offices and workforce"])
 
@@ -18,9 +20,11 @@ router = APIRouter(prefix="/admin", tags=["offices and workforce"])
 class OfficeIn(In):
     name: Short
     slug: Short
+    kind: Literal["head_office", "regional", "country"] = "regional"
+    parent_id: UUID | None = None
     region: Short
-    country_code: str
-    city: Short
+    country_code: str | None = None
+    city: Short | None = None
     address: str | None = None
     email: EmailStr | None = None
     phone: str | None = None
@@ -31,24 +35,43 @@ class OfficeIn(In):
     status: Literal["planned", "open", "closed"] = "planned"
     is_public: bool = False
     opened_on: date | None = None
+    goals: str | None = None
 
 
 @router.get("/offices")
 async def offices(ctx: User):
     await ctx.require_staff("workforce.read")
-    return await ctx.db.all("""select o.*, p.display_name as lead, (select count(*) from staff_profiles s where s.office_id = o.id and s.status <> 'left') as people,
-        app.staff_office('workforce.manage', o.id) as can_manage, app.staff_office('office.dashboard', o.id) as can_see_numbers from offices o left join people p on p.id = o.lead_user order by o.status = 'open' desc, o.region, o.name""")
+    return await ctx.db.all("""select o.*, p.display_name as lead, u.name as parent, (select count(*) from staff_profiles s where s.office_id = o.id and s.status <> 'left') as people,
+        app.staff_office('workforce.manage', o.id) as can_manage, app.staff_office('office.dashboard', o.id) as can_see_numbers from offices o left join offices u on u.id = o.parent_id left join people p on p.id = o.lead_user
+        order by array_position(array['head_office','regional','country'], o.kind), o.status = 'open' desc, o.region, o.name""")
 
 
-def _office_ok(b: OfficeIn) -> None:
+async def _office_ok(ctx: Ctx, b: OfficeIn, oid: UUID | None = None) -> None:
     if b.is_public and b.status == "planned":
         raise invalid("is_public", "An office can only be shown publicly once it is open.")
+    if b.status == "open" and not (b.country_code and b.city and b.covers):
+        raise invalid("covers", "Before an office opens, add its country, its city and the countries it covers.")
+    known = {r["code"] for r in await ctx.db.all("select code from country_config where continent = 'Africa'")}
+    if unknown := set(b.covers) - known:
+        raise invalid("covers", f"Add this country first: {', '.join(sorted(unknown))}.")
+    if b.parent_id:
+        up = await ctx.db.one("select id, name, kind, covers from offices where id = %(p)s", p=b.parent_id)
+        if not up or b.kind == "head_office":
+            raise invalid("parent_id", "Choose the office this one reports to. The head office reports to nobody.")
+        if oid and await ctx.db.val("select app.office_within(%(p)s, %(o)s)", p=b.parent_id, o=oid):
+            raise invalid("parent_id", "An office can’t report to itself or to an office below it.")
+        if up["kind"] != "head_office" and (outside := set(b.covers) - set(up["covers"])):
+            raise invalid("covers", f"{up['name']} doesn’t cover {', '.join(sorted(outside))}. An office stays inside the region it reports to.")
+    if oid and b.kind != "head_office":
+        for child in await ctx.db.all("select name, covers from offices where parent_id = %(o)s and status <> 'closed'", o=oid):
+            if outside := set(child["covers"]) - set(b.covers):
+                raise invalid("covers", f"{child['name']} covers {', '.join(sorted(outside))}. Change that office first.")
 
 
 @router.post("/offices", status_code=201)
 async def add_office(body: OfficeIn, ctx: User):
     await ctx.require_staff("offices.manage")
-    _office_ok(body)
+    await _office_ok(ctx, body)
     row = await ctx.db.insert("offices", **body.model_dump())
     await ctx.audit("office.created", target=("office", row["id"]), changes={"name": body.name, "covers": body.covers})
     return row
@@ -57,11 +80,60 @@ async def add_office(body: OfficeIn, ctx: User):
 @router.put("/offices/{oid}")
 async def edit_office(oid: UUID, body: OfficeIn, ctx: User):
     await ctx.require_staff("offices.manage")
-    _office_ok(body)
-    if not await ctx.db.update("offices", {"id": oid}, body.model_dump(), "id"):
+    old = await ctx.db.one("select covers, status from offices where id = %(o)s", o=oid)
+    if not old:
         raise not_found("This office")
+    await _office_ok(ctx, body, oid)
+    if (set(body.covers) - set(old["covers"]) or (body.status == "open" != old["status"])) and not await ctx.staff_can("staff.manage"):
+        async with ctx.db.system() as db:  # more countries means more access, so it can't be used to widen one's own
+            if await db.val("select 1 from staff_roles where office_id = %(o)s and user_id = %(u)s and ended_at is null", o=oid, u=ctx.uid):
+                raise forbidden("Someone else must widen an office you hold a role in.")
+    await ctx.db.update("offices", {"id": oid}, body.model_dump(), "id")
     await ctx.audit("office.edited", target=("office", oid), changes={"covers": body.covers, "status": body.status})
     return {"ok": True}
+
+
+# ---------- Africa at a glance ----------
+@router.get("/regions")
+async def regions(ctx: User):
+    """All 55 member states of the African Union, by region: what is open, who covers it and what happens there. Office staff see their own countries."""
+    await ctx.require_staff("office.dashboard")
+    mine = await ctx.staff_countries("office.dashboard")
+    async with ctx.db.system() as db:
+        config = {r["code"]: r for r in await db.all("select code, name, status from country_config where continent = 'Africa'")}
+        numbers = {r["code"]: r for r in await db.all("""select c.code, (select count(*) from user_profiles p join users u on u.id = p.user_id and u.status = 'active' and u.account_kind = 'customer' where p.country_code = c.code) as people,
+            (select count(*) from organisations where status = 'active' and country_code = c.code) as organisations,
+            (select count(*) from opportunities where country_code = c.code and status in ('verified_active','unverified_lead','upcoming') and coalesce(closes_at, 'infinity') > now()) as opportunities,
+            (select count(*) from support_tickets where country_code = c.code and status in ('open','waiting')) as questions from country_config c where continent = 'Africa'""")}
+        offs = await db.all("select id, name, kind, status, region, covers from offices where status <> 'closed' order by kind desc, name")
+    out = []
+    for region, countries in AFRICA.items():
+        rows = [{"code": c, "name": config.get(c, {}).get("name", n[0]), "status": config.get(c, {}).get("status", "not_added"), "offices": [o["name"] for o in offs if c in o["covers"] and o["kind"] != "head_office"], "covered": any(c in o["covers"] and o["status"] == "open" for o in offs),
+                 **{k: numbers.get(c, {}).get(k, 0) for k in ("people", "organisations", "opportunities", "questions")}} for c, n in countries.items() if mine is None or c in mine]
+        if rows:
+            out.append({"region": region, "countries": rows, "office": next(({"id": o["id"], "name": o["name"], "status": o["status"]} for o in offs if o["kind"] == "regional" and o["region"] == region), None)})
+    return {"regions": out, "can_set_up": await ctx.staff_can("offices.manage") and await ctx.staff_can("country.manage")}
+
+
+class SetUpIn(In):
+    region: Literal["Southern Africa", "East Africa", "West Africa", "Central Africa", "North Africa"]
+
+
+@router.post("/regions", status_code=201)
+async def set_up_region(body: SetUpIn, ctx: User):
+    """Adds a region's countries as planned, and one planned regional office for them. Nothing opens to the public."""
+    await ctx.require_staff("offices.manage")
+    await ctx.require_staff("country.manage")
+    countries = AFRICA[body.region]
+    if await ctx.db.val("select 1 from offices where kind = 'regional' and region = %(r)s and status <> 'closed'", r=body.region):
+        raise conflict("exists", "This region has its office already.")
+    async with ctx.db.system() as db:
+        for code, (name, currency, timezone) in countries.items():
+            await db.run("insert into country_config (code, name, currency, timezone) values (%(c)s, %(n)s, %(m)s, %(t)s) on conflict (code) do nothing", c=code, n=name, m=currency, t=timezone)
+        head = await db.val("select id from offices where kind = 'head_office' and status <> 'closed' limit 1")
+        row = await db.insert("offices", name=f"{body.region} office", slug=f"{body.region.lower().replace(' ', '-')}-{secrets.token_hex(2)}", region=body.region, kind="regional", parent_id=head, covers=sorted(countries))
+    await ctx.audit("office.region_set_up", target=("office", row["id"]), changes={"region": body.region})
+    return row
 
 
 @router.get("/offices/{oid}")
@@ -82,28 +154,33 @@ async def office(oid: UUID, ctx: User):
             (select count(*) from verification_cases v join organisations g on g.id = v.organisation_id where v.status in ('submitted','in_review') and g.country_code = any(%(c)s)) as verifications_waiting,
             (select count(*) from partners where office_id = %(o)s and stage = 'signed') as signed_partners,
             (select count(*) from staff_tasks where office_id = %(o)s and status in ('open','in_progress')) as open_tasks,
-            (select count(*) from staff_tasks where office_id = %(o)s and status in ('open','in_progress') and due_on < current_date) as late_tasks""", c=o["covers"], o=oid)
+            (select count(*) from staff_tasks where office_id = %(o)s and status in ('open','in_progress') and due_on < current_date) as late_tasks,
+            (select count(*) from support_tickets where (country_code = any(%(c)s) or office_id = %(o)s) and status in ('open','waiting')) as questions""", c=o["covers"], o=oid)
     o["people"] = await ctx.db.all("select s.user_id, p.display_name, s.job_title, s.status, s.away_until from staff_profiles s join people p on p.id = s.user_id where s.office_id = %(o)s and s.status <> 'left' order by p.display_name", o=oid)
     return o
 
 
 # ---------- Directory ----------
 @router.get("/staff")
-async def directory(ctx: User):
+async def directory(ctx: User, q: str | None = None, office: UUID | None = None, role: str | None = None, page: Page = 1, size: Size = 50):
+    """Colleagues. Office staff see their own office and the offices below it. Email addresses and roles are for the people who manage the team."""
     await ctx.require_staff("workforce.read")
-    see_roles = await ctx.staff_can("staff.manage") or await ctx.staff_can("workforce.manage")
+    owner = await ctx.staff_can("staff.manage")
+    see = owner or await ctx.staff_can("workforce.manage")
     async with ctx.db.system() as db:
-        rows = await db.all("""select u.id, u.display_name, u.email, u.last_seen_at, u.status as account_status, s.job_title, s.office_id, o.name as office, s.manager_id, m.display_name as manager, s.employment, coalesce(s.status, 'active') as status, s.work_languages, s.started_on, s.away_until,
+        data = await db.page("""select u.id, u.display_name, u.email, u.last_seen_at, s.job_title, s.office_id, o.name as office, s.manager_id, m.display_name as manager, s.employment, coalesce(s.status, 'active') as status, s.work_languages, s.started_on, s.away_until, s.locked_at is not null as locked,
+              exists (select 1 from staff_roles r where r.user_id = u.id and r.role_code = 'super_admin' and r.ended_at is null) as owner, app.staff_office('workforce.manage', s.office_id) as can_manage,
               (select count(*) from staff_tasks t where t.assigned_to = u.id and t.status in ('open','in_progress')) as open_tasks,
-              (select coalesce(json_agg(json_build_object('id', r.id, 'role', r.role_code, 'name', x.name, 'office_id', r.office_id, 'office', f.name)), '[]') from staff_roles r join roles x on x.code = r.role_code left join offices f on f.id = r.office_id where r.user_id = u.id and r.ended_at is null) as roles
+              (select coalesce(json_agg(json_build_object('id', r.id, 'role', r.role_code, 'name', x.name, 'office_id', r.office_id, 'office', f.name)), '[]') from staff_roles r join roles x on x.code = r.role_code left join offices f on f.id = r.office_id where r.user_id = u.id and r.ended_at is null) as roles,
+              count(*) over() as total_
             from users u left join staff_profiles s on s.user_id = u.id left join offices o on o.id = s.office_id left join users m on m.id = s.manager_id
-            where u.account_kind = 'staff' and u.status <> 'deleted' order by u.display_name""")
-        rows_roles = await db.all("select r.code, r.name, r.description, array_agg(p.description order by p.description) as permissions from roles r join role_permissions rp on rp.role_code = r.code join permissions p on p.code = rp.permission_code where r.scope = 'staff' group by r.code order by r.sort")
-        waiting = await db.all("select q.id, q.role_code, u.display_name, b.display_name as requested_by, q.requested_by = %(me)s as mine, q.created_at from staff_role_requests q join users u on u.id = q.user_id join users b on b.id = q.requested_by where q.status = 'pending'", me=ctx.uid)
-    if not see_roles:
-        for r in rows:
-            r.pop("last_seen_at")
-    return {"people": rows, "roles": rows_roles, "role_requests": waiting if await ctx.staff_can("staff.manage") else []}
+            where u.account_kind = 'staff' and u.status <> 'deleted' and (u.id = %(me)s or app.staff_office('workforce.read', s.office_id)) and (%(q)s::text is null or u.display_name ilike '%%' || %(q)s || '%%' or s.job_title ilike '%%' || %(q)s || '%%')
+              and (%(o)s::uuid is null or app.office_within(s.office_id, %(o)s)) and (%(r)s::text is null or exists (select 1 from staff_roles r where r.user_id = u.id and r.role_code = %(r)s and r.ended_at is null)) order by u.display_name""", page, size, me=ctx.uid, q=q or None, o=office, r=role or None)
+    for r in data["items"]:
+        if not (see and r["can_manage"]) and r["id"] != ctx.uid:
+            for k in ("last_seen_at", "email", "roles", "locked", "employment"):
+                r.pop(k)
+    return data | {"can_give_roles": owner, "can_invite": owner or await ctx.staff_can("staff.invite")}
 
 
 class StaffProfileIn(In):
@@ -124,106 +201,19 @@ async def edit_staff(uid: UUID, body: StaffProfileIn, ctx: User):
         if not await ctx.db.val("select app.staff_office('workforce.manage', %(o)s)", o=office_id):
             raise forbidden("You can manage people in your own office only.")
     async with ctx.db.system() as db:
-        if not await db.val("select 1 from users where id = %(u)s and account_kind = 'staff'", u=uid):
+        u = await db.one("select coalesce(s.status, 'active') as status, exists (select 1 from staff_roles where user_id = u.id and role_code = 'super_admin' and ended_at is null) as owner from users u left join staff_profiles s on s.user_id = u.id where u.id = %(u)s and u.account_kind = 'staff'", u=uid)
+        if not u:
             raise not_found("This staff member")
+        if u["owner"] and uid != ctx.uid:
+            raise forbidden("Only the owner can change their own details.")
+        if (body.status == "left" and (u["owner"] or uid == ctx.uid)) or (u["status"] == "left" and body.status != "left" and not await ctx.staff_can("staff.manage")):
+            raise forbidden("The owner decides when someone who left may work again, and nobody can mark themselves as gone.")
         cols = body.model_dump()
         await db.run("""insert into staff_profiles (user_id, job_title, office_id, manager_id, employment, status, work_languages, started_on, away_until) values (%(u)s, %(job_title)s, %(office_id)s, %(manager_id)s, %(employment)s, %(status)s, %(work_languages)s, %(started_on)s, %(away_until)s)
             on conflict (user_id) do update set job_title = excluded.job_title, office_id = excluded.office_id, manager_id = excluded.manager_id, employment = excluded.employment, status = excluded.status, work_languages = excluded.work_languages, started_on = excluded.started_on, away_until = excluded.away_until""", u=uid, **cols)
+        if body.status == "left" != u["status"]:
+            await db.run("delete from auth.sessions where user_id = %(u)s", u=uid)
     await ctx.audit("staff.profile_edited", target=("user", uid), changes=cols)
-    return {"ok": True}
-
-
-# ---------- Staff roles ----------
-class GrantIn(In):
-    email: EmailStr
-    role: Short
-    office_id: UUID | None = None
-    reason: Reason
-
-
-@router.post("/staff-roles", status_code=201)
-async def grant(body: GrantIn, ctx: User):
-    await ctx.require_staff("staff.manage")
-    ctx.require_recent_sign_in()
-    async with ctx.db.system() as db:
-        u = await db.one("select id, display_name, account_kind, status from users where lower(email) = lower(%(e)s)", e=body.email)
-        if not u or u["status"] != "active":
-            raise not_found("An active account with this email")
-        if u["id"] == ctx.uid:
-            raise forbidden("Nobody can change their own staff roles.")
-        if not await db.val("select 1 from roles where code = %(r)s and scope = 'staff'", r=body.role):
-            raise invalid("role", "Choose a staff role.")
-        if u["account_kind"] != "staff" and await db.val("select 1 from organisation_members where user_id = %(u)s and status = 'active'", u=u["id"]):
-            raise conflict("belongs_to_organisation", "This person belongs to a customer organisation. Staff work from a separate account, so nobody is on both sides.")
-        if body.role == "super_admin":
-            if body.office_id:
-                raise invalid("office_id", "A Super Admin works across every office.")
-            if await db.val("select 1 from staff_role_requests where user_id = %(u)s and role_code = 'super_admin' and status = 'pending'", u=u["id"]):
-                raise conflict("already_waiting", "This is already waiting for a second Super Admin.")
-            row = await db.insert("staff_role_requests", user_id=u["id"], role_code=body.role, requested_by=ctx.uid)
-            result = {"status": "waiting_for_second_person", "id": row["id"]}
-        else:
-            if await db.val("select 1 from staff_roles where user_id = %(u)s and role_code = %(r)s and office_id is not distinct from %(o)s and ended_at is null", u=u["id"], r=body.role, o=body.office_id):
-                raise conflict("already_has_role", "This person already has this role.")
-            await _give(db, u["id"], body.role, body.office_id, ctx.uid)
-            result = {"status": "granted"}
-    await ctx.audit("staff.role_requested" if body.role == "super_admin" else "staff.role_granted", target=("user", u["id"]), changes={"role": body.role, "office": body.office_id}, reason=body.reason)
-    if result["status"] == "granted":
-        await notify(ctx.db, u["id"], "account", "You have been given an Afrivexis staff role", "Turn on two-step sign-in to start using the staff area.", "/account/security")
-    return result
-
-
-async def _give(db: Any, uid: UUID, role: str, office: UUID | None, by: UUID) -> None:
-    await db.run("update users set account_kind = 'staff' where id = %(u)s", u=uid)
-    await db.insert("staff_roles", user_id=uid, role_code=role, office_id=office, granted_by=by)
-    await db.run("insert into staff_profiles (user_id, job_title, office_id) select %(u)s, name, %(o)s from roles where code = %(r)s on conflict do nothing", u=uid, o=office, r=role)
-
-
-class DecideIn(In):
-    approve: bool
-
-
-@router.post("/staff-role-requests/{rid}")
-async def second_person(rid: UUID, body: DecideIn, ctx: User):
-    await ctx.require_staff("staff.manage")
-    ctx.require_recent_sign_in()
-    async with ctx.db.system() as db:
-        r = await db.one("select * from staff_role_requests where id = %(r)s and status = 'pending' for update", r=rid)
-        if not r:
-            raise not_found("This request")
-        if ctx.uid in (r["requested_by"], r["user_id"]):
-            raise forbidden("A different Super Admin must decide this.")
-        await db.run("update staff_role_requests set status = %(s)s, approved_by = %(u)s where id = %(r)s", s="approved" if body.approve else "refused", u=ctx.uid, r=rid)
-        if body.approve:
-            await _give(db, r["user_id"], r["role_code"], r["office_id"], ctx.uid)
-    await ctx.audit("staff.role_granted" if body.approve else "staff.role_refused", target=("user", r["user_id"]), changes={"role": r["role_code"], "requested_by": r["requested_by"]})
-    return {"ok": True}
-
-
-class EndIn(In):
-    reason: Reason
-
-
-@router.post("/staff-roles/{rid}/end")
-async def end_role(rid: UUID, body: EndIn, ctx: User):
-    await ctx.require_staff("staff.manage")
-    ctx.require_recent_sign_in()
-    async with ctx.db.system() as db:
-        r = await db.one("select * from staff_roles where id = %(r)s and ended_at is null for update", r=rid)
-        if not r:
-            raise not_found("This role")
-        if r["user_id"] == ctx.uid:
-            raise forbidden("Nobody can change their own staff roles.")
-        await db.val("select pg_advisory_xact_lock(hashtext('super_admins'))")
-        if r["role_code"] == "super_admin" and await db.val("select count(distinct s.user_id) from staff_roles s join users u on u.id = s.user_id and u.status = 'active' where s.role_code = 'super_admin' and s.ended_at is null") <= 2:
-            raise conflict("two_super_admins", "There must always be at least two Super Admins. Appoint another first.")
-        await db.run("update staff_roles set ended_at = now() where id = %(r)s", r=rid)
-        if not await db.val("select 1 from staff_roles where user_id = %(u)s and ended_at is null", u=r["user_id"]):
-            await db.run("update users set account_kind = 'customer' where id = %(u)s", u=r["user_id"])
-            await db.run("update staff_profiles set status = 'left' where user_id = %(u)s", u=r["user_id"])
-            await db.run("update staff_tasks set assigned_to = null where assigned_to = %(u)s and status in ('open','in_progress')", u=r["user_id"])
-            await db.run("delete from auth.sessions where user_id = %(u)s", u=r["user_id"])
-    await ctx.audit("staff.role_ended", target=("user", r["user_id"]), changes={"role": r["role_code"]}, reason=body.reason)
     return {"ok": True}
 
 

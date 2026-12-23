@@ -5,6 +5,7 @@ import Link from "../link";
 import { Abroad, Level, price, ProductCard } from "../lists";
 import { Gallery } from "../media";
 import { Report, Share } from "../report";
+import { TradeNotAdvice, TradeRoute, TradeRule } from "../trade";
 import { Badge, Facts, Note, Out, PageHead } from "../ui";
 import { need, site } from "../lib/server";
 
@@ -22,6 +23,7 @@ export default async function Product({ params }: P) {
       {!!p.media?.length && <section><h2 className="sr-only">Pictures and videos</h2><Gallery media={p.media} /></section>}
       {p.description && <p className="max-w-[42rem] whitespace-pre-line">{p.description}</p>}
       <section><h2 className="mb-3">Details</h2><Facts items={[["Kind", p.category], ["Sector", p.sector], ["Made in", p.made_in && n.of(p.made_in)], ["Smallest order", p.minimum_order], ["Ready to send in", p.lead_time_days != null && plural(p.lead_time_days, "day")], ["Delivers to", p.delivers_to.map((c: string) => n.of(c)).join(", ")], ["The price covers", p.delivery_terms && DELIVERY_TERMS[p.delivery_terms as keyof typeof DELIVERY_TERMS]], ["HS code", p.hs_code], ["Warranty", p.warranty], ["Parts and repairs", p.after_sales], ["Last changed", day(p.updated_at)]]} /><p className="mt-3 text-soft">Stated by the seller.{away && " We checked the company, not the quality of the product."}</p></section>
+      {p.trade && (p.made_in || !!p.delivers_to.length) && <section><h2 className="mb-3">African trade rules</h2><TradeRoute t={p.trade} proof={p.origin_proof} seller={p.company} />{!!p.trade.rules.length && <details className="mt-4"><summary className="inline-block py-1.5 font-semibold text-blue">What buyer and seller need to do</summary><ul className="rows">{p.trade.rules.map((r: Row) => <TradeRule key={r.title} r={r} />)}</ul></details>}<div className="mt-3"><TradeNotAdvice /></div></section>}
       {away && !!p.african.length && <section><h2>African suppliers of something similar</h2><p className="mb-4 mt-1 text-soft">Compare these first. The goods are closer, and you may save the import costs.</p><ul className="grid gap-4 sm:grid-cols-2">{p.african.map((x: Row) => <ProductCard key={x.id} p={x} />)}</ul></section>}
       {away && <section><h2>Before you buy from abroad</h2><ol className="rows mt-2">{checks.map((c, i) => <li key={c.title} className="flex gap-4 py-4"><span aria-hidden className="font-head flex size-9 shrink-0 items-center justify-center rounded-full bg-navy font-semibold text-white">{i + 1}</span><p><strong className="block">{c.title}</strong>{c.text} {c.url && <Out href={c.url}>Read the official page</Out>}</p></li>)}</ol></section>}
     </div>

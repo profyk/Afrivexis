@@ -4,53 +4,89 @@ The admin panel has its own address: `admin.` before the website's name, for exa
 
 ## Desks
 
+A person sees only the desks their role opens. A page or an address outside the role answers "page not found".
+
 | Group | What is there |
 |---|---|
-| Research | Opportunities, sources and imports, corrections |
-| Checks | Jobs and cases, sites and finished work, company verification, due diligence, safety reports, reviews of mentors, events and campaigns |
-| Website | Pages, lessons and legal documents, website wording and notices, languages, sectors |
-| Members | People, organisations, official bodies, messages to us, partnerships |
-| Our team | Regional offices, workforce and roles, tasks, announcements |
-| Set-up | Features, plans and prices, sponsored placements, countries, readiness items |
-| Control | Legal and compliance, audit record, system health, impact figures |
+| Help desk | Questions and chats, contact messages |
+| Research | Opportunities, sources and imports, reported problems |
+| Checks | Transport papers, jobs and cases, sites and finished work, company verification, due diligence, safety reports, mentors, campaigns |
+| Members | People, organisations, cases and appeals, official bodies, partnerships |
+| Money | Money overview, plans and prices, sponsored places |
+| Offices and team | Africa by region, offices, workforce, tasks, announcements |
+| Admin access | Invitations and access, roles, sign-in security |
+| Website and email | Pages, wording, notices, languages, email design |
+| Law and control | Trade rules, legal and compliance, audit record |
+| Set-up | Features, sectors, countries, readiness items, system health |
 
 ## Who can do what
 
+There is **one owner**, who is the only Super Admin. The database refuses a second one, and nobody can be invited to that role.
+
 | Role | In short |
 |---|---|
-| Super Admin | Settings, prices, features, staff, offices, legal publishing |
-| Regional manager | Runs one office and its team, sees only the countries the office covers |
+| Owner and Super Admin | Everything on this list, and the only one who changes roles and access |
+| Chief Executive (CEO) | Results, money, offices, team and publishing. Not private contact details, security settings or roles |
+| Operations manager | Daily work in every office |
+| Regional manager, Country manager | One office and its team, in that office's countries only |
+| People manager (HR) | Staff records and offices |
+| Finance manager | Plans, prices, subscriptions and payment questions |
+| Support manager, Support | The help desk. No money, no staff tools |
 | Researcher | Adds notices, sources and research. Can't publish own work |
 | Reviewer | Checks and publishes, decides verification |
-| Content editor | Pages, lessons, wording and sectors. Sends for review |
-| Legal and compliance | Legal documents, privacy requests, incidents |
+| Trade rules officer | Country and trade rules, each with its official source |
+| Moderator | Reports of abuse, suspensions |
 | Due diligence analyst | Checks investors and businesses |
-| Moderator | Handles reports and suspends |
-| Support | Helps people, handles appeals, asks for access |
-| Partnerships manager | Builds and tracks partnerships |
+| Legal and compliance, Privacy officer | Legal documents, privacy requests, incidents |
+| Government relations, Partnerships manager, Sponsorship and sales | Public bodies, partners, sponsored places |
+| Content editor, Communications | Pages and lessons, wording, news and email design |
+| Technical support | System health and sign-in security. No member records |
 | Auditor | Reads the audit record |
 
-A Super Admin has **no** research, moderation or due diligence casework by default, so running the platform and checking content stay with different people. The other Super Admin can give someone an extra role.
+Under **Roles** the owner can make a new role, change what a role opens, and read why an area is limited and which law it follows. Some permissions belong to the owner only and can't be put in a role.
+
+## How a limit is kept
+
+1. The menu shows only what the role opens.
+2. The API checks the permission on every request, and the region where the permission is regional.
+3. The database checks again with row-level security.
+
+`test_staff_matrix.py` tries every role on every staff address, and `e2e/admin.spec.ts` does it in a browser.
+
+## Joining
+
+Nobody can sign up as staff.
+
+1. The owner sends an invitation under **Invitations and access**: work email, role, office and an end date if the job is temporary. Invite the CEO first.
+2. The person opens the link in the email, makes a password and turns on two-step sign-in.
+3. They save ten recovery codes. The panel opens after that.
+
+An invitation works once and expires. It can be sent again or withdrawn. Only the owner can invite at the start. To let the CEO invite others, the owner adds that permission to the CEO role. The CEO can then only give roles that open nothing the CEO can't open.
 
 ## Rules that can't be skipped
 
-- At least two Super Admins. Removing the second-last one is refused.
-- One Super Admin proposes a new Super Admin and another approves.
 - Staff use a separate account that belongs to no customer organisation.
 - Nobody changes their own roles.
+- The person who wrote a notice can't publish it, not even the owner. Publishing needs a second person.
 - Serious actions ask for a reason, and some ask the person to confirm their sign-in from the last 15 minutes.
 - Staff can't open an organisation's private records unless its Owner approves.
+- The panel signs a person out after a time without use, and after a longest session. The owner sets both under **Sign-in security**.
 - The audit record can't be edited or deleted by any request.
 
 ## Two-step sign-in
 
 Staff must use an authenticator app. Without a second step in the current session, staff tools refuse to answer. Members can turn it on under Security, on the website and in the app. Text message codes are not offered because a phone number can be taken over.
 
-**Lost phone.** Support opens a recovery case, confirms identity in a separate way, and a second person approves. The factor is then removed and the person is told by email.
+**Lost phone.** Use a recovery code at `/recover`, or a second phone if one was added. Without either, the owner resets a staff member under **Sign-in security**. Members ask the help desk: identity is confirmed in a separate way and a second person approves. The person is always told by email.
 
-## The first two Super Admins
+## The owner
 
-1. Both people sign up on the live website, confirm their email and turn on two-step sign-in.
-2. Someone with access to Railway runs, once: `python -m scripts.first_admins first@example.com second@example.com`
+Someone with access to the server's database address runs these. Each one is written to the audit record.
 
-The script refuses to run when a Super Admin already exists.
+| When | Command |
+|---|---|
+| Once, at the start | `python -m scripts.owner set you@example.com` |
+| The owner lost the phone and all codes | `python -m scripts.owner recover you@example.com` |
+| Ownership moves to someone else | `python -m scripts.owner transfer you@example.com new@example.com` |
+
+Before `set`, sign up on the website, confirm the email address and turn on two-step sign-in. Afterwards make recovery codes and keep them on paper in a safe place. With one owner there is no second person who can open the panel, so these codes matter.

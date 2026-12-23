@@ -42,12 +42,19 @@ def decode_token(token: str) -> dict[str, Any]:
 
 
 class Ctx:
-    def __init__(self, db: Db, request: Request, claims: dict[str, Any] | None, user: dict[str, Any] | None):
+    def __init__(self, db: Db, request: Request, claims: dict[str, Any] | None, user: dict[str, Any] | None, gate: dict[str, Any] | None = None):
         self.db, self.request, self.claims, self.maybe_user = db, request, claims, user
         self.request_id: str = request.state.request_id
-        self.staff = bool(
-            user and user["account_kind"] == "staff" and user["status"] == "active" and (not settings().require_staff_mfa or (claims or {}).get("aal") == "aal2")
-        )
+        works = bool(user and user["account_kind"] == "staff" and user["status"] == "active")
+        # A locked account, a day-old sign-in or a missing second step closes every staff tool, whatever the roles say.
+        self.staff_locked = works and bool(gate and gate["locked"])
+        self.two_step = not settings().require_staff_mfa or (claims or {}).get("aal") == "aal2"
+        self.staff_expired = works and self.two_step and time.time() - self.signed_in_at > (gate or {}).get("hours", 12) * 3600
+        self.staff = works and self.two_step and not self.staff_locked and not self.staff_expired
+
+    @property
+    def signed_in_at(self) -> float:
+        return max((a.get("timestamp", 0) for a in (self.claims or {}).get("amr", []) if isinstance(a, dict)), default=0)
 
     @property
     def user(self) -> dict[str, Any]:
@@ -72,11 +79,19 @@ class Ctx:
     async def staff_can(self, perm: str) -> bool:
         return self.staff and bool(await self.db.val("select app.staff_can(%(p)s)", p=perm))
 
+    async def staff_countries(self, perm: str) -> list[str] | None:
+        """The countries this person may work on. None means all of them."""
+        return await self.db.val("select app.staff_countries(%(p)s)", p=perm)
+
     async def require_staff(self, *perms: str) -> None:
         for p in perms:
             if await self.staff_can(p):
                 return
         if self.maybe_user and self.maybe_user["account_kind"] == "staff":
+            if self.staff_locked:
+                raise ApiError(403, "staff_locked", "Your access to the admin panel is locked. Please speak to the owner of Afrivexis.")
+            if self.staff_expired:
+                raise ApiError(403, "confirm_sign_in", "Your work session is over. Please confirm it’s you to go on.")
             if not self.staff:
                 raise ApiError(403, "two_step_required", "Complete two-step sign-in to use staff tools.")
             async with transaction() as db:  # its own transaction, so the refusal is kept
@@ -85,8 +100,7 @@ class Ctx:
         raise not_found("This page")
 
     def require_recent_sign_in(self) -> None:
-        stamps = [a.get("timestamp", 0) for a in (self.claims or {}).get("amr", []) if isinstance(a, dict)]
-        if not stamps or time.time() - max(stamps) > settings().reauth_minutes * 60:
+        if time.time() - self.signed_in_at > settings().reauth_minutes * 60:
             raise ApiError(403, "confirm_sign_in", "For your safety, please confirm your password or code again.")
 
     async def audit(
@@ -189,7 +203,9 @@ async def _context(request: Request) -> AsyncIterator[Ctx]:
     claims = decode_token(header[7:]) if header.lower().startswith("bearer ") else None
     async with transaction() as db:
         user = await _load_user(db, claims) if claims else None
-        ctx = Ctx(db, request, claims, user)
+        gate = await db.one("""select coalesce((select locked_at is not null or status = 'left' from staff_profiles where user_id = %(u)s), false) as locked,
+            coalesce((select (value ->> 'session_hours')::int from system_settings where key = 'staff_security'), 12) as hours""", u=user["id"]) if user and user["account_kind"] == "staff" else None
+        ctx = Ctx(db, request, claims, user, gate)
         await db.become_user(str(user["id"]) if user else None, ctx.staff)
         yield ctx
 

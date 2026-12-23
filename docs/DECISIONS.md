@@ -6,7 +6,9 @@
 | Expo, Next.js on Vercel, FastAPI on Railway, Supabase, Resend | Profy | Chosen stack |
 | 18 and older, South Africa first, email required | Profy | |
 | Staff see private organisation records only with the Owner's approval | Profy | Trust |
-| At least two Super Admins | Profy | No single point of failure or abuse |
+| One owner, who is the only Super Admin. Everyone else joins by invitation, the CEO first | Profy, 23 December 2026 | Replaces the earlier rule of two Super Admins |
+| Nobody reaches a page or address outside their role | Profy, 23 December 2026 | Trust, and privacy law |
+| One Afrivexis design for every email | Profy, 23 December 2026 | |
 | Institutions start at once, labelled "Institution not confirmed" | Profy | No waiting, still honest |
 | Every feature in the first public release, each with a switch | Profy | Switches that are off wait for something outside the code |
 | Official channels stay the source for government notices | Profy | Afrivexis adds visibility |
@@ -30,6 +32,9 @@
 | Companies outside Africa may show machinery and products to African businesses | Profy | African businesses can buy what they can't find on the continent |
 | African suppliers come first, and every seller from outside Africa carries a label with its country | Build, **not confirmed by Profy** | The platform exists for African business first |
 | A seller from outside Africa needs level 2 with four checks, repeated each year, and a paid plan before anything is public | Build, **not confirmed by Profy** | Distance makes fraud easier. The plan opens the listing and never changes a check |
+| African trade rules are part of the products | Profy | Buyers and sellers see what an African agreement may change |
+| We name the agreement, the proof and the official page, and never a duty rate or a promise | Build | The customs office decides, and a wrong rate costs a buyer money |
+| A trade rule that nobody checked again in time is hidden | Build | Old trade advice is worse than none |
 | US$99 a month for that plan | Build, **a guide price Profy has not approved** | A starting point to test. Changed in the admin panel |
 | African buyers write first, and requests for quotation stay with African suppliers unless the buyer says otherwise | Build, **not confirmed by Profy** | No mass selling to small businesses |
 | Pictures and videos get free automatic checks only, and the team looks at every item | Profy, 23 December 2026 | No cost, and no pictures sent to an outside service. Claude and Google SafeSearch were offered |
@@ -37,9 +42,14 @@
 | One private schema with row-level security behind one API | Build | Two layers that both have to fail before data leaks |
 | Work queues in Postgres instead of a queue service | Build | One less service, and a crash loses nothing |
 | Search in Postgres | Build | Quick at 500,000 notices. Move to a search service when it isn't |
-| Super Admin has no research or moderation work by default | Build | Keeps running the platform apart from judging content |
+| The owner can do every task, and still can't publish their own notice | Build | Full control for the owner, and two people for each notice |
+| Only the owner invites at first. The CEO can be allowed later | Build, told to Profy | A small start |
+| Our own help desk and chat instead of an outside service | Build | Our own look, no extra cost, and no member data with another company |
+| The five African Union regions | Build | A public standard that covers every country |
 | Buyers choose a supplier only after the closing time | Build | The same time for every supplier |
 | Admin panel on the website only | Build | Staff work needs a large screen, and the store app stays simple |
+| Truck and train companies are public only after a person confirmed their legal papers | Build, **not confirmed by Profy** | A false or missing paper can cost a client the load, or a life. The staff work is the price |
+| Unions and labour agreements are named as rules, never as support | Build | Nobody may think that a union backs a company |
 | No sales inside the phone app | Build | Store rules on subscriptions |
 | No codes by text message | Build | Phone numbers can be taken over |
 | Match scores show reasons and never a chance of winning | Build | Nobody can know that chance |

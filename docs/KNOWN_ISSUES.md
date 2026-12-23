@@ -3,6 +3,10 @@
 | Issue | Effect | What to do |
 |---|---|---|
 | Email, WhatsApp and written AI answers have not been connected | They are tested only with stand-ins | Test each one in staging, see [Launch steps](LAUNCH.md) |
+| One owner | If the owner loses the phone and the codes, only the server script helps | Keep the codes on paper, add a second phone, see [Security](SECURITY.md#one-owner) |
+| The design of emails was checked in a browser only | Outlook or Gmail may show small differences | Send each one to yourself when Resend is connected |
+| The help chat asks for new messages every 5 seconds | Answers show a few seconds late | Accepted. Live updates are on the roadmap |
+| The phone app has no help chat | People use the website or email | On the [roadmap](ROADMAP.md) |
 | The official tender service can't return every notice | On 22 December 2026 it failed for 125 of about 2,150 notices from the past month | The import skips those, counts them as failed and asks again for a week. Tell National Treasury |
 | Tender closing times are read as South African time | The service marks them as UTC, but they gather at the usual local closing hours. Not confirmed by the Treasury | Compare 50 with the originals before launch. If we are wrong, times show two hours early, never late |
 | The first tender import is slow | More than 10 minutes for a month of notices, then about a minute | It runs beside the other jobs, so emails are not held up |
@@ -20,9 +24,15 @@
 | Signed papers are recorded by number | A certificate can't be attached while file upload is off | Connect a virus scanner |
 | The job rules are a draft | Bans and public records of unfinished work carry legal risk | A lawyer checks them before launch |
 | The phone app has no product search | It labels sellers from outside Africa and opens products on the website | On the [roadmap](ROADMAP.md) |
+| Trade rules cover SACU, SADC and AfCFTA only | EAC, COMESA and ECOWAS are named as a hint. A buyer there may miss a lower duty | Add them before those countries open |
+| No duty rate is shown | A buyer looks it up in the official tariff book | Needs a reliable official data source for each country |
 | Import advice is general, with details for South Africa only | A buyer elsewhere is told to ask their own customs office | A researcher adds each country before it opens |
 | Sanctions lists are checked by hand | A listed company could be missed between yearly checks | Agree with a lawyer which lists apply, then choose a checking service |
 | File upload is off | Company papers can be listed with dates, not attached | Connect a virus scanner |
+| No lawyer has read the transport rules | A paper could be missing or described wrongly | Both questions are in the admin panel under Legal and compliance |
+| Transport papers are checked by phone or website, one by one | Slow when many carriers join. The offices offer no automatic check that we know of | Ask the road freight council and the railway regulator for a register we can read |
+| A transport company can still list a plain "service" on its page without papers | Its page then says that no transport papers are confirmed | Accepted. Only Find transport promises confirmed papers |
+| The phone app has no transport search | People use the website, which works on a phone | On the roadmap |
 | WhatsApp message format is unconfirmed | Alerts could be refused by Meta | Try with Meta's test number before turning it on |
 | Four languages are drafts | Wording may be wrong | A fluent speaker checks each in the admin panel |
 | All legal documents are drafts | They say so on the page | Lawyer |

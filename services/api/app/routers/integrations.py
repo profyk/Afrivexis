@@ -224,6 +224,8 @@ async def resend(request: Request) -> dict[str, Any]:
         if permanent:
             for to in data.get("to", []):
                 await db.run("insert into email_suppressions (email, reason) values (lower(%(e)s), %(r)s) on conflict do nothing", e=to, r=event["type"])
-        elif event.get("type") == "email.failed":
+        if event.get("type") in ("email.delivered", "email.bounced", "email.complained", "email.delivery_delayed", "email.failed"):
+            await db.run("update email_outbox set events = events || to_jsonb(%(t)s::text) where provider_id = %(p)s", t=event["type"], p=data.get("email_id"))
+        if event.get("type") == "email.failed":
             await db.run("update email_outbox set status = 'failed', last_error = 'Provider reported a failure' where provider_id = %(p)s", p=data.get("email_id"))
     return {"ok": True}

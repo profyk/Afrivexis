@@ -18,7 +18,7 @@ from app.db import close_pool, open_pool, transaction
 
 PASSWORD = "demo-only-password-2026"  # local accounts only  # noqa: S105
 PEOPLE = [("owner@demo.test", "Demo Owner", None), ("buyer@demo.test", "Demo Buyer", None), ("bank@demo.test", "Demo Bank Officer", None), ("city@demo.test", "Demo City Officer", None), ("fund@demo.test", "Demo Fund Manager", None), ("youth@demo.test", "Demo Young Person", None), ("seller@demo.test", "Demo Export Manager", None),
-          ("admin@demo.test", "Demo Super Admin", "super_admin"), ("admin2@demo.test", "Demo Second Admin", "super_admin"), ("research@demo.test", "Demo Researcher", "researcher"), ("review@demo.test", "Demo Reviewer", "reviewer"), ("editor@demo.test", "Demo Editor", "content_editor")]
+          ("admin@demo.test", "Demo Owner Admin", "super_admin"), ("ceo@demo.test", "Demo Chief Executive", "chief_executive"), ("support@demo.test", "Demo Support Agent", "support"), ("money@demo.test", "Demo Finance Manager", "finance_manager"), ("research@demo.test", "Demo Researcher", "researcher"), ("review@demo.test", "Demo Reviewer", "reviewer"), ("editor@demo.test", "Demo Editor", "content_editor")]
 DEMO = "This is a made-up demo record. Nobody is really offering this."
 
 
@@ -78,9 +78,27 @@ async def main() -> None:
         works = await org("owner", "Demo Furniture Works", "demo-furniture-works", ["manufacturing"], "Polokwane", "Limpopo", ["manufacturer"], "School desks and steel furniture, made in Limpopo", "We cut, weld and finish school and office furniture.", verification_level=2, verified_on=today, verification_expires_on=today + timedelta(days=300))
         if not await db.val("select 1 from subscriptions where organisation_id = %(o)s and status = 'active'", o=works):
             await db.insert("subscriptions", organisation_id=works, plan_code="business", note="Demo only", granted_by=ids["admin"])
-        await org("buyer", "Demo Coastal Freight", "demo-coastal-freight", ["logistics"], "Durban", "KwaZulu-Natal", ["logistics"], "Refrigerated and dry loads from Durban to Gauteng", "A small fleet that runs weekly routes.")
+        freight = await org("buyer", "Demo Coastal Freight", "demo-coastal-freight", ["logistics"], "Durban", "KwaZulu-Natal", ["logistics"], "Refrigerated and dry loads from Durban to Gauteng", "A small fleet that runs weekly routes.")
         await org("buyer", "Demo Valley Growers", "demo-valley-growers", ["agriculture"], "Tzaneen", "Limpopo", ["producer", "exporter"], "Avocados and citrus from forty small farms", "A growers' group that packs and exports together.")
         roads = await org("buyer", "Demo Road Builders", "demo-road-builders", ["construction"] if "construction" in sector else [], "Mthatha", "Eastern Cape", ["contractor"], "Gravel roads, culverts and drainage", "A small civil works team with its own grader.")
+        trains = await org("buyer", "Demo Inland Rail", "demo-inland-rail", ["logistics"], "Kimberley", "Northern Cape", ["logistics"], "Bulk and container trains on the freight network", "A small private train company.")
+
+        async def paper(org: str, code: str, details: str, applies: bool = True, confirmed: bool = True) -> None:
+            seen = {"status": "confirmed", "source": "Made-up check for the demo", "note": "Confirmed for the demo", "confirmed_until": today + timedelta(days=200), "reviewed_by": ids["review"], "reviewed_at": now} if confirmed else {}
+            await db.insert("transport_papers", organisation_id=org, requirement_code=code, applies=applies, details=f"Demo: {details}", number="DEMO-0000" if applies else None, created_by=ids["buyer"], **seen)
+
+        async def carry(org: str, mode: str, title: str, text: str, start: tuple[str, str], end: tuple[str, str], goods: list[str], often: str, tonnes: int, price: int | None, unit: str | None, **kw) -> None:
+            await db.insert("transport_services", organisation_id=org, mode=mode, title=title, description=f"{text}\n\n{DEMO}", from_place=start[0], from_country=start[1], to_place=end[0], to_country=end[1], goods=goods, frequency=often, max_load_tonnes=tonnes, price_from=price, currency="ZAR", price_unit=unit, carried_by="own", promised_at=now, promised_by=ids["buyer"], created_by=ids["buyer"], **kw)
+
+        for code, details in {"za_operator": "Eight trucks, each with an operator card.", "za_drivers": "Eleven drivers. We check every permit each month.", "za_council": "Registered with the council.", "za_injury": "Letter of good standing for this year."}.items():
+            await paper(freight, code, details)
+        await paper(freight, "za_border", "Permit for Botswana.", confirmed=False)
+        for code, details in {"za_rail_permit": "Permit to run freight trains.", "za_rail_access": "Access contract with the owner of the track.", "za_injury": "Letter of good standing for this year."}.items():
+            await paper(trains, code, details)
+        await paper(trains, "za_rail_labour", "No agreement covers our workers yet. We follow the basic law on hours and pay.", applies=False)
+        await carry(freight, "road", "Refrigerated loads, Durban to Johannesburg", "Three trips a week with cold trailers. We load at the port or at your cold store, and send the temperature record after each trip.", ("Durban", "ZA"), ("Johannesburg", "ZA"), ["refrigerated", "general"], "weekly", 30, 18500, "load", both_ways=True, tracking=True, insured=True, vehicles="Five refrigerated trailers")
+        await carry(freight, "road", "Containers from Durban harbour to Gaborone", "Import containers to Botswana, with customs papers prepared by your agent.", ("Durban", "ZA"), ("Gaborone", "BW"), ["containers"], "on_request", 28, None, None)
+        await carry(trains, "rail", "Bulk trains, Kimberley to Gqeberha", "Ore, grain and containers by train, on fixed days. We arrange the trucks at both ends with registered partners.", ("Kimberley", "ZA"), ("Gqeberha", "ZA"), ["bulk", "containers"], "weekly", 4000, None, None, vehicles="Two locomotives and sixty wagons")
         growers = await db.val("select organisation_id from company_profiles where slug = 'demo-valley-growers'")
         bank = await org("bank", "Demo Community Bank", "demo-community-bank", ["finance_services"], "Johannesburg", "Gauteng", ["professional_services"], "Teaching people how money works", "A made-up bank.", kind="institution", institution_type="bank", institution_status="approved", official_url="https://demo.test")
         city = await org("city", "Demo City Municipality", "demo-city-municipality", ["government"] if "government" in sector else [], "Demo City", "Eastern Cape", [], "A made-up municipality", "Used to show how an official body shares its notices.", kind="institution", institution_type="government", institution_status="approved", official_url="https://demo.test", publisher_domains=["demo.test"], publisher_until=today + timedelta(days=365), publisher_set_by=ids["admin"], publisher_evidence="Demo only", supplies=False)
@@ -130,7 +148,7 @@ async def main() -> None:
             await db.insert("showcases", organisation_id=org_, slug="demo-" + title.lower().replace(" ", "-"), kind=kind, stage=stage, title=f"Demo: {title}", summary=f"{summary}\n\n{DEMO}", country_code="ZA", status="live", published_at=now, reviewed_by=ids["review"], reviewed_at=now, created_by=ids[who], **kw)
         # A buyer looks for a machine: African makers come first, then a seller from abroad who passed every step.
         for name, about, price, unit in [("Demo maize mill, 500 kg an hour", "A hammer mill made and repaired in Limpopo.", 38000, "each"), ("Demo steel school desk", "A welded double desk with a wooden top.", 950, "each")]:
-            await db.insert("company_offerings", organisation_id=works, kind="product", name=name, description=f"{about}\n\n{DEMO}", sector_id=sector["manufacturing"], condition="new", made_in="ZA", price_from=price, currency="ZAR", price_unit=unit, delivers_to=["ZA", "BW", "NA"])
+            await db.insert("company_offerings", organisation_id=works, kind="product", name=name, description=f"{about}\n\n{DEMO}", sector_id=sector["manufacturing"], condition="new", made_in="ZA", price_from=price, currency="ZAR", price_unit=unit, delivers_to=["ZA", "BW", "NA", "ZM", "KE", "AO"], origin_proof=["SADC"])
         mills = await org("seller", "Demo Global Mills", "demo-global-mills", ["manufacturing", "agriculture"], "Pune", "", ["manufacturer", "exporter"], "Milling machines for grain, made in a made-up factory", "We make small and medium mills.",
                           country_code="IN", international=True, buys=False, registration_number="DEMO-0001", official_url="https://demo.test/mills", verification_level=2, verified_on=today, verification_expires_on=today + timedelta(days=365))
         await db.run("delete from company_offerings where organisation_id = %(o)s", o=mills)
@@ -147,6 +165,19 @@ async def main() -> None:
         await db.insert("rfq_items", rfq_id=r["id"], description="Steel sheet 1.6 mm, 1225 by 2450", quantity=300, unit="sheet")
         await db.insert("events", organisation_id=bank, title="Demo: Ask a banker, live", kind="webinar", description=f"Bring your questions about business accounts.\n\n{DEMO}", starts_at=now + timedelta(days=8), ends_at=now + timedelta(days=8, hours=1), status="published", created_by=ids["bank"], country_code="ZA")
         await db.insert("offices", name="Demo Southern Africa office", slug="demo-southern-africa", region="Southern Africa", country_code="ZA", city="Johannesburg", covers=["ZA"], status="open", is_public=True, hours="Monday to Friday, 08:00 to 16:30")
+        head = await db.insert("offices", name="Demo Head office", slug="demo-head-office", kind="head_office", region="Head office", country_code="ZA", city="Johannesburg", covers=["ZA"], status="open")
+        await db.run("update offices set parent_id = %(h)s where slug = 'demo-southern-africa'", h=head["id"])
+        south = await db.val("select id from offices where slug = 'demo-southern-africa'")
+        await db.run("update staff_profiles set office_id = %(o)s where user_id = %(u)s", o=south, u=ids["support"])
+        for who, kind, subject, words, extra in [
+            ("owner", "company_check", "How long does the company check take?", "I asked for level two last week. How long does it take?", {}), ("buyer", "listing", "The closing date looks wrong", "The notice says Friday, the municipality told me Thursday.", {}),
+            ("youth", "account", "I changed my phone", "My code app was on my old phone. How do I sign in?", {"priority": "high"}), ("bank", "billing", "Yearly price for ten people", "Can we pay once a year, and what does it cost for ten people?", {})]:
+            t = await db.insert("support_tickets", "id", user_id=ids[who], name=next(n for e, n, _ in PEOPLE if e.startswith(f"{who}@")), email=f"{who}@demo.test", category=kind, subject=f"Demo: {subject}", country_code="ZA", office_id=south, first_reply_due=now + timedelta(hours=6), **extra)
+            await db.insert("support_messages", ticket_id=t["id"], side="member", author_id=ids[who], body=words)
+            if kind == "company_check":
+                await db.insert("support_messages", ticket_id=t["id"], side="staff", author_id=ids["support"], body="Thank you for writing. We check against the official register first, which takes about three working days.")
+                await db.insert("support_messages", ticket_id=t["id"], side="staff", author_id=ids["support"], internal=True, body="The register was offline on Monday. Look again tomorrow.")
+                await db.run("update support_tickets set status = 'waiting', first_replied_at = now(), last_staff_at = now(), customer_told_at = now(), assigned_to = %(u)s where id = %(t)s", u=ids["support"], t=t["id"])
         assert fund
     await close_pool()
     print("Demo records added. Every demo account uses", "the secret in DEMO_PASSWORD" if s.environment == "staging" else f"the password: {PASSWORD}")

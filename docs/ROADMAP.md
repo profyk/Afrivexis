@@ -14,7 +14,7 @@
 | 7 Programmes, events, API, webhooks | Done. Payments not built |
 | 8 Tests, security, documents | Done on test computers. Launch steps remain |
 
-Added on top: offices and workforce, publishing without code, investor pages and due diligence, official publishers, sponsored campaigns, tender readiness, WhatsApp alerts, scam warnings, results, five languages, manufacturing and logistics details, and the phone app.
+Added on top: one owner with staff by invitation, roles by region, a help desk with chat, one email design, offices and workforce, publishing without code, investor pages and due diligence, official publishers, sponsored campaigns, tender readiness, WhatsApp alerts, scam warnings, results, five languages, manufacturing and logistics details, and the phone app.
 
 ## Next, in this order
 
@@ -36,5 +36,6 @@ Added on top: offices and workforce, publishing without code, investor pages and
 - Audio versions of lessons, and a USSD menu for basic phones
 - More tender sources, each after its terms are read
 - Live message updates
+- The help chat inside the phone app
 - A search service when Postgres search passes half a second
 - Opportunity and company details for mining, energy and property beyond today's fields

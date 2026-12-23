@@ -61,6 +61,32 @@ A seller from outside Africa can't post tenders, jobs or news, ask for quotation
 
 The switch `international_sellers` stops all of this at once. African suppliers keep their products.
 
+## Truck and train companies
+
+1. A transport company opens a merchant account and chooses Transport. Its portal page **Trucks and trains** shows what is left to do.
+2. It adds a service: truck or train, route, load, how often, dangerous goods or not, and whether it carries the load itself or hires partners. It agrees to the rules for carriers: safe vehicles, rest for drivers, pay and conditions from the agreement that covers the workers, and freedom to join a union.
+3. The page then asks only for the papers that this work needs. Each one shows the law or labour agreement behind it, with the official source. The company answers in words and a number, or says why a paper does not apply.
+4. A reviewer confirms each paper with the office that gave it, under **Transport papers** in the admin panel, and writes down where and until when. Nobody can approve for their own organisation.
+5. The service is public only while every needed paper is confirmed and the company page is published. When one paper ends, only the services that need it leave the search.
+6. Thirty days before a paper ends, the company gets a reminder. A renewal waits beside the paper that is still valid.
+7. Clients search under **Find transport** by route, kind of load, weight or country, read which papers were confirmed, and write to the carrier. They agree the contract and pay directly.
+
+The public page **Rules for carriers** lists the papers and the rules. The words live in the trade rules with the topic `transport`, so staff change them under Trade rules, and a rule past its check date is hidden until a person reads it again. We name unions and agreements only to say which rules hold, never as support for a company.
+
+A country without a list of papers stays closed: add its rows to `transport_requirements` after a person has read its law. Today that is South Africa only. The switch `transport` turns all of this off at once.
+## African trade rules
+
+1. A supplier says where a product is made, where it delivers, and which certificate of origin it can give.
+2. The product page groups those countries by agreement: the customs union (SACU), then SADC, then the African Continental Free Trade Area (AfCFTA). When two countries share several, the first of these is shown. A country without one is named too.
+3. Goods made outside Africa get no African agreement, even when an African company sells them. The page says so.
+4. Anyone can check two countries on the page `/trade`.
+5. Staff with `rules.manage` keep the rules under Trade rules in the admin panel. Every change needs the official page, a note and a day to look again, at most a year ahead.
+6. Two weeks before that day they get a message. After that day the rule is no longer shown until somebody checks it.
+
+The rules live in `trade_areas`, `trade_area_members` and `trade_rules`. The switch is `trade_rules`.
+
+First sources, read on 23 December 2026: the [Department of Trade, Industry and Competition briefing of 17 November 2026](https://www.thedtic.gov.za/wp-content/uploads/PC-Trade-Status-Trade-Relations-Negotiations.-17-Nov-2026.pdf), [SARS on SACU](https://www.sars.gov.za/legal-counsel/international-treaties-agreements/trade-agreements/sacu/), the [AfCFTA rules of origin](https://au-afcfta.org/wp-content/uploads/2024/02/EN-UPDATED-ANNEX-2-JAN-2024.pdf), the [SADC guide](https://www.sadc.int/sites/default/files/2021-08/3._Rules_of_Origin__Exporters_Guide_Manual.pdf) and, for part of the AfCFTA country list, [tralac](https://www.tralac.org/resources/by-region/cfta.html).
+
 ## Quotations
 
 ```mermaid
@@ -115,6 +141,16 @@ Edit, preview, send for review, approve, publish now or at a set time. Every ver
 ## Report, correction and scam
 
 Anyone can report a page or message. Staff see urgent reports first, act, record the reason and tell the reporter the outcome. Three separate reports mark a case as urgent. The sender of a flagged message is not accused: the reader gets a caution.
+
+## Help desk and chat
+
+People ask from the Help page or the chat button on the website and in the merchant portal, with or without an account. Each question gets a number, a team and a time by which we aim to answer. Payment questions go to finance, privacy questions to the privacy team, and each team sees only its own. An office sees only its countries. Staff can answer, leave a note only the team sees, pass a question on, or close it. The person gets an email with the answer and can rate the help. Someone without an account opens the chat again from the private link in that email.
+
+The chat always says it is Afrivexis support, shows our hours, and never asks for a password or a payment.
+
+## Inviting an admin
+
+Invite, accept, password, two-step sign-in, recovery codes, in. See [Admin panel](ADMIN_PANEL_AND_MFA.md#joining).
 
 ## Access to private records by support
 

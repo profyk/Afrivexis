@@ -12,6 +12,7 @@ from ..errors import conflict, forbidden, invalid, not_found
 from ..notify import queue_email
 from ..publishing import put_live
 from .common import In, Page, Short, Size, Text
+from .support import open_ticket
 
 router = APIRouter(prefix="/site", tags=["website"])
 desk = APIRouter(prefix="/desk/site", tags=["website desk"])
@@ -47,6 +48,9 @@ async def contact(body: ContactIn, ctx: Public):
     await ctx.limit("contact", 5, 3600)
     if body.website:
         return {"ref": "M-00000000"}
+    if body.topic == "support":  # one place for questions, so nobody has to look in two
+        t = await open_ticket(ctx, category="other", message=body.message, subject=None, name=body.name, email=body.email, channel="form")
+        return {"ref": t["ref"]}
     async with ctx.db.system() as db:
         # Privacy and PAIA requests get a working deadline well inside the 30 days the law allows.
         row = await db.insert("contact_messages", "id, ref", topic=body.topic, name=body.name, email=body.email, message=body.message, user_id=ctx.maybe_user["id"] if ctx.maybe_user else None,

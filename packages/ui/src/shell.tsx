@@ -5,6 +5,7 @@ import { AppProvider } from "./client";
 import { LegalGate } from "./legal-gate";
 import { Notices } from "./notices";
 import { ServiceWorker } from "./service-worker";
+import { HelpChat } from "./support";
 import type { Place } from "./lib/places";
 import { CONNECTED, INDEX, SITE } from "./lib/env";
 import { choices, meta, site, words } from "./lib/server";
@@ -31,7 +32,7 @@ export async function Shell({ place, header, footer, children }: { place: Place;
       {draft && lang !== "en" && <p className="bg-sun px-4 py-1.5 text-center text-[.925rem]">{t("lang.draft")}</p>}
       <main id="main" className="grow"><LegalGate>{children}</LegalGate></main>
       {footer}
-      {place !== "admin" && <ServiceWorker />}
+      {place !== "admin" && <><HelpChat /><ServiceWorker /></>}
     </AppProvider>
   </body></html>;
 }

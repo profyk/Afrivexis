@@ -5,7 +5,7 @@ WORKDIR /srv
 COPY pyproject.toml uv.lock ./
 RUN uv sync --frozen --no-dev
 COPY app ./app
-COPY scripts/__init__.py scripts/first_admins.py scripts/demo.py ./scripts/
+COPY scripts/__init__.py scripts/owner.py scripts/demo.py ./scripts/
 
 FROM python:3.15-slim-bookworm
 RUN useradd --uid 10001 --no-create-home afrivexis
