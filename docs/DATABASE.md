@@ -9,7 +9,7 @@ Postgres 17 on Supabase. All tables are in a private schema named `app`, which S
 | People and organisations | `users`, `user_profiles`, `organisations`, `organisation_members`, `invitations` |
 | Roles | `roles`, `permissions`, `role_permissions`, `staff_roles`, `offices` |
 | Opportunities | `opportunities`, `opportunity_history`, `opportunity_sectors`, `data_sources`, `source_records` |
-| Companies | `company_profiles`, `company_offerings`, `verification_cases`, `connections` |
+| Companies | `company_profiles`, `company_offerings` (products and their review), `verification_cases`, `connections` |
 | Buying and selling | `rfqs`, `quotations`, `procurement_outcomes`, `bids` |
 | Learning and impact | `articles`, `journey_steps`, `journey_progress`, `results`, `metric_definitions` |
 | Investment | `investor_profiles`, `investment_interests`, `diligence_cases` |

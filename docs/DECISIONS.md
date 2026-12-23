@@ -18,6 +18,11 @@
 | Uploading videos is only for merchants on a paid plan. Pictures and video links are free | Profy | Storing and playing videos costs money |
 | Mux stores and plays uploaded videos, starting on its free plan | Profy | Links to YouTube and Vimeo work beside it |
 | A person looks at every tutorial, news item, picture and video before it is public | Build, **not confirmed by Profy** | Scams, copyright and pictures of children |
+| Companies outside Africa may show machinery and products to African businesses | Profy | African businesses can buy what they can't find on the continent |
+| African suppliers come first, and every seller from outside Africa carries a label with its country | Build, **not confirmed by Profy** | The platform exists for African business first |
+| A seller from outside Africa needs level 2 with four checks, repeated each year, and a paid plan before anything is public | Build, **not confirmed by Profy** | Distance makes fraud easier. The plan opens the listing and never changes a check |
+| US$99 a month for that plan | Build, **a guide price Profy has not approved** | A starting point to test. Changed in the admin panel |
+| African buyers write first, and requests for quotation stay with African suppliers unless the buyer says otherwise | Build, **not confirmed by Profy** | No mass selling to small businesses |
 | Governments and investors are merchants that keep their stricter checks | Build | Official notices still link to the official source, and investors are still checked |
 | One private schema with row-level security behind one API | Build | Two layers that both have to fail before data leaks |
 | Work queues in Postgres instead of a queue service | Build | One less service, and a crash loses nothing |

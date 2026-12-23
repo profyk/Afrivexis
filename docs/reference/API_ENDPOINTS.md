@@ -1,6 +1,6 @@
 # API endpoints
 
-Made by `scripts/reference.py`. 379 endpoints.
+Made by `scripts/reference.py`. 386 endpoints.
 
 ## Admin
 
@@ -21,6 +21,8 @@ Made by `scripts/reference.py`. 379 endpoints.
 | GET | `/api/v1/admin/reviews` | Reviews |
 | POST | `/api/v1/admin/reviews/{what}/{rid}` | Review |
 | PUT | `/api/v1/admin/countries/{code}` | Country |
+| GET | `/api/v1/admin/seller-countries` | Seller Countries |
+| PUT | `/api/v1/admin/seller-countries/{code}` | Closing a country hides the products of every seller there at once. |
 | PUT | `/api/v1/admin/sectors/{sid}` | Sector |
 | GET | `/api/v1/admin/sectors` | Sectors |
 | POST | `/api/v1/admin/sectors` | Add Sector |
@@ -398,6 +400,16 @@ Made by `scripts/reference.py`. 379 endpoints.
 | GET | `/api/partner/v1/companies` | Partner Companies |
 | POST | `/api/partner/v1/notices` | Send the same `external_id` again to change a notice. |
 | POST | `/api/partner/v1/notices/cancel` | System Cancel |
+
+## Products
+
+| Method | Address | What it does |
+|---|---|---|
+| GET | `/api/v1/products` | Search |
+| GET | `/api/v1/products/{pid}` | Product |
+| GET | `/api/v1/organisations/{org}/selling` | The steps a seller from abroad takes before African buyers see anything. |
+| GET | `/api/v1/desk/products` | Queue |
+| POST | `/api/v1/desk/products/{pid}` | Review |
 
 ## Readiness
 
