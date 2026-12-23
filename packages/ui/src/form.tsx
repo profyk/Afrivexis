@@ -11,8 +11,8 @@ function useOptions(f: Field, country?: string): Option[] {
   switch (f.kind) {
     case "country": case "countries": {
       const known = new Map<string, string>(meta.countries.map((c: Row) => [c.code, c.name]));
-      if (f.kind === "countries" || f.africa) { const n = new Intl.DisplayNames(["en"], { type: "region" }); for (const c of AFRICA) if (!known.has(c)) known.set(c, n.of(c) ?? c); }
-      if (f.world) for (const c of meta.seller_countries ?? []) known.set(c.code, c.name);
+      if (f.kind === "countries" || f.africa || f.anywhere) { const n = new Intl.DisplayNames(["en"], { type: "region" }); for (const c of AFRICA) if (!known.has(c)) known.set(c, n.of(c) ?? c); }
+      if (f.world || f.anywhere) for (const c of meta.seller_countries ?? []) known.set(c.code, c.name);
       return [...known].map(([value, label]) => ({ value, label })).sort(byName);
     }
     case "region": return meta.regions.filter((r: Row) => !country || r.country_code === country).map((r: Row) => ({ value: r.id, label: r.name }));

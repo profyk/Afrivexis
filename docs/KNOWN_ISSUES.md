@@ -20,6 +20,8 @@
 | Signed papers are recorded by number | A certificate can't be attached while file upload is off | Connect a virus scanner |
 | The job rules are a draft | Bans and public records of unfinished work carry legal risk | A lawyer checks them before launch |
 | The phone app has no product search | It labels sellers from outside Africa and opens products on the website | On the [roadmap](ROADMAP.md) |
+| Trade rules cover SACU, SADC and AfCFTA only | EAC, COMESA and ECOWAS are named as a hint. A buyer there may miss a lower duty | Add them before those countries open |
+| No duty rate is shown | A buyer looks it up in the official tariff book | Needs a reliable official data source for each country |
 | Import advice is general, with details for South Africa only | A buyer elsewhere is told to ask their own customs office | A researcher adds each country before it opens |
 | Sanctions lists are checked by hand | A listed company could be missed between yearly checks | Agree with a lawyer which lists apply, then choose a checking service |
 | File upload is off | Company papers can be listed with dates, not attached | Connect a virus scanner |
