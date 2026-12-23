@@ -10,8 +10,8 @@ const STAFF = /^\/admin(\/|$)/, WORK = /^\/(portal|orgs|rfqs|investment\/mine)(\
 /** Pages an app has besides its own, so people can sign in and finish their work without leaving it. Each one needs a file in that app. */
 const ALSO: Record<Place, RegExp> = {
   site: /^\//,
-  admin: /^\/(sign-in|reset-password|auth|account\/security|soon)(\/|$)/,
-  portal: /^\/(sign-in|sign-up|reset-password|auth|invitations|welcome|soon|account|messages|people|opportunities|companies|products|investment|sectors|events)(\/|$)/,
+  admin: /^\/(sign-in|reset-password|auth|account\/security|join|recover|soon)(\/|$)/,
+  portal: /^\/(sign-in|sign-up|reset-password|auth|invitations|welcome|recover|support|soon|account|messages|people|opportunities|companies|products|investment|sectors|events)(\/|$)/,
 };
 /** The address a page belongs to, for someone who is at `place` now. */
 export function owner(path: string, place: Place): Place {

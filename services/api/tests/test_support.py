@@ -54,7 +54,7 @@ async def test_a_visitor_uses_a_key(anon):
     assert (await anon.call("GET", path)).status_code == 404
     assert (await anon.call("GET", path, headers={"x-support-key": "wrong"})).status_code == 404
     key = {"x-support-key": t["key"]}
-    await anon.get(path, headers=key)
+    assert (await anon.call("GET", path, headers=key)).headers["cache-control"] == "no-store"  # never kept by a shared computer or a cache on the way
     await anon.post(f"{path}/messages", {"body": "One more thing"}, headers=key)
     agent = await staff("support")
     await agent.post(f"/desk/support/{t['id']}/messages", {"body": "Here is the answer"})

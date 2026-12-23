@@ -34,6 +34,13 @@ export async function signIn(page: Page, email: string, secret?: string, at = SI
 const file = (who: string) => `.people/${who}.json`;
 /** A page where this demo person is already signed in. */
 export const as = async (browser: Browser, who: string) => (await browser.newContext({ storageState: file(who) })).newPage();
+/** Turns on two-step sign-in on the open Security page and gives back the key of the authenticator. */
+export async function twoStep(page: Page) {
+  await page.getByRole("button", { name: "Set up two-step sign-in" }).click();
+  const secret = (await page.locator("code").first().textContent())!.trim();
+  await page.getByLabel(/code/i).last().fill(code(secret)); await page.getByRole("button", { name: "Turn on" }).click();
+  await expect(page.getByRole("button", { name: "Turn off" })).toBeVisible(); return secret;
+}
 /** Signs a demo person in once for the whole run: staff at the admin address, everyone else on the website and the merchant portal. Staff turn on two-step sign-in the first time. */
 export async function remember(browser: Browser, who: string, staff: boolean) {
   mkdirSync(".people", { recursive: true });
@@ -41,12 +48,7 @@ export async function remember(browser: Browser, who: string, staff: boolean) {
   const page = await (await browser.newContext()).newPage();
   await signIn(page, `${who}@demo.test`, staff && existsSync(key) ? readFileSync(key, "utf8").trim() : undefined, staff ? ADMIN : SITE);
   if (!staff) await signIn(page, `${who}@demo.test`, undefined, PORTAL);
-  if (staff && !existsSync(key)) {
-    await page.goto(`${ADMIN}/account/security`); await page.getByRole("button", { name: "Set up two-step sign-in" }).click();
-    const secret = (await page.locator("code").first().textContent())!.trim();
-    await page.getByLabel(/code/i).last().fill(code(secret)); await page.getByRole("button", { name: "Turn on" }).click();
-    await expect(page.getByRole("button", { name: "Turn off" })).toBeVisible(); writeFileSync(key, secret);
-  }
+  if (staff && !existsSync(key)) { await page.goto(`${ADMIN}/account/security`); writeFileSync(key, await twoStep(page)); }
   await page.context().storageState({ path: file(who) });
 }
 export const dialog = (page: Page) => page.getByRole("dialog");

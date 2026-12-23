@@ -156,7 +156,9 @@ async def envelope(request: Request, call_next):  # noqa: ANN001, ANN201
     if settings().is_live:
         h["strict-transport-security"] = "max-age=63072000; includeSubDomains"
     if "cache-control" not in h:
-        shared = request.method == "GET" and response.status_code == 200 and not request.headers.get("authorization")
+        # A visitor's conversation and an invitation are private although nobody is signed in.
+        private = request.headers.get("authorization") or request.url.path.startswith(("/api/v1/support/tickets", "/api/v1/staff-invitations", "/api/v1/invitations"))
+        shared = request.method == "GET" and response.status_code == 200 and not private
         h["cache-control"] = "public, max-age=30" if shared else "no-store"
     h.add_vary_header("authorization")
     route = request.scope.get("route")

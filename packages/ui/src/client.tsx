@@ -17,11 +17,13 @@ export function AppProvider({ children, place, meta, lang, fixes, low }: { child
   const [asking, setAsking] = useState<((ok: boolean) => void) | null>(null);
   const api = useMemo(() => {
     const plain = makeApi(API, async () => (await supabase().auth.getSession()).data.session?.access_token ?? null);
+    let waiting: Promise<boolean> | null = null;
     // Sensitive actions ask for the password or code again, then carry on by themselves.
     return (async (path: string, options?: ApiOptions) => {
       try { return await plain(path, options); } catch (e) {
         if (!(e instanceof ApiError) || e.code !== "confirm_sign_in") throw e;
-        if (!await new Promise<boolean>((done) => setAsking(() => done))) throw e;
+        waiting ??= new Promise<boolean>((done) => setAsking(() => done)).finally(() => { waiting = null; }); // several requests share one question
+        if (!await waiting) throw e;
         return plain(path, options);
       }
     }) as Api;

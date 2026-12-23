@@ -42,8 +42,8 @@ QUEUES = {
     "stories": ("content.publish", "select (select count(*) from stories where status = 'in_review') + (select count(*) from media m left join stories s on s.id = m.story_id where m.status = 'waiting' and (s.id is null or s.status = 'live'))"),
     "products": ("content.publish", "select count(*) from company_offerings f join organisations o on o.id = f.organisation_id and o.international and o.status = 'active' where f.review_status = 'waiting' and f.is_public"),
     "mentors": ("content.publish", "select count(*) from mentor_profiles where status = 'pending'"),
-    "tickets": ("tickets.handle", "select count(*) from support_tickets where status = 'open' and app.staff_ticket(category, country_code, office_id)"),
-    "tickets_late": ("tickets.handle", "select count(*) from support_tickets where status = 'open' and first_replied_at is null and first_reply_due < now() and app.staff_ticket(category, country_code, office_id)"),
+    "tickets": ("tickets.handle|tickets.billing|compliance.manage", "select count(*) from support_tickets where status = 'open' and app.staff_ticket(category, country_code, office_id)"),
+    "tickets_late": ("tickets.handle|tickets.billing|compliance.manage", "select count(*) from support_tickets where status = 'open' and first_replied_at is null and first_reply_due < now() and app.staff_ticket(category, country_code, office_id)"),
     "inbox": ("inbox.handle", "select count(*) from contact_messages where status = 'open'"),
     "inbox_late": ("inbox.handle", "select count(*) from contact_messages where status in ('open','in_progress') and due_on < current_date"),
     "diligence": ("diligence.do", "select count(*) from diligence_cases where status in ('waiting','in_progress','second_review')"),
@@ -563,7 +563,7 @@ async def finance(ctx: User):
     await ctx.require_staff("finance.read")
     async with ctx.db.system() as db:
         plans = await db.all("""select p.code, p.name, p.audience, p.price_minor, p.currency, p.billing_interval, count(s.id) as active, count(s.id) filter (where s.founding_number is not null) as founding, count(s.id) filter (where s.origin = 'staff_grant') as given,
-            count(s.id) filter (where s.ends_at < now() + interval '30 days') as ending, (coalesce(sum(coalesce(s.locked_price_minor, p.price_minor, 0) / case when s.billing_interval = 'year' and s.locked_price_minor is not null then 12 else 1 end), 0))::int as month_minor
+            count(s.id) filter (where s.ends_at < now() + interval '30 days') as ending, (coalesce(sum(coalesce(s.locked_price_minor, p.price_minor, 0) / case when s.billing_interval = 'year' and s.locked_price_minor is not null then 12 else 1 end) filter (where s.id is not null), 0))::int as month_minor
             from subscription_plans p left join subscriptions s on s.plan_code = p.code and s.status = 'active' and (s.ends_at is null or s.ends_at > now()) group by p.code order by p.audience, p.sort""")
         return {"plans": plans, "selling": bool(await db.val("select enabled from feature_flags where key = 'billing'")), "months": await db.all("select to_char(d, 'YYYY-MM') as month, (select count(*) from subscriptions where date_trunc('month', starts_at) = d) as started, (select count(*) from subscriptions where status <> 'active' and date_trunc('month', ends_at) = d) as ended from generate_series(date_trunc('month', now()) - interval '11 months', date_trunc('month', now()), '1 month') d"),
                 "questions": await db.val("select count(*) from support_tickets where category = 'billing' and status in ('open','waiting')")}
