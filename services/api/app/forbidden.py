@@ -36,9 +36,9 @@ LICENSED = re.compile(rf"^\s*(?:(?:bulk|wholesale|automotive|clean|cheap|afforda
 ELSEWHERE = "Fuel, gas and minerals are offered under Mining, oil and gas in your portal, where we check the licence first."
 
 
-def found(*texts: str | None) -> Rule | None:
+def found(*texts: str | None, leave_out: frozenset[str] = frozenset()) -> Rule | None:
     text = "\n".join(t for t in texts if t)
-    for rule in RULES:
+    for rule in (r for r in RULES if r.code not in leave_out):
         for m in rule.pattern.finditer(text):
             # "We do not sell explosives" is fine.
             if not DENIED.search(text[max(0, m.start() - 40):m.start()]):
@@ -49,6 +49,18 @@ def found(*texts: str | None) -> Rule | None:
 def refuse(field: str, *texts: str | None) -> None:
     """Stops the person at once, with the reason, on the field that holds the words."""
     if rule := found(*texts):
+        raise invalid(field, rule.message)
+
+
+CARRIED = frozenset({"precious_metal", "rough_diamond", "explosives", "uranium"})
+SELLS = re.compile(r"\b(?:for sale|in stock|sells?|selling|sellers?|we buy|buying|per (?:gram|ounce|oz|carat))\b", re.I)
+
+
+def refuse_unless_carried(field: str, *texts: str | None) -> None:
+    """For a company that moves or stores goods. It may say that it carries gold or explosives with its permit, but it may not sell them."""
+    text = "\n".join(t for t in texts if t)
+    selling = any(not DENIED.search(text[max(0, m.start() - 40):m.start()]) for m in SELLS.finditer(text))
+    if rule := found(*texts, leave_out=frozenset() if selling else CARRIED):
         raise invalid(field, rule.message)
 
 
