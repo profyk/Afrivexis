@@ -1,6 +1,6 @@
 # API endpoints
 
-Made by `scripts/reference.py`. 471 endpoints.
+Made by `scripts/reference.py`. 490 endpoints.
 
 ## Admin
 
@@ -647,6 +647,35 @@ Made by `scripts/reference.py`. 471 endpoints.
 | GET | `/api/v1/desk/stories` | Queue |
 | POST | `/api/v1/desk/stories/{sid}` | Review |
 | POST | `/api/v1/desk/media/{mid}` | Shows one picture or video, or deletes it with its files. Staff can also delete one that is already shown. |
+
+## Trade
+
+| Method | Address | What it does |
+|---|---|---|
+| GET | `/api/v1/trade` | Overview |
+| GET | `/api/v1/trade/rules` | The current rules on one topic. A country also gets the rules that hold everywhere. |
+| GET | `/api/v1/trade/route` | Between |
+| GET | `/api/v1/desk/trade` | Everything |
+| PUT | `/api/v1/desk/trade/areas/{code}` | Change Area |
+| PUT | `/api/v1/desk/trade/areas/{code}/countries/{country}` | Change Member |
+| DELETE | `/api/v1/desk/trade/areas/{code}/countries/{country}` | Drop Member |
+| POST | `/api/v1/desk/trade/rules` | Add Rule |
+| PUT | `/api/v1/desk/trade/rules/{rid}` | Change Rule |
+
+## Transport
+
+| Method | Address | What it does |
+|---|---|---|
+| GET | `/api/v1/transport` | `from` and `to` are names of places. A carrier that also takes loads back is found in both directions. |
+| GET | `/api/v1/transport/rules` | The papers a carrier needs, each with the rule behind it, and the other rules worth knowing. A rule past its check date is left out until a person reads it again. |
+| GET | `/api/v1/transport/{tid}` | One |
+| GET | `/api/v1/organisations/{org}/transport` | Mine |
+| PUT | `/api/v1/organisations/{org}/transport/papers/{code}` | Send Paper |
+| POST | `/api/v1/organisations/{org}/transport/services` | Add |
+| PUT | `/api/v1/organisations/{org}/transport/services/{tid}` | Change |
+| DELETE | `/api/v1/organisations/{org}/transport/services/{tid}` | Drop |
+| GET | `/api/v1/desk/transport` | Queue |
+| POST | `/api/v1/desk/transport/{pid}` | Review |
 
 ## Website
 

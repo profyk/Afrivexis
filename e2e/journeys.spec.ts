@@ -227,6 +227,17 @@ test("a seller from abroad adds a product, staff approve it, and a buyer finds i
   await seller.goto(`${base}/connections`); await expect(seller.getByText(`We are interested in: ${name}`)).toBeVisible();
 });
 
+test("a buyer sees which African agreement may help, and staff keep the rules current", async ({ page, browser }) => {
+  await page.goto("/trade"); await page.getByLabel("The goods are made in").selectOption("ZA"); await page.getByLabel("They go to").selectOption("KE"); await page.getByRole("button", { name: "Check" }).click();
+  await expect(page.getByRole("heading", { name: "From South Africa to Kenya" })).toBeVisible(); await expect(page.getByText("Register with SARS before your first AfCFTA shipment").first()).toBeVisible();
+  await page.goto("/products?q=maize"); await page.getByRole("link", { name: "Demo maize mill, 500 kg an hour" }).click();
+  await expect(page.getByRole("heading", { name: "Southern African Customs Union" })).toBeVisible(); await expect(page.getByText(/says it can give a SADC certificate of origin/)).toBeVisible(); await expect(page.getByText("We found no agreement in use for Angola")).toBeVisible();
+  await page.goto("/products?q=maize"); await page.getByRole("link", { name: "Demo maize mill, 2 tonnes an hour" }).click(); await expect(page.getByText("African agreements do not lower the duty on this")).toBeVisible();
+  const staff = await as(browser, "admin"); await staff.goto("/admin/trade"); await staff.getByRole("region", { name: "Countries in SADC Free Trade Area" }).getByRole("row", { name: /Comoros/ }).getByRole("button", { name: "Change" }).click();
+  const box = staff.getByRole("dialog", { name: "Comoros, SADC Free Trade Area" }); await box.getByLabel("Check again on").fill(new Date(Date.now() + 60 * 864e5).toISOString().slice(0, 10)); await box.getByLabel("What you checked").fill("Compared with the SADC list"); await box.getByRole("button", { name: "Save" }).click();
+  await expect(box).toBeHidden(); await expect(staff.getByRole("row", { name: /Comoros/ })).toContainText("again by");
+});
+
 test("a password can be shown and hidden at every address", async ({ page }) => {
   for (const at of [SITE, ADMIN, PORTAL]) {
     await page.goto(`${at}/sign-in`); const box = page.getByLabel("Password"); await box.fill("four random words");
@@ -263,4 +274,21 @@ test("Google and Apple show only when they are switched on, and never for staff"
   }
   await page.goto(`${ADMIN}/sign-in`); await expect(page.getByLabel("Password")).toBeVisible(); await expect(page.getByRole("button", { name: /Continue with/ })).toHaveCount(0);
   await page.goto(`${SITE}/auth/callback?error=access_denied`); await expect(page.getByText("You are not signed in yet")).toBeVisible();
+});
+
+test("a truck company advertises a route across a border, staff confirm the permit, and a visitor finds it with the law behind it", async ({ browser, page }) => {
+  const town = `Francistown ${unique()}`, title = `Demo steel to ${town}`, carrier = await as(browser, "buyer"), staff = await as(browser, "review");
+  await carrier.goto(`${PORTAL}/orgs`); const base = PORTAL + (await carrier.getByRole("main").getByRole("link", { name: "Demo Coastal Freight" }).getAttribute("href"));
+  await carrier.goto(`${base}/transport`); await carrier.getByRole("button", { name: "Add a service" }).click(); const f = dialog(carrier);
+  await f.getByLabel("Carried by").selectOption("road"); await f.getByLabel("Title").fill(title); await f.getByLabel("What you offer").fill("Steel beams on flatbed trailers, every second week."); await f.getByLabel("From", { exact: true }).fill("Durban"); await f.getByLabel("To", { exact: true }).fill(town); await f.getByLabel("Country it ends in").selectOption("BW");
+  await f.getByLabel("How often").selectOption("on_request"); await f.getByLabel("Very large or heavy loads").check(); await f.getByLabel("Who carries the load?").selectOption("own"); await f.getByRole("button", { name: "Save" }).click();
+  await expect(f.getByText("Agree to the rules for carriers").first()).toBeVisible(); await f.getByLabel("We follow the rules for carriers").check(); await f.getByRole("button", { name: "Save" }).click();
+  const row = carrier.getByRole("listitem").filter({ hasText: title }); await expect(row.getByText("Papers needed")).toBeVisible(); await expect(row.getByText("Still needed: Cross-border permit.")).toBeVisible();
+  const paper = carrier.getByRole("listitem").filter({ hasText: "Cross-border permit" }).filter({ hasText: "Why we ask" }), number = `CB-${unique()}`; await paper.getByRole("button").first().click();
+  await f.getByLabel("Your answer").fill(`Permit for Botswana, for all five trucks. Reference ${number}.`); await f.getByLabel("Number on the paper").fill(number); await f.getByRole("button", { name: "Send for checking" }).click(); await expect(f).toHaveCount(0);
+  await staff.goto(`${ADMIN}/admin/transport`); const card = staff.getByRole("listitem").filter({ hasText: number }).filter({ has: staff.getByRole("heading", { level: 2 }) }); await card.getByRole("button", { name: "Confirm" }).click(); const d = dialog(staff);
+  await d.getByLabel("Where did you confirm it?").fill("Made-up check in this test"); await d.getByLabel("Confirmed until").fill(new Date(Date.now() + 90 * 864e5).toISOString().slice(0, 10)); await d.getByLabel("Reason").fill("The permit covers Botswana"); await d.getByRole("button", { name: "Save" }).click(); await expect(card).toHaveCount(0);
+  await carrier.reload(); await expect(row.getByText("Public", { exact: true })).toBeVisible();
+  await page.goto("/transport"); await page.getByLabel("From", { exact: true }).fill("durban"); await page.getByLabel("To", { exact: true }).fill(town.toLowerCase()); await page.getByRole("button", { name: "Show results" }).click(); await page.getByRole("link", { name: title }).click();
+  await expect(page.getByText("Cross-Border Road Transport Act 4 of 1998")).toBeVisible(); await expect(page.getByText("It does not mean that a union supports a company")).toBeVisible(); await expect(page.getByText(number)).toHaveCount(0); await expect(page.getByRole("link", { name: "Sign in to ask the carrier" })).toBeVisible();
 });
