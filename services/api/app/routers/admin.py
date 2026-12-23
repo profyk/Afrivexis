@@ -48,6 +48,7 @@ QUEUES = {
     "projects": ("projects.check", "select count(*) from project_cases k left join projects j on j.id = k.project_id where k.status in ('open','second','appealed') and {c:coalesce(j.country_code, app.org_country(k.organisation_id))}"),
     "products": ("content.publish", "select count(*) from company_offerings f join organisations o on o.id = f.organisation_id and o.international and o.status = 'active' where f.review_status = 'waiting' and f.is_public"),
     "transport": ("verify.decide", "select count(*) from transport_papers p join organisations o on o.id = p.organisation_id and o.status = 'active' where p.status = 'waiting' and {c:o.country_code}"),
+    "farming": ("verify.decide", "select count(*) from farm_papers p join organisations o on o.id = p.organisation_id and o.status = 'active' where p.status = 'waiting' and {c:o.country_code}"),
     "mentors": ("content.publish", "select count(*) from mentor_profiles where status = 'pending'"),
     "tickets": ("tickets.handle|tickets.billing|compliance.manage", "select count(*) from support_tickets where status = 'open' and app.staff_ticket(category, country_code, office_id)"),
     "tickets_late": ("tickets.handle|tickets.billing|compliance.manage", "select count(*) from support_tickets where status = 'open' and first_replied_at is null and first_reply_due < now() and app.staff_ticket(category, country_code, office_id)"),

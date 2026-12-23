@@ -102,6 +102,19 @@ async def main() -> None:
         await carry(freight, "road", "Containers from Durban harbour to Gaborone", "Import containers to Botswana, with customs papers prepared by your agent.", ("Durban", "ZA"), ("Gaborone", "BW"), ["containers"], "on_request", 28, None, None)
         await carry(trains, "rail", "Bulk trains, Kimberley to Gqeberha", "Ore, grain and containers by train, on fixed days. We arrange the trucks at both ends with registered partners.", ("Kimberley", "ZA"), ("Gqeberha", "ZA"), ["bulk", "containers"], "weekly", 4000, None, None, vehicles="Two locomotives and sixty wagons")
         growers = await db.val("select organisation_id from company_profiles where slug = 'demo-valley-growers'")
+
+        async def grow(kind: str, name: str, text: str, quantity: int, unit: str, often: str, start: int, end: int, price: float | None, price_unit: str | None, **kw) -> None:
+            await db.insert("farm_produce", organisation_id=growers, kind=kind, name=name, description=f"{text}\n\n{DEMO}", quantity=quantity, unit=unit, how_often=often, available_from=today + timedelta(days=start), available_until=today + timedelta(days=end), price_from=price, currency="ZAR" if price else None, price_unit=price_unit,
+                            country_code="ZA", promised_at=now, promised_by=ids["buyer"], created_by=ids["buyer"], **({"town": "Tzaneen", "region_id": region.get("Limpopo"), "handover": "both"} | kw))
+
+        await db.insert("farm_papers", organisation_id=growers, requirement_code="za_farm_mark", details="Demo: our mark is registered.", number="DEMO-0000", created_by=ids["buyer"], status="confirmed", source="Made-up check for the demo", note="Confirmed for the demo", confirmed_until=today + timedelta(days=200), reviewed_by=ids["review"], reviewed_at=now)
+        await db.insert("farm_papers", organisation_id=growers, requirement_code="za_farm_premises", details="Demo: certificate for our packing kitchen.", number="DEMO-0000", created_by=ids["buyer"])
+        await grow("fruit", "Hass avocados", "Picked by hand and sorted by size. Forty small farms fill one order together.", 20, "tonne", "monthly", 0, 90, 24, "kg", quality="class_1", pack="4 kg cartons", cold_store=True, several_farms=True, exports_to=["BW", "NA"])
+        await grow("vegetables", "Spinach", "Cut and tied in the morning.", 400, "bunch", "weekly", 0, 60, 12, "bunch", quality="class_1", handover="collect")
+        await grow("vegetables", "Butternut", "Dry and hard, ready for storage.", 600, "bag", "once", 21, 80, None, None, quality="unclassified", pack="10 kg bags")
+        await grow("eggs", "Large eggs", "Sorted and packed on the farm.", 150, "tray", "weekly", 0, 120, 75, "tray", pack="30 eggs in a tray", handover="deliver")
+        await grow("livestock", "Bonsmara heifers", "Eighteen months old, raised on the farm.", 12, "head", "once", 0, 30, None, None, healthy_at=now, handover="collect")
+        await grow("processed", "Mango atchar", "Made in our own kitchen. This one waits for a paper, so buyers do not see it.", 200, "each", "monthly", 0, 120, 48, "jar", pack="800 g jars")
         bank = await org("bank", "Demo Community Bank", "demo-community-bank", ["finance_services"], "Johannesburg", "Gauteng", ["professional_services"], "Teaching people how money works", "A made-up bank.", kind="institution", institution_type="bank", institution_status="approved", official_url="https://demo.test")
         city = await org("city", "Demo City Municipality", "demo-city-municipality", ["government"] if "government" in sector else [], "Demo City", "Eastern Cape", [], "A made-up municipality", "Used to show how an official body shares its notices.", kind="institution", institution_type="government", institution_status="approved", official_url="https://demo.test", publisher_domains=["demo.test"], publisher_until=today + timedelta(days=365), publisher_set_by=ids["admin"], publisher_evidence="Demo only", supplies=False)
 
