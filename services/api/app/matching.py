@@ -69,7 +69,7 @@ def score(c: dict[str, Any], o: dict[str, Any], sectors: list[dict[str, Any]], r
             matched.append(f"You have: {live[0]['name']}")
         elif found:
             missing.append(f"Expired: {found[0]['name']} (needed: {d})")
-        elif r["kind"] == "registration" and c["kind"] == "informal":
+        elif r["kind"] == "registration" and c["kind"] in ("individual", "informal"):
             missing.append(f"Needs formal registration: {d}")
         else:
             unknown.append(d)

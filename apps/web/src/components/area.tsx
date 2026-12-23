@@ -1,6 +1,6 @@
 "use client";
-import Link from "next/link";
-import { usePathname, useRouter } from "next/navigation";
+import Link, { useGo } from "@/components/link";
+import { usePathname } from "next/navigation";
 import type { ReactNode } from "react";
 import { useState } from "react";
 import type { Field, Row } from "@afrivexis/shared";
@@ -11,12 +11,12 @@ import { Empty } from "./ui";
 export type NavItem = { href: string; label: string; group?: string; count?: number };
 /** A signed-in area: menu on the side, or a picker on a phone. */
 export function Area({ title, nav, children, top }: { title: ReactNode; nav: NavItem[]; children: ReactNode; top?: ReactNode }) {
-  const path = usePathname(), router = useRouter();
+  const path = usePathname(), go = useGo();
   const here = nav.filter((n) => path === n.href || path.startsWith(`${n.href}/`)).sort((a, b) => b.href.length - a.href.length)[0]?.href;
   const groups = [...new Set(nav.map((n) => n.group ?? ""))];
   return <div className="wrap grid gap-x-10 py-6 lg:grid-cols-[14rem_minmax(0,1fr)]">
     <aside className="mb-6 lg:mb-0"><div className="font-head mb-3 text-[1.05rem] font-semibold">{title}</div>{top}
-      <label className="block lg:hidden"><span className="sr-only">Go to</span><select className="field" value={here ?? ""} onChange={(e) => router.push(e.target.value)}>{!here && <option value="">Go to</option>}{groups.map((g) => { const items = nav.filter((n) => (n.group ?? "") === g).map((n) => <option key={n.href} value={n.href}>{n.label}{n.count ? ` (${n.count})` : ""}</option>); return g ? <optgroup key={g} label={g}>{items}</optgroup> : items; })}</select></label>
+      <label className="block lg:hidden"><span className="sr-only">Go to</span><select className="field" value={here ?? ""} onChange={(e) => go(e.target.value)}>{!here && <option value="">Go to</option>}{groups.map((g) => { const items = nav.filter((n) => (n.group ?? "") === g).map((n) => <option key={n.href} value={n.href}>{n.label}{n.count ? ` (${n.count})` : ""}</option>); return g ? <optgroup key={g} label={g}>{items}</optgroup> : items; })}</select></label>
       <nav aria-label="Area" className="hidden lg:sticky lg:top-20 lg:block lg:max-h-[calc(100dvh-6rem)] lg:overflow-y-auto">{groups.map((g) => <div key={g} className="mb-3">{g && <h2 className="px-3 py-1 text-[.925rem] text-soft">{g}</h2>}<ul>{nav.filter((n) => (n.group ?? "") === g).map((n) => <li key={n.href}><Link href={n.href} aria-current={here === n.href ? "page" : undefined} className="flex justify-between gap-2 rounded-[8px] px-3 py-2 hover:bg-sky aria-[current=page]:bg-navy aria-[current=page]:font-semibold aria-[current=page]:text-white">{n.label}{!!n.count && <span className="tabular-nums">{n.count}</span>}</Link></li>)}</ul></div>)}</nav></aside>
     <div className="min-w-0">{children}</div></div>;
 }

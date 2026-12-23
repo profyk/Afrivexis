@@ -12,6 +12,9 @@
 | Official channels stay the source for government notices | Profy | Afrivexis adds visibility |
 | Investors edit their own pages, Afrivexis checks both sides | Profy | |
 | Starting prices in rand | Profy | Untested, changed in the admin panel |
+| The admin panel has its own address | Profy | Kept apart from the public website |
+| Everyone who posts, business or individual, is a merchant with categories, in one merchant portal | Profy | One place to post anything. Searching, saving and learning need no merchant account |
+| Governments and investors are merchants that keep their stricter checks | Build | Official notices still link to the official source, and investors are still checked |
 | One private schema with row-level security behind one API | Build | Two layers that both have to fail before data leaks |
 | Work queues in Postgres instead of a queue service | Build | One less service, and a crash loses nothing |
 | Search in Postgres | Build | Quick at 500,000 notices. Move to a search service when it isn't |

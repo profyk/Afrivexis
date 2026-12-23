@@ -2,6 +2,7 @@
 import httpx
 import pytest
 
+from app.config import settings
 from app.db import transaction
 from app.main import app
 
@@ -40,6 +41,17 @@ async def test_only_good_public_answers_may_be_kept_by_shared_caches(visitor):
 async def test_unknown_websites_get_no_permission_to_read_answers(visitor):
     r = await visitor.get("/api/v1/meta", headers={"origin": "https://evil.example"})
     assert "access-control-allow-origin" not in r.headers
+
+
+async def test_staff_tools_answer_browsers_only_at_the_admin_address(visitor, monkeypatch):
+    async def ask(path: str, origin: str | None) -> str:
+        return (await visitor.get(path, headers={"origin": origin} if origin else {})).json().get("error", {}).get("code", "")
+    assert await ask("/api/v1/admin/dashboard", "https://www.example.org") == "sign_in_required"  # nothing set, as on a developer's computer
+    monkeypatch.setattr(settings(), "admin_url", "https://admin.example.org")
+    for path in ("/api/v1/admin/dashboard", "/api/v1/desk/compliance", "/api/v1/research/opportunities"):
+        assert await ask(path, "https://www.example.org") == "wrong_address"
+        assert await ask(path, "https://admin.example.org") == "sign_in_required" == await ask(path, None)
+    assert await ask("/api/v1/meta", "https://www.example.org") == ""
 
 
 async def test_a_body_without_a_stated_length_is_still_limited(visitor):

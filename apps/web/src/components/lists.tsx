@@ -1,4 +1,4 @@
-import Link from "next/link";
+import Link from "@/components/link";
 import { CATEGORY, categoryLook, COMPANY_TYPE, count, day, initials, INVESTOR, money, plural, TYPES, words, type Row } from "@afrivexis/shared";
 import { Tile } from "./icon";
 import { Badge, Closing, Status } from "./ui";

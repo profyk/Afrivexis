@@ -1,4 +1,4 @@
-import Link from "next/link";
+import Link from "@/components/link";
 import { useId, type ReactNode } from "react";
 import type { Option } from "@afrivexis/shared";
 import { words } from "@/lib/server";

@@ -1,9 +1,10 @@
 "use client";
 import dynamic from "next/dynamic";
-import Link from "next/link";
-import { useRouter } from "next/navigation";
+import Link from "@/components/link";
+import { useRouter, useSearchParams } from "next/navigation";
 import { useState, type ComponentType } from "react";
 import { day, organisationForm, plural, words, type Row } from "@afrivexis/shared";
+import { CATEGORIES } from "@/lib/merchants";
 import { Area, FormButton, Gate, Head, type NavItem } from "./area";
 import { Act, Loading, useApp, useLoad, View } from "./client";
 import { Form } from "./form";
@@ -71,12 +72,13 @@ function Overview({ org, o, can }: OrgProps) {
 }
 
 export function OrgList() {
-  return <Gate>{(me) => <div className="wrap max-w-4xl py-8"><PageHead title="Your organisations" intro="A business, a cooperative, an NGO, a school or a government body. You can belong to several."><Link className="btn btn-main" href="/orgs/new">Add an organisation</Link></PageHead>{me.organisations.length ? <ul className="rows">{me.organisations.map((o: Row) => <li key={o.id} className="flex flex-wrap items-center justify-between gap-3 py-4"><div><Link className="font-head font-semibold hover:underline" href={`/orgs/${o.id}`}>{o.name}</Link><p className="text-soft">{o.roles.map(words).join(", ")}</p></div>{o.institution_status === "pending" && <Badge tone="warn">Not confirmed</Badge>}</li>)}</ul> : <Empty title="You do not have an organisation yet"><p>Add one to publish a company page, ask for quotations and work on bids.</p></Empty>}</div>}</Gate>;
+  return <Gate>{(me) => <div className="wrap max-w-4xl py-8"><PageHead title="Your merchant accounts" intro="One for each business or body you work for, or for yourself. You can belong to several."><Link className="btn btn-main" href="/orgs/new">Open a merchant account</Link></PageHead>{me.organisations.length ? <ul className="rows">{me.organisations.map((o: Row) => <li key={o.id} className="flex flex-wrap items-center justify-between gap-3 py-4"><div><Link className="font-head font-semibold hover:underline" href={`/orgs/${o.id}`}>{o.name}</Link><p className="text-soft">{o.roles.map(words).join(", ")}</p></div>{o.institution_status === "pending" && <Badge tone="warn">Not confirmed</Badge>}</li>)}</ul> : <Empty title="You do not have a merchant account yet"><p>Open one to post, publish a page, ask for quotations and work on bids.</p></Empty>}</div>}</Gate>;
 }
 export function NewOrg() {
-  const { api, reloadMe } = useApp(), router = useRouter(), [similar, setSimilar] = useState<{ list: Row[]; body: Row } | null>(null);
-  const create = async (v: Row) => { const r = await api("/organisations", { method: "POST", body: v }); await reloadMe(); router.push(`/orgs/${r.id}`); };
-  return <Gate>{() => <div className="wrap max-w-3xl py-8"><PageHead title="Add an organisation" back={{ href: "/orgs", label: "Your organisations" }} />
+  const { api, reloadMe } = useApp(), router = useRouter(), asked = useSearchParams().get("as"), [similar, setSimilar] = useState<{ list: Row[]; body: Row } | null>(null);
+  const as = CATEGORIES.find((c) => c.key === asked), start = { country_code: "ZA", supplies: as?.key !== "investor", buys: ["maker", "trader", "builder"].includes(as?.key ?? ""), company_types: as?.types.length === 1 ? as.types : [] };
+  const create = async (v: Row) => { const r = await api("/organisations", { method: "POST", body: v }); await reloadMe(); router.push(`/portal?org=${r.id}`); };
+  return <Gate>{() => <div className="wrap max-w-3xl py-8"><PageHead title="Open a merchant account" intro="Free, and it takes about two minutes. You need one to post. To search, save or learn, you do not." back={{ href: "/portal", label: "Merchant portal" }} />
     {similar && <div className="mb-6"><Note tone="warn" title="Is it one of these?"><ul className="rows mt-2">{similar.list.map((s) => <li key={s.id} className="flex flex-wrap items-center justify-between gap-3 py-2.5"><span className="font-semibold">{s.name}</span><FormButton label="Ask to join" fields={[{ name: "message", label: "Say who you are", kind: "long" }]} submit="Ask to join" done="We told the owners. They will answer you." send={(v) => api(`/organisations/${s.id}/join-requests`, { method: "POST", body: v })} /></li>)}</ul><Act className="btn btn-main btn-small mt-3" run={() => create(similar.body)}>None of these. Create mine</Act></Note></div>}
-    <Form fields={organisationForm} start={{ country_code: "ZA", supplies: true }} submit="Create" send={async (v) => { const list = await api<Row[]>(`/organisations/similar?name=${encodeURIComponent(v.name)}${v.registration_number ? `&registration_number=${encodeURIComponent(v.registration_number)}` : ""}`); if (list.length && !similar) { setSimilar({ list, body: v }); scrollTo(0, 0); } else await create(v); }} /></div>}</Gate>;
+    <Form fields={organisationForm} start={start} submit="Open the account" send={async (v) => { const list = v.kind === "individual" ? [] : await api<Row[]>(`/organisations/similar?name=${encodeURIComponent(v.name)}${v.registration_number ? `&registration_number=${encodeURIComponent(v.registration_number)}` : ""}`); if (list.length && !similar) { setSimilar({ list, body: v }); scrollTo(0, 0); } else await create(v); }} /></div>}</Gate>;
 }

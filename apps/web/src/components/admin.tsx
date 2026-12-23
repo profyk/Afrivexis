@@ -1,6 +1,6 @@
 "use client";
 import dynamic from "next/dynamic";
-import Link from "next/link";
+import Link from "@/components/link";
 import { useState, type ComponentType, type ReactNode } from "react";
 import { count, day, type Field, opts, words, type PageOf, type Row } from "@afrivexis/shared";
 import { Area, FormButton, Gate, Head, type NavItem } from "./area";

@@ -1,5 +1,5 @@
 "use client";
-import Link from "next/link";
+import Link from "@/components/link";
 import { useState } from "react";
 import { certificationForm, companyForm, day, offeringForm, referenceForm, SHOWABLE, words, type Field, type Row } from "@afrivexis/shared";
 import { Crud, FormButton, Head } from "./area";
@@ -19,7 +19,7 @@ export function CompanyPage({ org }: OrgProps) {
       <section className="mb-12"><Form key={c.updated_at} fields={companyForm} start={c} done="Saved." send={async (v) => { await api(`${path}/company`, { method: "PATCH", body: v }); l.reload(); }} /></section>
       {!!fields.length && <section className="mb-12"><h2>Details buyers in your sector ask for</h2><p className="mb-4 mt-1 text-soft">Buyers can filter by these answers.</p><Form fields={fields} start={c.sector_details} done="Saved." send={async (v) => { await api(`${path}/company`, { method: "PATCH", body: { sector_details: v } }); l.reload(); }} /></section>}
       <section className="mb-12"><h2>What the public can see</h2><p className="mb-2 mt-1 text-soft">Each of these stays private until you tick it.</p><div className="grid gap-2 sm:grid-cols-2">{Object.entries(SHOWABLE).map(([k, x]) => <label key={k} className="flex items-center gap-3 py-1"><input type="checkbox" className="size-5 accent-tick" checked={!!c.visibility[k]} onChange={(e) => act(async () => { await api(`${path}/company`, { method: "PATCH", body: { visibility: { ...c.visibility, [k]: e.target.checked } } }); l.reload(); })} />{x}</label>)}</div></section>
-      <Crud title="Products and services" items={c.offerings} fields={offeringForm} start={{ is_public: true, kind: "product" }} path={`${path}/offerings`} reload={l.reload} empty="Add what you sell" row={(x) => <><p className="font-semibold">{x.name} <Shown on={x.is_public} /></p><p className="text-soft">{x.description}</p></>} />
+      <div id="offerings" className="scroll-mt-20" /><Crud title="Products and services" items={c.offerings} fields={offeringForm} start={{ is_public: true, kind: "product" }} path={`${path}/offerings`} reload={l.reload} empty="Add what you sell" row={(x) => <><p className="font-semibold">{x.name} <Shown on={x.is_public} /></p><p className="text-soft">{x.description}</p></>} />
       <Crud title="Certificates" items={c.certifications} fields={certificationForm} start={{ is_public: true }} path={`${path}/certifications`} reload={l.reload} empty="No certificates added" row={(x) => <><p className="font-semibold">{x.name} <Shown on={x.is_public} /></p><p className="text-soft">{[x.issuer, x.valid_until && `until ${day(x.valid_until)}`].filter(Boolean).join(", ")}</p></>} />
       <Crud title="Past work" items={c.references} fields={referenceForm} start={{ is_public: true }} path={`${path}/references`} reload={l.reload} empty="Add work you are proud of" row={(x) => <><p className="font-semibold">{x.project} <Shown on={x.is_public} /></p><p className="text-soft">{[x.client_permission ? x.client_name : null, x.year].filter(Boolean).join(", ")}</p></>} /></>; }}</View></>;
 }

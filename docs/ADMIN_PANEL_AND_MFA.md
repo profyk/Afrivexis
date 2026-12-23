@@ -1,6 +1,6 @@
 # Admin panel and two-step sign-in
 
-The admin panel is at `/admin` on the website. Anyone who is not staff sees "page not found". Staff see only the desks their role allows, and the backend checks the permission again on every request.
+The admin panel has its own address: `admin.` before the website's name, for example `admin.afrivexis.com`, and `afrivexis-admin.vercel.app` until the domain is bought. The website never shows it: `/admin` there only leads to that address. Staff sign in at the admin address, apart from any sign-in on the website, and nobody can join there. With `ADMIN_URL` set, the backend also refuses staff requests that come from any other website. Anyone who is not staff sees "page not found". Staff see only the desks their role allows, and the backend checks the permission again on every request.
 
 ## Desks
 

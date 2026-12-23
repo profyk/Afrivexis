@@ -1,5 +1,5 @@
 "use client";
-import Link from "next/link";
+import Link from "@/components/link";
 import { useRouter } from "next/navigation";
 import { useState } from "react";
 import { BUILT_IN, day, en, moment, opts, words, type Field, type PageOf, type Row } from "@afrivexis/shared";

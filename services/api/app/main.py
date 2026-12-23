@@ -35,6 +35,7 @@ from .routers import (
     investment,
     languages,
     me,
+    merchants,
     meta,
     network,
     opportunities,
@@ -77,6 +78,15 @@ async def _limit(request: Request) -> None:
     await ratelimit.hit("address", client_ip(request), s.requests_per_address, 60)
     if token := request.headers.get("authorization"):
         await ratelimit.hit("session", hashlib.sha256(token.encode()).hexdigest()[:32], s.requests_per_session, 60)
+
+
+STAFF_PATHS = ("/api/v1/admin/", "/api/v1/desk/", "/api/v1/research/")
+
+
+def _wrong_address(request: Request) -> bool:
+    """A browser always says which website a request comes from. A fault in the public site can then never use the staff tools of someone who is signed in there."""
+    origin, own = request.headers.get("origin"), settings().admin_url.rstrip("/")
+    return bool(own and origin and origin != own and request.url.path.startswith(STAFF_PATHS))
 
 
 def _error(request: Request, status: int, code: str, message: str, fields: dict[str, str] | None = None) -> JSONResponse:
@@ -125,6 +135,8 @@ async def envelope(request: Request, call_next):  # noqa: ANN001, ANN201
     started = time.monotonic()
     if int(request.headers.get("content-length") or 0) > MAX_BODY:
         response = _error(request, 413, "too_large", "This file is too large.")
+    elif _wrong_address(request):
+        response = _error(request, 403, "wrong_address", "Open the admin panel at its own address.")
     else:
         try:
             if request.url.path.startswith("/api/"):
@@ -185,7 +197,7 @@ async def ready() -> dict[str, bool]:
 
 
 v1 = APIRouter(prefix="/api/v1")
-for r in (meta.router, site.router, me.router, orgs.router, opportunities.router, opportunities.report_router, companies.router, companies.staff, research_desk.router, network.router, procurement.router, bids.router, impact.router,
+for r in (meta.router, site.router, me.router, orgs.router, merchants.router, opportunities.router, opportunities.report_router, companies.router, companies.staff, research_desk.router, network.router, procurement.router, bids.router, impact.router,
           content.router, content.desk, assistant.router, growth.router, investment.router, investment.desk, site.desk, site.legal, workforce.router, admin.router, integrations.router,
           campaigns.router, publishers.router, readiness.router, results.router, safety.router, sectors.router, languages.router, whatsapp.router):
     v1.include_router(r)

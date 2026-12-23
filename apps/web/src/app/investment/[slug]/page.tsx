@@ -1,5 +1,5 @@
 import type { Metadata } from "next";
-import Link from "next/link";
+import Link from "@/components/link";
 import { BUSINESS_STAGE, day, INVESTOR, money, SUPPORT, type Row } from "@afrivexis/shared";
 import { Badge, Facts, Note, Out, PageHead } from "@/components/ui";
 import { meta, need } from "@/lib/server";

@@ -1,5 +1,5 @@
 import type { Metadata } from "next";
-import Link from "next/link";
+import Link from "@/components/link";
 import { CATEGORY, count, type Row } from "@afrivexis/shared";
 import { Trend } from "@/components/trend";
 import { Note, Out, PageHead } from "@/components/ui";

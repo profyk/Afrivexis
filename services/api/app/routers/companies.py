@@ -339,8 +339,8 @@ async def request(org: UUID, body: VerifyIn, ctx: User):
         await _own_file(ctx, org, f)
     async with ctx.db.system() as db:
         kind = await db.val("select kind from organisations where id = %(o)s", o=org)
-        if kind == "informal" and body.level == 2:
-            raise conflict("informal", "Level 2 checks a company registration. As an informal business you can ask for level 1 or 3.")
+        if kind in ("individual", "informal") and body.level == 2:
+            raise conflict("informal", "Level 2 checks a company registration. Without a registration you can ask for level 1 or 3.")
         if await db.val("select 1 from verification_cases where organisation_id = %(o)s and status in ('submitted','in_review','info_requested')", o=org):
             raise conflict("already_open", "You already have an open request.")
         if body.appeal_of and not await db.val("select 1 from verification_cases where id = %(a)s and organisation_id = %(o)s and status = 'rejected'", a=body.appeal_of, o=org):

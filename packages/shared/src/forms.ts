@@ -12,12 +12,13 @@ const m = (name: string, label: string, options: Record<string, string>, extra: 
 const currency: Field = { name: "currency", label: "Currency", kind: "select", options: CURRENCIES };
 
 export const organisationForm: Field[] = [
-  { name: "name", label: "Name", required: true, help: "The name customers know." },
-  s("kind", "What kind is it?", ORG_KIND, { required: true, help: "You do not need to be registered to start." }),
+  { name: "name", label: "Name", required: true, help: "The name customers know. For yourself, use your own name or a trade name. People see it on what you post." },
+  s("kind", "Who is it for?", ORG_KIND, { required: true, help: "You do not need to be registered to start." }),
   s("institution_type", "Type of institution", INSTITUTION, { required: true, when: (v) => v.kind === "institution" }),
+  m("company_types", "Categories", COMPANY_TYPE, { required: true, when: (v) => v.kind !== "institution", help: "Choose all that fit. You can change them later." }),
   { name: "official_url", label: "Official website", kind: "url", required: true, help: "We use it to confirm who you are.", when: (v) => v.kind === "institution" },
   { name: "country_code", label: "Country", kind: "country", required: true },
-  { name: "registration_number", label: "Registration number", when: (v) => v.kind !== "informal", help: "Private unless you choose to show it." },
+  { name: "registration_number", label: "Registration number", when: (v) => !["individual", "informal"].includes(v.kind), help: "Private unless you choose to show it." },
   { name: "supplies", label: "We sell products or services", kind: "check" }, { name: "buys", label: "We buy from suppliers", kind: "check" },
 ];
 export const opportunityForm: Field[] = [

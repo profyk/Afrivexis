@@ -66,7 +66,7 @@ async def test_rules_and_checklist_can_be_changed():
     new = {"check_before_publishing": False, "recheck_key_facts": True, "second_reviewer": True, "valid_months": 6}
     await boss.put("/desk/diligence/rules", new)
     try:
-        pid = (await p.put("/investment/pages", {**PAGE, "kind": "individual"}))["id"]
+        pid = (await p.put("/investment/pages", {**PAGE, "kind": "individual", "organisation_id": await organisation(p, kind="individual")}))["id"]
         await p.post(f"/investment/pages/{pid}/publish", {"published": True})
     finally:
         await boss.put("/desk/diligence/rules", {**new, "check_before_publishing": True, "valid_months": 12})

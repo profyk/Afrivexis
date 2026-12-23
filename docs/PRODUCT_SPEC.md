@@ -10,6 +10,7 @@
 |---|---|
 | Visitor | Search and read opportunities, companies, guides, lessons, sectors and countries |
 | Young person or first-time founder | Follow ten steps from idea to business, take lessons, find learnerships, funding and mentors |
+| Merchant: anyone who posts, a business or one person | Open an account with one or more categories, post from one place, follow answers in My posts |
 | Business owner and team | Company page, matches, tender readiness, bids, quotations, team roles, results |
 | Buyer | Find suppliers, ask for quotations, compare them side by side, record a decision |
 | Investor, incubator or accelerator | Edit and publish its own page, pass checks, receive introductions |

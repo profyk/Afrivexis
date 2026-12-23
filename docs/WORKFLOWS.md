@@ -16,7 +16,20 @@ Imported notices that nobody has checked appear as "Unverified lead". With `seco
 
 ## Joining
 
-Sign up with email, name, country, 18 or older and the terms. Confirm the email. Set interests. An organisation can be added at once. An institution can start straight away, labelled "Institution not confirmed" until staff approve it.
+Sign up with email, name, country, 18 or older and the terms. Confirm the email. Set interests. A merchant account can be opened at once. An institution can start straight away, labelled "Institution not confirmed" until staff approve it.
+
+## Posting as a merchant
+
+Everyone who posts has a merchant account: one person, an informal or registered business, or an institution. In the data it is an organisation, and its categories are the company types.
+
+1. Open the account in the merchant portal: name, who it is for, categories.
+2. Choose Post something. What fits the categories comes first, and only what the person's role allows is shown.
+3. For an opportunity, say if it is the merchant's own offer or a notice from somebody else. Somebody else's notice needs the link to the original. A government body always links to its official notice.
+4. A person on our team looks at it. The merchant gets a message when it is live, or the reason why not.
+5. The public page says who posted it, and if they are checked. People answer there, or the way the merchant wrote.
+6. My posts shows every post, its status and the answers waiting. A change sends the post back to our team. Closing it takes it off the public list.
+
+Mentor pages, ideas and group messages belong to the person, so they need no merchant account.
 
 ## Quotations
 

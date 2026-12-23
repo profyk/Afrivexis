@@ -1,12 +1,12 @@
 "use client";
-import Link from "next/link";
+import Link from "@/components/link";
 import { useState } from "react";
 import { BUSINESS_STAGE, caseForm, day, investorForm, investorKind, money, words, type Field, type Row } from "@afrivexis/shared";
-import { FormButton, Gate, Head } from "./area";
+import { FormButton, Head } from "./area";
 import { Act, useApp, useLoad, View } from "./client";
 import { Form } from "./form";
 import type { OrgProps } from "./org";
-import { Badge, Empty, Note, PageHead, Status } from "./ui";
+import { Badge, Empty, Note, Status } from "./ui";
 
 const text = (name: string, label: string, required = false, help?: string): Field => ({ name, label, required, help });
 const investorFacts = [text("legal_name", "Legal name", true), text("registration_number", "Registration number"), text("owners", "Owners or managers"), text("licence", "Financial licence, if you have one"), text("fund_size", "Size of the fund"), { ...text("website", "Website"), kind: "url" as const }];
@@ -38,14 +38,13 @@ export function CasePage({ org }: OrgProps) {
     {(!d.case || edit) ? <Form key={String(!!d.case)} fields={[...caseForm, ...asFields(caseFacts)]} start={{ currency: "ZAR", figures_private: true, ...d.case, ...flat(d.case?.new_facts ?? d.case?.facts) }} submit="Save the case" done="Saved." send={async (v) => { await api(path, { method: "PUT", body: split(v, caseFacts) }); setEdit(false); l.reload(); }} /> : <button type="button" className="btn btn-line" onClick={() => setEdit(true)}>Edit the case</button>}<div className="mt-10"><Note tone="warn" title="Know the risks"><Risks risks={d.risks} /></Note></div></>}</View></>;
 }
 
-/** The page an investor, incubator or accelerator runs. */
-export function InvestorDesk() { return <Gate>{(me) => <Desk orgs={me.organisations.filter((o: Row) => o.permissions.includes("investment.manage"))} />}</Gate>; }
-function Desk({ orgs }: { orgs: Row[] }) {
+/** The pages an investor, incubator or accelerator runs. */
+export function InvestorPages({ orgs, start }: { orgs: Row[]; start: string }) {
   const { api, meta } = useApp(), l = useLoad("/investment/pages"), [edit, setEdit] = useState<string | null>(null);
-  const form = (d: Row, page?: Row): Field[] => [...(page ? [] : [{ name: "organisation_id", label: "Page for", kind: "select" as const, options: orgs.map((o) => ({ value: o.id, label: o.name })), help: "Leave this empty if you invest as a person." }, investorKind]), ...investorForm, ...asFields(investorFacts), ...(page ? [] : [{ name: "understood_risks", label: "I have read the risk note below", kind: "check" as const }])];
-  return <div className="wrap max-w-5xl py-8"><PageHead back={{ href: "/investment", label: "Investors" }} title="Your investor page" intro="You write and publish it. Everyday details change at once. Key facts are checked first." /><View from={l}>{(d) => <>{d.pages.map((p: Row) => <article key={p.id} className="mb-12"><div className="mb-3 flex flex-wrap items-center justify-between gap-3"><h2>{p.name}</h2><div className="flex gap-2">{p.published && <Link className="btn btn-line btn-small" href={`/investment/${p.slug}`}>See the page</Link>}<button type="button" className="btn btn-line btn-small" onClick={() => setEdit(edit === p.id ? null : p.id)}>{edit === p.id ? "Stop editing" : "Edit"}</button></div></div><CheckBox row={p} ask={`/investment/pages/${p.id}/check`} publish={`/investment/pages/${p.id}/publish`} reload={l.reload} />
+  const form = (d: Row, page?: Row): Field[] => [...(page ? [] : [{ name: "organisation_id", label: "Page for", kind: "select" as const, options: orgs.map((o) => ({ value: o.id, label: o.name })), required: true }, investorKind]), ...investorForm, ...asFields(investorFacts), ...(page ? [] : [{ name: "understood_risks", label: "I have read the risk note below", kind: "check" as const }])];
+  return <div className="max-w-5xl"><View from={l}>{(d) => <>{d.pages.map((p: Row) => <article key={p.id} className="mb-12"><div className="mb-3 flex flex-wrap items-center justify-between gap-3"><h2>{p.name}</h2><div className="flex gap-2">{p.published && <Link className="btn btn-line btn-small" href={`/investment/${p.slug}`}>See the page</Link>}<button type="button" className="btn btn-line btn-small" onClick={() => setEdit(edit === p.id ? null : p.id)}>{edit === p.id ? "Stop editing" : "Edit"}</button></div></div><CheckBox row={p} ask={`/investment/pages/${p.id}/check`} publish={`/investment/pages/${p.id}/publish`} reload={l.reload} />
       {edit === p.id && <div className="mb-10"><Form fields={form(d, p)} start={{ ...p, ...flat(p.new_facts ?? p.facts) }} done="Saved." send={async (v) => { await api("/investment/pages", { method: "PUT", body: { ...split(v, investorFacts), kind: p.kind, organisation_id: p.organisation_id } }); setEdit(null); l.reload(); }} /></div>}{meta.features.investment ? <Cases page={p.id} /> : <Note>Introductions to businesses open after a lawyer confirms the rules. Your page can already be checked and published.</Note>}</article>)}
-    {(!d.pages.length || edit === "new") ? <Form fields={form(d)} start={{ currency: "ZAR", audience: "members" }} submit="Save the page" done="Saved. Now ask for the check." send={async (v) => { await api("/investment/pages", { method: "PUT", body: split(v, investorFacts) }); setEdit(null); l.reload(); }} /> : <button type="button" className="btn btn-line" onClick={() => setEdit("new")}>Add another page</button>}<div className="mt-10"><Note tone="warn" title="Know the risks"><Risks risks={d.risks} /></Note></div></>}</View></div>;
+    {(!d.pages.length || edit === "new") ? <Form fields={form(d)} start={{ organisation_id: start, currency: "ZAR", audience: "members" }} submit="Save the page" done="Saved. Now ask for the check." send={async (v) => { await api("/investment/pages", { method: "PUT", body: split(v, investorFacts) }); setEdit(null); l.reload(); }} /> : <button type="button" className="btn btn-line" onClick={() => setEdit("new")}>Add another page</button>}<div className="mt-10"><Note tone="warn" title="Know the risks"><Risks risks={d.risks} /></Note></div></>}</View></div>;
 }
 function Cases({ page }: { page: string }) {
   const contacts = useLoad<Row[]>(`/investment/pages/${page}/contacts`), [mine, setMine] = useState(true), l = useLoad(`/investment/cases?page_id=${page}&my_criteria=${mine}`), again = () => { contacts.reload(); l.reload(); };

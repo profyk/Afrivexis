@@ -6,6 +6,7 @@ The code is built. These steps need you, because they need a person's name, mone
 
 - [ ] Register the company with CIPC and open a business bank account
 - [ ] Buy the domain names. `afrivexis.com` appeared free on 22 December 2026
+- [ ] Add the domain, `portal.` and `admin.` to Vercel, see [Deployment](DEPLOYMENT.md#3-vercel)
 - [ ] Check the trade mark
 - [ ] Get a D-U-N-S number for the Apple account, which can take weeks
 

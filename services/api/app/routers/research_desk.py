@@ -9,7 +9,7 @@ from fastapi import APIRouter
 from ..context import User
 from ..errors import conflict, forbidden, not_found
 from ..importers import run_import
-from ..notify import notify
+from ..notify import notify, notify_org
 from ..search import CATEGORY
 from .common import In, Page, Reason, Short, Size, Url
 from .opportunities import OppIn, _children, _columns
@@ -115,6 +115,9 @@ async def set_status(oid: UUID, body: StatusIn, ctx: User):
     await ctx.db.val("select set_config('app.note', %(n)s, true)", n=body.note)
     await ctx.db.update("opportunities", {"id": oid}, vals, "id")
     await ctx.audit("opportunity.status", target=("opportunity", oid), changes={"status": [o["status"], body.status]}, reason=body.note)
+    if body.status != o["status"] and o["submitted_by_org"]:
+        live = body.status in ("verified_active", "unverified_lead", "upcoming")
+        await notify_org(ctx.db, o["submitted_by_org"], "opps.submit", "work", f"Your post is live: {o['title']}" if live else f"About your post: {o['title']}", "" if live else f"It is now {body.status.replace('_', ' ')}. {body.note}", f"/opportunities/{oid}" if live else f"/orgs/{o['submitted_by_org']}/listings")
     if body.status != o["status"] and body.status in ("cancelled", "suspended", "closed", "verified_active"):
         async with ctx.db.system() as db:
             watchers = await db.all("select distinct user_id from saved_opportunities where opportunity_id = %(i)s and stage not in ('dismissed','not_won','withdrawn')", i=oid)
