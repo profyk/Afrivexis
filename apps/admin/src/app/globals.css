@@ -1,1 +1,14 @@
 @import "@afrivexis/ui/globals.css";
+
+/* The sign-in pages fill the screen on their own. */
+body:has(.door) > :is(header, footer) { display: none; }
+.door-card > .wrap { width: auto; max-width: none; padding: 1.5rem 1.75rem; }
+.door-card h1 { font-size: 1.6rem; }
+.door-card :focus-visible { outline-color: var(--color-blue); }
+/* Africa stands behind the page, with the south at the bottom edge, and is woven upwards once. */
+.door-map { height: 62vw; width: auto; right: -22vw; top: 3rem; opacity: .45; }
+@media (min-width: 64rem) { .door-map { height: min(104dvh, 66vw); right: -3vw; top: auto; bottom: 1.5rem; opacity: 1; } }
+@media (prefers-reduced-motion: no-preference) {
+  .door-map { mask: linear-gradient(to top, #000 50%, transparent 62%) bottom / 100% 270% no-repeat; animation: rise 1.8s cubic-bezier(.3, 0, .2, 1) both; }
+  @keyframes rise { from { mask-position: 0 0; } to { mask-position: 0 100%; } }
+}

@@ -2,6 +2,7 @@
 import { useId, useRef, useState, type FormEvent, type ReactNode } from "react";
 import { AFRICA, ApiError, clean, fromLocalInput, missing, toLocalInput, type Field, type Option, type Row } from "@afrivexis/shared";
 import { useApp } from "./client";
+import { Password } from "./password";
 
 const none: string[] = [];
 function useOptions(f: Field, country?: string): Option[] {
@@ -29,6 +30,7 @@ export function Input({ f, value, onChange, error, country }: { f: Field; value:
   const v = value as string | undefined;
 
   if (f.kind === "check") return <div className="space-y-1"><label className="flex items-start gap-3 py-1"><input type="checkbox" {...aria} className="mt-1 size-5 shrink-0 accent-tick" checked={!!value} onChange={(e) => onChange(e.target.checked)} /><span className="font-medium">{f.label}</span></label>{help}</div>;
+  if (f.kind === "choice") return <fieldset className="space-y-2" aria-describedby={about}><legend className="font-semibold">{f.label}{mark}</legend>{help}<div className="grid gap-3 sm:grid-cols-2">{options.map((o) => <label key={o.value} className={`flex gap-3 rounded-[12px] border p-4 ${v === o.value ? "border-tick bg-sky ring-1 ring-tick" : "border-edge hover:bg-mist"}`}><input type="radio" name={id} className="mt-1 size-5 shrink-0 accent-tick" checked={v === o.value} onChange={() => onChange(o.value)} /><span><span className="font-head block font-semibold">{o.label}</span>{o.text && <span className="text-[.95rem] text-soft">{o.text}</span>}</span></label>)}</div></fieldset>;
   if (f.kind === "many") { const list = (value as string[]) ?? none; return <fieldset className="space-y-2" aria-describedby={about}><legend className="font-semibold">{f.label}{mark}</legend>{help}<div className="flex flex-wrap gap-2">{options.map((o) => <label key={o.value} className={`flex min-h-10 items-center gap-2 rounded-[8px] border px-3 py-1.5 ${list.includes(o.value) ? "border-navy bg-sky font-semibold" : "border-edge"}`}><input type="checkbox" className="size-4 accent-tick" checked={list.includes(o.value)} onChange={(e) => onChange(e.target.checked ? [...list, o.value] : list.filter((x) => x !== o.value))} />{o.label}</label>)}</div></fieldset>; }
   if (f.kind === "sectors" || f.kind === "countries") { const list = (value as string[]) ?? none; return <div className="space-y-1.5"><label htmlFor={id} className="block font-semibold">{f.label}{mark}</label>{help}
     {!!list.length && <ul className="flex flex-wrap gap-2">{list.map((x) => { const l = options.find((o) => o.value === x)?.label ?? x; return <li key={x} className="flex items-center gap-2 rounded-[8px] bg-sky py-1 pl-3 pr-1 text-[.95rem]">{l}<button type="button" className="rounded px-2 py-1 font-semibold text-head hover:bg-surface" onClick={() => onChange(list.filter((y) => y !== x))}><span aria-hidden>×</span><span className="sr-only">Remove {l}</span></button></li>; })}</ul>}
@@ -44,7 +46,8 @@ export function Input({ f, value, onChange, error, country }: { f: Field; value:
   else {
     const type = { email: "email", url: "url", tel: "tel", date: "date", password: "password" }[f.kind as string] ?? "text";
     const numeric = f.kind === "number" || f.kind === "money";
-    control = <input {...aria} type={type} name={f.name} className="field" inputMode={numeric ? "decimal" : undefined} autoComplete={{ email: "email", password: "current-password", tel: "tel" }[f.kind as string] ?? "off"} value={Array.isArray(value) ? value.join(", ") : v ?? ""} maxLength={f.max} placeholder={f.placeholder ?? (f.kind === "url" ? "https://" : undefined)}
+    if (type === "password") control = <Password {...aria} name={f.name} autoComplete={f.name === "password" ? "new-password" : "current-password"} value={v ?? ""} maxLength={f.max} onChange={(e) => onChange(e.target.value)} />;
+    else control = <input {...aria} type={type} name={f.name} className="field" inputMode={numeric ? "decimal" : undefined} autoComplete={{ email: "email", tel: "tel" }[f.kind as string] ?? "off"} value={Array.isArray(value) ? value.join(", ") : v ?? ""} maxLength={f.max} placeholder={f.placeholder ?? (f.kind === "url" ? "https://" : undefined)}
       onChange={(e) => onChange(numeric ? e.target.value.replace(/[^\d.]/g, "") : e.target.value)} />;
   }
   return <div className="space-y-1.5"><label htmlFor={id} className="block font-semibold">{f.label}{mark}{f.kind === "list" && <span className="font-normal text-soft">, separated by commas</span>}</label>{help}{control}</div>;
@@ -72,7 +75,7 @@ export function Form({ fields, start = {}, send, submit = "Save", done, extra, c
   }
   return <form onSubmit={go} noValidate className="space-y-5">
     <div ref={top} tabIndex={-1} className="outline-none">{problem && <div role="alert" className="rounded-[10px] bg-badbg px-4 py-3 text-bad"><p className="font-semibold">{problem}</p>{Object.entries(errors).some(([k]) => !shown.some((f) => f.name === k)) && <ul className="mt-1 list-disc pl-5">{Object.entries(errors).filter(([k]) => !shown.some((f) => f.name === k)).map(([k, t]) => <li key={k}>{t}</li>)}</ul>}</div>}</div>
-    <div className={`grid gap-5 ${oneColumn ? "" : "sm:grid-cols-2"}`}>{shown.map((f) => { const wide = oneColumn || ["long", "many", "sectors", "countries", "rows", "check"].includes(f.kind ?? "") || f.name === "title" || shown.length < 3; return <div key={f.name} className={`${wide ? "sm:col-span-full" : ""} ${f.group ? "sm:col-start-1" : ""} min-w-0 self-end`}>{f.group && <h3 className="mb-4 border-t border-line pt-5">{f.group}</h3>}<Input f={f.optionsFor ? { ...f, options: f.optionsFor(v) } : f} value={v[f.name]} error={errors[f.name]} country={v.country_code ?? "ZA"} onChange={(x) => set(f.name, x)} /></div>; })}</div>
+    <div className={`grid gap-5 ${oneColumn ? "" : "sm:grid-cols-2"}`}>{shown.map((f) => { const wide = oneColumn || ["long", "many", "choice", "sectors", "countries", "rows", "check"].includes(f.kind ?? "") || f.name === "title" || shown.length < 3; return <div key={f.name} className={`${wide ? "sm:col-span-full" : ""} ${f.group ? "sm:col-start-1" : ""} min-w-0 self-end`}>{f.group && <h3 className="mb-4 border-t border-line pt-5">{f.group}</h3>}<Input f={f.optionsFor ? { ...f, options: f.optionsFor(v) } : f} value={v[f.name]} error={errors[f.name]} country={v.country_code ?? "ZA"} onChange={(x) => set(f.name, x)} /></div>; })}</div>
     {children?.(v, set)}
     <div className="flex flex-wrap items-center gap-3"><button className="btn btn-main" disabled={busy}>{busy ? "Working…" : submit}</button>{extra}</div>
   </form>;
