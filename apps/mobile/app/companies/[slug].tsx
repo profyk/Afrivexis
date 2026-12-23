@@ -2,8 +2,10 @@ import { useLocalSearchParams } from "expo-router";
 import { View } from "react-native";
 import { day, type Row } from "@afrivexis/shared";
 import { useApp, useLoad } from "@/lib/app";
-import { Act, Badge, Btn, Facts, From, H1, H2, Note, open, P, Report, s, Screen, share, web } from "@/lib/ui";
+import { Act, Badge, Btn, Facts, From, H1, H2, Note, open, P, Report, Screen, share, web } from "@/lib/ui";
+import { useTheme } from "@/lib/theme";
 export default function Company() {
+  const { s } = useTheme();
   const { slug } = useLocalSearchParams<{ slug: string }>(), { api, me, t } = useApp(), l = useLoad(`/companies/${slug}`);
   return <Screen title={t("nav.companies")} from={l}><From from={l}>{(c) => <><View style={{ gap: 8 }}><H1>{c.name}</H1>{c.tagline && <P>{c.tagline}</P>}<View style={s.row}>{c.verification_level > 0 ? <Badge tone="gold">{`Verified, level ${c.verification_level}: ${c.level.name}`}</Badge> : <Badge>Not verified</Badge>}</View></View>
     {c.caution && <Note tone="bad" title="Warning from Afrivexis">{c.caution}</Note>}{c.verification_level > 0 && <P soft>{`${c.level.means} Checked ${day(c.verified_on)}.`}</P>}<P>{c.description}</P>

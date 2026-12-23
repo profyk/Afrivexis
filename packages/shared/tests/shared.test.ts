@@ -1,7 +1,7 @@
 import { readdirSync, readFileSync } from "node:fs";
 import { join } from "node:path";
 import { describe, expect, it } from "vitest";
-import { blocks, BUILT_IN, clean, daysLeft, device, en, LOOK, missing, money, nextSteps, parseCsv, plural, translator, type Field } from "../src";
+import { blocks, BUILT_IN, clean, daysLeft, device, en, LOOK, LOOK_DARK, missing, money, nextSteps, parseCsv, plural, translator, type Field } from "../src";
 
 describe("writing format", () => {
   it("keeps the text that follows a heading without an empty line", () => expect(blocks("## One\nFirst line\nsecond line\n\nNext")).toEqual([{ kind: "heading", text: "One" }, { kind: "text", text: "First line second line" }, { kind: "text", text: "Next" }]));
@@ -48,6 +48,6 @@ describe("next steps", () => {
   it("carries on with a plan that has begun", () => expect(nextSteps({ me, journey: plan(1) })[0]).toMatchObject({ title: "Step 2: T2", text: "1 of 2 steps of your business plan finished." }));
   it("keeps every icon readable on its background (WCAG AA)", () => {
     const l = (h: string) => { const [r, g, b] = [1, 3, 5].map((i) => parseInt(h.slice(i, i + 2), 16) / 255).map((c) => c <= 0.03928 ? c / 12.92 : ((c + 0.055) / 1.055) ** 2.4); return 0.2126 * r + 0.7152 * g + 0.0722 * b; };
-    for (const [ink, paper] of Object.values(LOOK)) expect((l(paper) + 0.05) / (l(ink) + 0.05)).toBeGreaterThan(4.5);
+    for (const [ink, paper] of [...Object.values(LOOK), ...Object.values(LOOK_DARK)]) expect((Math.max(l(ink), l(paper)) + 0.05) / (Math.min(l(ink), l(paper)) + 0.05)).toBeGreaterThan(4.5);
   });
 });

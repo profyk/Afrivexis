@@ -2,8 +2,10 @@ import { useState } from "react";
 import { View } from "react-native";
 import type { Row } from "@afrivexis/shared";
 import { useApp } from "@/lib/app";
-import { Act, Form, go, H2, Note, P, s, Screen, SignInFirst, Tap } from "@/lib/ui";
+import { Act, Form, go, H2, Note, P, Screen, SignInFirst, Tap } from "@/lib/ui";
+import { useTheme } from "@/lib/theme";
 export default function Assistant() {
+  const { s } = useTheme();
   const { api, signedIn, meta } = useApp(), [r, setR] = useState<Row | null>(null);
   if (signedIn === false) return <Screen title="Research assistant"><SignInFirst why="Sign in to ask a question." /></Screen>;
   return <Screen title="Research assistant"><P>Answers come only from what Afrivexis has published, with the sources shown.</P><Form fields={[{ name: "question", label: "Your question", kind: "long", required: true, max: 1000, help: "Do not type passwords, ID numbers or bank details." }]} submit="Ask" send={async (v) => setR(await api("/assistant/ask", { method: "POST", body: v }))} />{!meta.assistant_writes_answers && <Note>The assistant currently lists matching sources. It does not write answers yet.</Note>}

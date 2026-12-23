@@ -1,9 +1,11 @@
 import { View } from "react-native";
 import type { Row } from "@afrivexis/shared";
 import { useApp } from "./app";
-import { Act, Note, s } from "./ui";
+import { Act, Note } from "./ui";
+import { useTheme } from "./theme";
 /** Things that wait for this person's answer, shown first. */
 export function InviteBar() {
+  const { s } = useTheme();
   const { api, me, reloadMe } = useApp();
   if (!me) return null;
   return <>{me.legal_to_accept.map((d: Row) => <Note key={d.slug} tone="warn" title={`Please read our new ${d.title ?? d.slug}`}><View style={s.row}><Act small kind="main" run={async () => { await api("/me/accept", { method: "POST", body: { document: d.slug, version: d.version } }); await reloadMe(); }}>I accept</Act></View></Note>)}

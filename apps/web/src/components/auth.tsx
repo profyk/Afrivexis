@@ -58,9 +58,9 @@ export function SignUp() {
   if (sent) return <Note tone="good" title="Check your email"><p>We sent a link to {sent}. Press it to finish joining. If nothing arrives in a few minutes, look in your spam folder.</p></Note>;
   return <form onSubmit={submit} className="space-y-5"><Problem>{problem}</Problem><Text name="name" label="Your name" autoComplete="name" required minLength={2} maxLength={120} /><Text name="email" type="email" label="Email" autoComplete="email" required /><Text name="password" type="password" label="Password" autoComplete="new-password" required minLength={MIN} help={`At least ${MIN} characters. Three or four random words work well.`} />
     <div className="space-y-1.5"><label htmlFor="country" className="block font-semibold">Country</label><select id="country" name="country" className="field" defaultValue="ZA">{meta.countries.filter((c: Row) => ["active", "live"].includes(c.status)).map((c: Row) => <option key={c.code} value={c.code}>{c.name}</option>)}</select></div>
-    <label className="flex gap-3"><input type="checkbox" name="adult" required className="mt-1 size-5 shrink-0 accent-navy" />I am 18 or older</label>
-    <label className="flex gap-3"><input type="checkbox" name="terms" required className="mt-1 size-5 shrink-0 accent-navy" /><span>I accept the <Link className="link" href="/legal/terms" target="_blank">terms of use</Link> and have read the <Link className="link" href="/legal/privacy" target="_blank">privacy notice</Link></span></label>
-    <label className="flex gap-3"><input type="checkbox" name="marketing" className="mt-1 size-5 shrink-0 accent-navy" />Send me news from Afrivexis now and then (optional)</label>
+    <label className="flex gap-3"><input type="checkbox" name="adult" required className="mt-1 size-5 shrink-0 accent-tick" />I am 18 or older</label>
+    <label className="flex gap-3"><input type="checkbox" name="terms" required className="mt-1 size-5 shrink-0 accent-tick" /><span>I accept the <Link className="link" href="/legal/terms" target="_blank">terms of use</Link> and have read the <Link className="link" href="/legal/privacy" target="_blank">privacy notice</Link></span></label>
+    <label className="flex gap-3"><input type="checkbox" name="marketing" className="mt-1 size-5 shrink-0 accent-tick" />Send me news from Afrivexis now and then (optional)</label>
     <button className="btn btn-main w-full" disabled={busy}>{busy ? "Creating your account…" : "Join free"}</button><p>Already a member? <Link className="link" href="/sign-in">Sign in</Link></p></form>;
 }
 

@@ -3,8 +3,10 @@ import { View } from "react-native";
 import { moment, type Row } from "@afrivexis/shared";
 import { useApp } from "@/lib/app";
 import { others } from "@/lib/people";
-import { Badge, P, Pages, s, Screen, SignInFirst, Tap } from "@/lib/ui";
+import { Badge, P, Pages, Screen, SignInFirst, Tap } from "@/lib/ui";
+import { useTheme } from "@/lib/theme";
 export default function Messages() {
+  const { s } = useTheme();
   const { me, signedIn } = useApp();
   if (signedIn === false) return <Screen title="Messages"><SignInFirst why="Sign in to read your messages." /></Screen>;
   if (!me) return null;

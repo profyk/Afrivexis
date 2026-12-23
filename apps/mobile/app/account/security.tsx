@@ -3,8 +3,10 @@ import { Linking, View } from "react-native";
 import { ApiError, day, device, moment, type Row } from "@afrivexis/shared";
 import { useApp, useLoad } from "@/lib/app";
 import { supabase } from "@/lib/supabase";
-import { Act, Badge, Btn, Form, From, H2, P, s, Screen } from "@/lib/ui";
+import { Act, Badge, Btn, Form, From, H2, P, Screen } from "@/lib/ui";
+import { useTheme } from "@/lib/theme";
 export default function Security() {
+  const { s } = useTheme();
   const { api } = useApp(), sessions = useLoad<Row[]>("/me/sessions"), [on, setOn] = useState<{ id: string; created_at: string }[] | null>(null), [setup, setSetup] = useState<{ id: string; secret: string; uri: string } | null>(null), a = supabase.auth;
   const load = useCallback(() => supabase.auth.mfa.listFactors().then(({ data }) => setOn(data?.totp ?? [])), []);
   useEffect(() => { void load(); }, [load]);

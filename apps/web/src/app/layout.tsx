@@ -24,9 +24,9 @@ export const viewport: Viewport = { themeColor: "#06225a", width: "device-width"
 
 export default async function Layout({ children }: { children: ReactNode }) {
   await headers(); // every page carries its own security code, so none is built ahead of time
-  const [s, m, { lang, draft, fixes, t }, { low }] = await Promise.all([site(), meta(), words(), choices()]);
-  return <html lang={lang} className={low ? undefined : lexend.variable}><body data-low={low ? "1" : undefined} className="flex min-h-dvh flex-col">
-    <a href="#main" className="sr-only focus:not-sr-only focus:absolute focus:left-3 focus:top-3 focus:z-50 focus:bg-white focus:p-3">Skip to the main content</a>
+  const [s, m, { lang, draft, fixes, t }, { low, theme }] = await Promise.all([site(), meta(), words(), choices()]);
+  return <html lang={lang} data-theme={theme} className={low ? undefined : lexend.variable}><body data-low={low ? "1" : undefined} className="flex min-h-dvh flex-col">
+    <a href="#main" className="sr-only focus:not-sr-only focus:absolute focus:left-3 focus:top-3 focus:z-50 focus:bg-surface focus:p-3">Skip to the main content</a>
     <AppProvider meta={m} lang={lang} fixes={fixes} low={low}>
       <Header />
       {!CONNECTED && <p className="bg-sun px-4 py-1.5 text-center text-[.925rem]">Early preview. Search, sign-in and live information are not switched on yet.</p>}

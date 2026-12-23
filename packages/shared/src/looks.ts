@@ -4,6 +4,7 @@ import { plural } from "./format";
 /** One picture for each kind of thing, the same on the website and in the app. The names are Ionicons; the website keeps its copies in `public/brand/icons.svg`. */
 export type Look = "navy" | "gold" | "green" | "clay" | "blue" | "teal";
 export const LOOK: Record<Look, [ink: string, paper: string]> = { navy: ["#06225a", "#e1e9f7"], gold: ["#7a4b00", "#fbe8bd"], green: ["#0f6b46", "#d9f0e4"], clay: ["#8f3a17", "#fbe3d8"], blue: ["#0b4fb3", "#dbe8fb"], teal: ["#0b5c66", "#d6eef0"] };
+export const LOOK_DARK: Record<Look, [ink: string, paper: string]> = { navy: ["#bcd0fb", "#223a70"], gold: ["#ffd47a", "#4a390f"], green: ["#8be3bb", "#14452f"], clay: ["#ffb598", "#54281a"], blue: ["#9cc4ff", "#173f80"], teal: ["#8fdfe8", "#124650"] };
 export const CATEGORY_LOOK: Record<string, { icon: string; look: Look }> = {
   procurement: { icon: "document-text-outline", look: "navy" }, funding: { icon: "cash-outline", look: "gold" }, support_programme: { icon: "school-outline", look: "green" },
   trade: { icon: "basket-outline", look: "clay" }, work: { icon: "briefcase-outline", look: "blue" }, community_project: { icon: "people-outline", look: "teal" },

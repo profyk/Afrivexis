@@ -19,7 +19,7 @@ writeFileSync(to, `<!doctype html>
 <html lang="en"><head><meta charset="utf-8"><title>Afrivexis test app</title>
 <meta name="claude:search" content="A try-out version of the Afrivexis phone app with made-up records. A person searches opportunities and companies, signs in with a made-up account, saves notices, reads lessons, follows a ten-step business plan and answers messages. White screens with navy and gold, and tabs along the bottom like a phone app.">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<style>:root{color-scheme:light}html,body{height:100%;margin:0;background:#fff}body{overflow:hidden}#root{display:flex;height:100%;flex:1}#wait{margin:auto;font:600 17px/1.5 system-ui,sans-serif;color:#06225a}</style></head>
+<style>:root{color-scheme:light dark}html,body{height:100%;margin:0;background:#fff}body{overflow:hidden}#root{display:flex;height:100%;flex:1}#wait{margin:auto;font:600 17px/1.5 system-ui,sans-serif;color:#06225a}@media(prefers-color-scheme:dark){html,body{background:#0a1428}#wait{color:#cfdcfb}}</style></head>
 <body><div id="root"><p id="wait">Opening Afrivexis…</p></div>
 <script>(function(){${shim}
 (function(location,history){

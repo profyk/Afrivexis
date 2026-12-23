@@ -29,7 +29,7 @@ export const meta = () => maybe<Row>("/meta", { countries: [], regions: [], sect
 export async function choices() {
   const jar = await cookies();
   const lang = jar.get("lang")?.value ?? "en";
-  return { lang: BUILT_IN[lang] ? lang : "en", low: jar.get("low")?.value === "1" };
+  return { lang: BUILT_IN[lang] ? lang : "en", low: jar.get("low")?.value === "1", theme: ["light", "dark"].find((x) => x === jar.get("theme")?.value) };
 }
 export async function words() {
   const { lang } = await choices();

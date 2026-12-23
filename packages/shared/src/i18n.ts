@@ -7,7 +7,7 @@ export const en = {
   "auth.sign_in": "Sign in", "auth.sign_up": "Join free", "auth.sign_out": "Sign out", "auth.email": "Email", "auth.password": "Password",
   "act.search": "Search", "act.save": "Save", "act.saved": "Saved", "act.send": "Send", "act.cancel": "Cancel", "act.edit": "Edit", "act.delete": "Delete", "act.report": "Report a problem", "act.share": "Share", "act.more": "Show more", "act.back": "Back", "act.try_again": "Try again", "act.filter": "Filters", "act.clear": "Clear filters",
   "opp.closes": "Closes", "opp.source": "Open the original notice", "opp.check_first": "Always read the original notice before you act.", "opp.none": "Nothing matches yet. Try fewer filters.",
-  "low.on": "Low-data mode is on", "low.label": "Low-data mode", "lang.label": "Language", "lang.draft": "This translation is a draft. Some words may be wrong.", "home.search": "What are you looking for?", "home.new": "Never started a business? Begin here.",
+  "low.on": "Low-data mode is on", "low.label": "Low-data mode", "theme.label": "Colours", "theme.auto": "Same as my device", "theme.light": "Light", "theme.dark": "Dark", "lang.label": "Language", "lang.draft": "This translation is a draft. Some words may be wrong.", "home.search": "What are you looking for?", "home.new": "Never started a business? Begin here.",
 } as const;
 export type Key = keyof typeof en;
 type Words = Partial<Record<Key, string>>;

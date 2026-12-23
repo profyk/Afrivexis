@@ -1,6 +1,6 @@
 // Public pages you have opened stay readable offline. Private pages are never stored.
-const NAME = "afrivexis-2", PRIVATE = /^\/(account|orgs|messages|admin|rfqs|welcome|auth|sign|reset|invite|people|assistant)|^\/(impact|investment)\/(mine|journey|skills|ideas|mentors)/;
-self.addEventListener("install", (e) => e.waitUntil(caches.open(NAME).then((c) => c.addAll(["/offline.html", "/icon-192.png", "/brand/mark.webp", "/brand/icons.svg", "/brand/band.svg"])).then(() => self.skipWaiting())));
+const NAME = "afrivexis-3", PRIVATE = /^\/(account|orgs|messages|admin|rfqs|welcome|auth|sign|reset|invite|people|assistant)|^\/(impact|investment)\/(mine|journey|skills|ideas|mentors)/;
+self.addEventListener("install", (e) => e.waitUntil(caches.open(NAME).then((c) => c.addAll(["/offline.html", "/icon-192.png", "/brand/mark.webp", "/brand/mark-dark.webp", "/brand/icons.svg", "/brand/band.svg"])).then(() => self.skipWaiting())));
 self.addEventListener("activate", (e) => e.waitUntil(caches.keys().then((k) => Promise.all(k.filter((n) => n !== NAME).map((n) => caches.delete(n)))).then(() => self.clients.claim())));
 self.addEventListener("fetch", (e) => {
   const u = new URL(e.request.url);

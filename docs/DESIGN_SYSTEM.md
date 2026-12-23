@@ -10,7 +10,26 @@ Afrivexis should feel like a busy, well-run market hall: warm, proud and African
 | Soft text | Grey blue | Dates and help. Still passes contrast |
 | Line | Light blue grey | Separates rows |
 
-The values live in `apps/web/src/app/globals.css` and `apps/mobile/lib/ui.tsx`. Change both. The colour pairs for icons are in `packages/shared/src/looks.ts`, and a test keeps each pair readable.
+The values live in `apps/web/src/app/globals.css` and `apps/mobile/lib/theme.tsx`. Change both. The colour pairs for icons are in `packages/shared/src/looks.ts`, and a test keeps each pair readable.
+
+## Light and dark
+
+People choose light, dark or "same as my device" (the first setting): on the website with the button in the header or in the footer, in the app under Account.
+
+- **Name colours by their job, never by their shade.** Use `bg-surface`, `text-head`, `border-edge` on the website and `C.surface`, `C.head`, `C.edge` from `useTheme()` in the app. A plain `bg-white` stays white in dark mode and hides its text.
+- **Navy areas stay navy in both modes,** so white text on `navy` or `main` is always right. A heading or icon on the page uses `head` or `tick`, which turn light.
+- The website keeps the choice in the cookie `theme`, so the server sends the right colours at once and nothing flashes. The app keeps it on the phone.
+- The logo with the name is drawn for white. On dark, use the A alone (`brand/mark-dark.webp`) or put the full logo on a white plate. Printed pages are always light.
+
+## Screen sizes
+
+Plan for a laptop first, then a tablet, then a phone, and make every task possible on all three.
+
+- **From 1024 pixels:** the area menu and the search filters stand at the side (`.finder`), and tables show in full.
+- **From 768:** cards stand two or three in a row. The menu is behind a button.
+- **Below that:** one column. A wide table scrolls inside its own box, never the whole page.
+- Text keeps a comfortable line length at every size. Only cards, tables and forms use the extra width.
+- **In the app,** `Grid` and `Pages cards` put cards side by side from 700 points. Pages of words stay in a narrow column.
 
 ## The weave
 

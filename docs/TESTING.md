@@ -17,13 +17,13 @@ Backend tests need the local Supabase. They erase what they find, so they only r
 - **One web page:** see the first lines of `apps/mobile/demo/one-page.mjs`.
 - **Records:** `apps/mobile/demo/data.json` holds answers of the real backend after `scripts.demo`. When the API changes, read them again.
 
-It shows whether the screens are clear and work on a phone. It does **not** test real sign-in, email, search, permissions or speed.
+It shows whether the screens are clear and work on a phone or tablet, in light and dark mode. It does **not** test real sign-in, email, search, permissions or speed.
 
 ## The tests that matter most
 
 - `test_staff_matrix.py` tries every staff role on every desk.
 - `test_hardening.py` reads the database's own catalogue, so a new table can't forget the rules.
-- `e2e/pages.spec.ts` opens public, member, organisation and staff pages at 360 and 1280 pixels, and fails on a sideways scroll, a console error or an accessibility fault that axe can find (WCAG 2.2 AA).
+- `e2e/pages.spec.ts` opens public, member, organisation and staff pages at 360 (phone), 768 (tablet, in dark mode), 1024 (small laptop) and 1280 pixels (computer), and fails on a sideways scroll, a console error or an accessibility fault that axe can find (WCAG 2.2 AA). It also checks that a choice of light or dark stays.
 
 ## Not covered
 
