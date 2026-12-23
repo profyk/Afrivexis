@@ -6,10 +6,10 @@ import { Out } from "./ui";
 /** Two amounts under each other, drawn to the same scale. The words and numbers say the same as the bars. */
 export function Compare({ pair, small }: { pair: [Row, Row]; small?: boolean }) {
   const top = Math.max(pair[0].amount, pair[1].amount) || 1;
-  return <dl className={small ? "space-y-2" : "space-y-4"}>{pair.map((f, i) => <div key={f.label} title={`${f.label}: ${figure(f)}${f.year ? `, ${f.year}` : ""}`} className="grid grid-cols-[1fr_auto] items-baseline gap-x-4"><dt className={small ? "text-[.95rem] text-soft" : ""}>{small ? SHORT[f.side] : f.label}</dt><dd className={`font-head shrink-0 font-semibold tabular-nums ${small ? "" : "text-[1.25rem]"}`}>{figure(f)}</dd>
+  return <dl className={small ? "space-y-2" : "space-y-4"}>{pair.map((f, i) => <div key={f.label} title={`${f.label}: ${figure(f)}${f.year ? `, ${f.year}` : ""}`} className="grid grid-cols-[1fr_auto] items-baseline gap-x-4"><dt className={small ? "text-[.95rem] text-soft" : ""}>{(small && SHORT[f.side]) || f.label}</dt><dd className={`font-head shrink-0 font-semibold tabular-nums ${small ? "" : "text-[1.25rem]"}`}>{figure(f)}</dd>
     <dd aria-hidden="true" className={`col-span-2 mt-1 min-w-1 rounded-r-[4px] ${small ? "h-2" : "h-3"} ${i ? "bg-keep" : "bg-leave"}`} style={{ width: `${Math.max(0.5, f.amount / top * 100)}%` }} /></div>)}</dl>;
 }
-const SHORT: Record<string, string> = { buys: "We buy", sells: "We sell", raw: "Sold raw", made: "Sold processed" };
+const SHORT: Record<string, string> = { buys: "We buy", sells: "We sell" };
 export const Source = ({ f }: { f: Row }) => <p className="text-[.925rem] text-soft">{f.estimate && <strong className="font-semibold">An estimate. </strong>}{f.year ? `${f.year}. ` : ""}<Out href={f.source_url}>{f.source_name}</Out>, checked on {day(f.checked_on)}</p>;
 
 export function GapCard({ g, level = 2 }: { g: Row; level?: 2 | 3 }) {
