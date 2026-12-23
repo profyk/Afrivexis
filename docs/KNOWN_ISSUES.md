@@ -54,3 +54,10 @@
 | The app icon holds the full name | Hard to read when small | Ask a designer for the symbol alone |
 | No outside security test | Unknown faults may remain | Before launch |
 | Google and Apple sign-in were tried only with stand-ins | Something may differ with real accounts, above all in the phone app | Follow [Integrations](INTEGRATIONS.md), then try both on the website, the portal and a phone |
+
+## While the backend is not online
+
+- The website shows saved answers (`packages/ui/src/lib/saved.ts`). Text changed in the admin panel does not reach it, because there is no live admin panel yet.
+- Open tenders are as fresh as the last morning run. The tender service often fails for single notices or whole runs. The earlier list then stays, and tenders that have closed drop out by themselves.
+- A new public page needs nothing extra when its API address answers without an account: `scripts/saved_pages.py` finds it after the merge. An address with a question the page always asks, such as `?kind=eggs`, is saved for each choice the API lists.
+- If the repository becomes private, check that Vercel's free plan still builds the commits of the Saved pages workflow.

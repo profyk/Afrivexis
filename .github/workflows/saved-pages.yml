@@ -1,0 +1,39 @@
+name: Saved pages
+# While the backend is not online, the website shows public pages and open listings that are saved with it.
+# This refreshes them: the wording after each change on main, and the government tenders every morning.
+# It works on a private database that lives only as long as the job, and never touches a live system.
+# Once the backend is online, set the repository variable BACKEND_ONLINE to 1 and this stops.
+on:
+  push: { branches: [main], paths: ["supabase/**", "services/api/**"] }
+  schedule: [{ cron: "0 3 * * *" }] # 05:00 in South Africa
+  workflow_dispatch:
+permissions: { contents: read }
+concurrency: { group: saved-pages, cancel-in-progress: false }
+env: { SUPABASE_TELEMETRY_DISABLED: "1" }
+
+jobs:
+  save:
+    name: Refresh what the website shows
+    if: vars.BACKEND_ONLINE != '1'
+    runs-on: ubuntu-latest
+    timeout-minutes: 100
+    permissions: { contents: write }
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: ./.github/actions/stack
+      - name: Read the official sources
+        working-directory: services/api
+        # The tender service is slow and sometimes fails. Then the pages are saved anyway and the earlier tenders stay.
+        run: timeout 75m uv run python -m scripts.official_sources ${{ github.event_name != 'push' && '--tenders' || '' }} && touch "$RUNNER_TEMP/complete" || echo "::warning::Not every official source could be read. The earlier tenders stay."
+      - name: Save the public pages
+        working-directory: services/api
+        run: uv run python -m scripts.saved_pages $([ "${{ github.event_name }}" != push ] && [ -f "$RUNNER_TEMP/complete" ] && echo --tenders)
+      - name: Put them on main
+        run: |
+          git add packages/ui/src/saved
+          if git diff --cached --quiet; then echo "Nothing changed."; exit 0; fi
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git commit -m "Refresh the saved public pages"
+          git pull --rebase origin main
+          git push origin HEAD:main

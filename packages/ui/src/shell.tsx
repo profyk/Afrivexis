@@ -27,7 +27,7 @@ export async function Shell({ place, header, footer, children }: { place: Place;
     <a href="#main" className="sr-only focus:not-sr-only focus:absolute focus:left-3 focus:top-3 focus:z-50 focus:bg-surface focus:p-3">Skip to the main content</a>
     <AppProvider place={place} meta={m} lang={lang} fixes={fixes} low={low}>
       {header}
-      {!CONNECTED && <p className="bg-sun px-4 py-1.5 text-center text-[.925rem]">Early preview. Search, sign-in and live information are not switched on yet.</p>}
+      {!CONNECTED && <p className="bg-sun px-4 py-1.5 text-center text-[.925rem]">Early preview. You can read and search everything here. Accounts open soon.</p>}
       <Notices items={s.notices} />
       {draft && lang !== "en" && <p className="bg-sun px-4 py-1.5 text-center text-[.925rem]">{t("lang.draft")}</p>}
       <main id="main" className="grow"><LegalGate>{children}</LegalGate></main>

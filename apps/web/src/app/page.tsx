@@ -3,7 +3,7 @@ import Link from "@afrivexis/ui/link";
 import { categoryLook, count, daysLeft, sectorIcon, type Look, type PageOf, type Row } from "@afrivexis/shared";
 import { Icon, Tile } from "@afrivexis/ui/icon";
 import { CATEGORY } from "@afrivexis/ui/lists";
-import { CONNECTED, SITE } from "@afrivexis/ui/lib/env";
+import { SITE } from "@afrivexis/ui/lib/env";
 import { joinAs } from "@afrivexis/ui/lib/places";
 import { Woven } from "@afrivexis/ui/woven";
 import { maybe, meta, NONE, site, words } from "@afrivexis/ui/lib/server";
@@ -32,11 +32,11 @@ export default async function Home() {
       <figure className="skip-low max-md:mt-6"><img src="/brand/africa.svg" alt="" width={612} height={638} className="mx-auto h-auto w-full max-w-44 sm:max-w-72 lg:max-w-[27rem]" /><figcaption className="mt-3 text-center text-[.95rem] text-[#dbe4f5]"><span aria-hidden="true" className="mr-2 inline-block size-3 rounded-[3px] bg-gold" />In gold: South Africa, where we start</figcaption></figure>
     </div><div aria-hidden="true" className="weave" /></section>
 
-    <nav aria-label="Kinds of opportunity" className="wrap relative z-10 -mt-20"><ul className="grid grid-cols-2 gap-3 md:grid-cols-3 lg:gap-4 2xl:grid-cols-6">{Object.entries(CATEGORY).map(([k, l]) => <li key={k} className="card card-link flex flex-col gap-3 sm:flex-row sm:items-center sm:gap-4 lg:p-5 2xl:flex-col 2xl:items-start"><Tile big {...categoryLook(k)} /><span><Link href={`/opportunities?category=${k}`} className="cover font-head block font-semibold leading-snug">{l}</Link>{CONNECTED && <span className="tabular-nums text-soft">{count(open[k] ?? 0)} open</span>}</span></li>)}</ul></nav>
+    <nav aria-label="Kinds of opportunity" className="wrap relative z-10 -mt-20"><ul className="grid grid-cols-2 gap-3 md:grid-cols-3 lg:gap-4 2xl:grid-cols-6">{Object.entries(CATEGORY).map(([k, l]) => <li key={k} className="card card-link flex flex-col gap-3 sm:flex-row sm:items-center sm:gap-4 lg:p-5 2xl:flex-col 2xl:items-start"><Tile big {...categoryLook(k)} /><span><Link href={`/opportunities?category=${k}`} className="cover font-head block font-semibold leading-snug">{l}</Link>{!!open[k] && <span className="tabular-nums text-soft">{count(open[k])} open</span>}</span></li>)}</ul></nav>
 
-    {CONNECTED ? <section className="wrap py-14"><div className="flex flex-wrap items-baseline justify-between gap-x-4 gap-y-1"><h2>Closing soon</h2><Link className="link" href="/opportunities">See all open listings</Link></div>
+    <section className="wrap py-14"><div className="flex flex-wrap items-baseline justify-between gap-x-4 gap-y-1"><h2>Closing soon</h2><Link className="link" href="/opportunities">See all open listings</Link></div>
       {soon.items.length ? <ul className="mt-5 grid gap-3 md:grid-cols-2 lg:gap-4 2xl:grid-cols-3">{soon.items.map((o) => <li key={o.id} className="card card-link flex items-center gap-4 !p-3.5"><Left at={o.closes_at} /><span className="min-w-0"><Link href={`/opportunities/${o.id}`} className="cover block font-semibold">{o.title}</Link><span className="block text-soft">{o.buyer_name}</span></span></li>)}</ul> : <p className="mt-4 text-soft">No open listings yet. New ones appear here as soon as they are checked.</p>}
-    </section> : <div className="h-14" />}
+    </section>
 
     <section aria-labelledby="business" className="wrap pb-14"><h2 id="business">Do business on Afrivexis</h2><ul className="mt-5 grid gap-4 md:grid-cols-2">{JOIN.map((x) => <li key={x.title} className="on-navy card-link flex overflow-hidden rounded-[14px] text-white" style={{ background: x.paper }}>
       <div className="flex grow flex-col items-start p-6 lg:p-8"><Icon name={x.icon} className="size-9" /><h3 className="font-head mt-4 text-[1.45rem]">{x.title}</h3><p className="mb-6 mt-2 max-w-sm">{x.text}</p><a href={joinAs(x.as)} className="cover btn btn-gold mt-auto">{x.go}</a></div>

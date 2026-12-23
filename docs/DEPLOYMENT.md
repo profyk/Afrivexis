@@ -39,7 +39,7 @@ The private test version is the exception. There, Railway and Vercel follow `mai
 
 The website follows `main` by itself and is private for now: under Settings, Deployment Protection, Vercel Authentication covers all deployments, so only people signed in to the Vercel account can open it. Keep that on until the launch, and turn it off to open the website.
 
-Without the settings the website still opens: Home, Start here, For institutions and About work, everything else says "This part opens soon", and search engines are kept away. Add the four `NEXT_PUBLIC_` addresses and keys and release again to switch the rest on.
+Without the settings the website still opens every public page: lessons, legal texts, help, rules, country figures and open tenders come from `packages/ui/src/saved`, which the [Saved pages](../.github/workflows/saved-pages.yml) workflow refreshes after each change on `main` and every morning. Only what needs an account says "opening soon", messages cannot be sent, and search engines are kept away. Add the four `NEXT_PUBLIC_` addresses and keys and release again to switch the rest on.
 
 ## 4. GitHub
 
