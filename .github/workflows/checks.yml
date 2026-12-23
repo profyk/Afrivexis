@@ -96,7 +96,7 @@ jobs:
       - run: pnpm e2e
       - name: The website also opens every page without its backend
         run: |
-          offline="env -u NEXT_PUBLIC_SITE_URL -u NEXT_PUBLIC_API_URL -u NEXT_PUBLIC_SUPABASE_URL -u NEXT_PUBLIC_SUPABASE_KEY"
+          offline="env -u NEXT_PUBLIC_SITE_URL -u NEXT_PUBLIC_API_URL -u NEXT_PUBLIC_SUPABASE_URL -u NEXT_PUBLIC_SUPABASE_KEY NEXT_PUBLIC_VERCEL_PROJECT_PRODUCTION_URL=afrivexis.vercel.app" # Vercel sets this one
           $offline pnpm --filter @afrivexis/web build
           nohup $offline pnpm --filter @afrivexis/web exec next start -p 3010 > "$RUNNER_TEMP/offline.log" 2>&1 &
           curl --fail --silent --output /dev/null --retry 15 --retry-delay 2 --retry-all-errors http://localhost:3010/
