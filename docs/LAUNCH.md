@@ -27,6 +27,7 @@ The code is built. These steps need you, because they need a person's name, mone
 - [ ] Rules for bank campaigns
 - [ ] VAT: do prices include it?
 - [ ] Invoices: the wording, whether to register for VAT, and how long to keep them
+- [ ] Invoices from merchants to their clients: our role, the wording of the emails, and the terms for merchants
 - [ ] Written answer from National Treasury on the tender data licence
 
 ## 4. Accounts

@@ -1,6 +1,6 @@
 # Database tables
 
-Made by `scripts/reference.py`. 154 tables in the private schema `app`. Row-level security is on for every one.
+Made by `scripts/reference.py`. 163 tables in the private schema `app`. Row-level security is on for every one.
 
 ## access_areas
 
@@ -256,7 +256,7 @@ Rules: r (select), w (all). Indexes: diligence_templates_pkey.
 
 ## email_outbox
 
-`id` uuid required, `user_id` uuid → users, `to_email` text required, `category` text required, `subject` text required, `body_text` text required, `link` text, `status` text required, `attempts` integer required, `next_attempt_at` timestamp with time zone required, `provider_id` text, `last_error` text, `created_at` timestamp with time zone required, `sent_at` timestamp with time zone, `template` text, `button` text, `stream` text required, `events` jsonb required, `invoice_id` uuid → invoices
+`id` uuid required, `user_id` uuid → users, `to_email` text required, `category` text required, `subject` text required, `body_text` text required, `link` text, `status` text required, `attempts` integer required, `next_attempt_at` timestamp with time zone required, `provider_id` text, `last_error` text, `created_at` timestamp with time zone required, `sent_at` timestamp with time zone, `template` text, `button` text, `stream` text required, `events` jsonb required, `invoice_id` uuid → invoices, `sales_invoice_id` uuid → sales_invoices, `from_name` text, `reply_to` text
 
 Rules: none, so only the system can reach it. Indexes: email_outbox_pkey, outbox_due, outbox_recent.
 
@@ -649,6 +649,36 @@ Rules: read_all (select). Indexes: roles_pkey.
 `id` bigint required, `organisation_id` uuid → organisations, `user_id` uuid → users, `target_type` text required, `target_id` uuid required, `code` text required, `created_at` timestamp with time zone required
 
 Rules: r (select). Indexes: safety_signals_pkey, safety_signals_target_type_target_id_code_key, signals_org.
+
+## sales_clients
+
+`id` uuid required, `organisation_id` uuid required → organisations, `name` text required, `email` text, `address` text, `vat_number` text, `registration_number` text, `created_at` timestamp with time zone required, `updated_at` timestamp with time zone required
+
+Rules: r (select). Indexes: sales_clients_org, sales_clients_pkey.
+
+## sales_counters
+
+`organisation_id` uuid required → organisations, `kind` text required, `last` integer required
+
+Rules: none, so only the system can reach it. Indexes: sales_counters_pkey.
+
+## sales_details
+
+`organisation_id` uuid required → organisations, `legal_name` text required, `registration_number` text, `address` text required, `email` text, `phone` text, `vat_registered` boolean required, `vat_number` text, `vat_rate` numeric(5,2) required, `prices_include_vat` boolean required, `currency` character(3) required, `bank_name` text, `bank_account_name` text, `bank_account_number` text, `bank_branch_code` text, `bank_swift` text, `other_payment` text, `payment_days` integer required, `note` text, `prefix` text required, `updated_by` uuid → users, `updated_at` timestamp with time zone required
+
+Rules: r (select). Indexes: sales_details_pkey.
+
+## sales_invoices
+
+`id` uuid required, `organisation_id` uuid required → organisations, `kind` text required, `number` text, `status` text required, `client_id` uuid → sales_clients, `project_id` uuid → projects, `client_org` uuid → organisations, `credits` uuid → sales_invoices, `reason` text, `issued_on` date, `due_on` date, `currency` character(3) required, `reference` text, `note` text, `lines` jsonb required, `vat_registered` boolean, `prices_include_vat` boolean, `vat_rate` numeric(5,2), `net_minor` bigint required, `vat_minor` bigint required, `total_minor` bigint required, `credited_minor` bigint required, `paid_minor` bigint required, `seller` jsonb, `buyer` jsonb, `sent_at` timestamp with time zone, `sent_count` integer required, `reminded_at` timestamp with time zone, `created_by` uuid → users, `issued_by` uuid → users, `created_at` timestamp with time zone required, `updated_at` timestamp with time zone required
+
+Rules: r (select). Indexes: sales_invoices_client, sales_invoices_credits, sales_invoices_org, sales_invoices_organisation_id_number_key, sales_invoices_pkey, sales_invoices_project, sales_invoices_received.
+
+## sales_payments
+
+`id` uuid required, `invoice_id` uuid required → sales_invoices, `organisation_id` uuid required → organisations, `paid_on` date required, `amount_minor` bigint required, `how` text required, `reference` text, `created_by` uuid → users, `created_at` timestamp with time zone required
+
+Rules: r (select). Indexes: sales_payments_invoice, sales_payments_pkey.
 
 ## saved_opportunities
 

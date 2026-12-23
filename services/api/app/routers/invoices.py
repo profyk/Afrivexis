@@ -104,7 +104,7 @@ class CompanyIn(In):
     bank_account_name: Optional = None
     bank_account_number: Annotated[str, StringConstraints(strip_whitespace=True, pattern=r"^[0-9 ]{5,24}$")] | None = None
     bank_branch_code: Annotated[str, StringConstraints(strip_whitespace=True, pattern=r"^\d{6}$")] | None = None
-    bank_swift: Annotated[str, StringConstraints(strip_whitespace=True, to_upper=True, pattern=r"^[A-Z]{6}[A-Z0-9]{2}([A-Z0-9]{3})?$")] | None = None
+    bank_swift: Annotated[str, StringConstraints(strip_whitespace=True, to_upper=True, pattern=r"^[A-Za-z]{6}[A-Za-z0-9]{2}([A-Za-z0-9]{3})?$")] | None = None
     payment_days: int = Field(7, ge=0, le=90)
     note: Annotated[str, StringConstraints(strip_whitespace=True, max_length=500)] | None = None
 

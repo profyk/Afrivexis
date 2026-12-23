@@ -1,4 +1,4 @@
-"""Draws an invoice on A4 in the Afrivexis look. It gets the answer of `invoices.view`, so the PDF and the page always say the same."""
+"""Draws an invoice on A4. Ours has the Afrivexis head; a merchant's has the merchant's own name. It gets the answer of `invoices.view` or `sales.view`, so the PDF and the page always say the same."""
 from __future__ import annotations
 
 from datetime import UTC, datetime, time
@@ -16,10 +16,22 @@ LEFT, RIGHT, WIDE = 18, 192, 174
 
 class Paper(FPDF):
     foot = ""
+    brand: dict[str, Any] = {}  # noqa: RUF012 - set for each paper before it is drawn
 
     def header(self) -> None:
         self.set_fill_color(*NAVY)
-        if self.page_no() == 1:
+        if self.page_no() == 1 and not self.brand.get("ours"):  # no Afrivexis mark, so nobody thinks that we ask for the money
+            self.set_font("head", size=19)
+            lines = self.multi_cell(WIDE, 9, self.brand["name"], dry_run=True, output="LINES")[:2]
+            h = 16 + 9 * len(lines)
+            self.rect(0, 0, 210, h, "F")
+            self.set_fill_color(*GOLD)
+            self.rect(0, h, 210, 1.2, "F")
+            self.set_text_color(255, 255, 255)
+            for i, t in enumerate(lines):
+                self.text(LEFT, 15 + 9 * i, t)
+            self.set_y(h + 13)
+        elif self.page_no() == 1:
             self.rect(0, 0, 210, 34, "F")
             self.image(ASSETS / "mark.png", 17, 8, 18, alt_text="Afrivexis")
             self.set_text_color(255, 255, 255)
@@ -65,6 +77,7 @@ def pairs(p: Paper, x: float, w: float, rows: list[list[str]], label: float = 32
 
 def draw(v: dict[str, Any]) -> bytes:
     p = Paper(format="A4")
+    p.brand = v["brand"]
     p.add_font("head", fname=ASSETS / "Lexend-SemiBold.ttf")
     p.add_font("body", fname=ASSETS / "NotoSans-Regular.ttf")
     p.add_font("body", "B", ASSETS / "NotoSans-Bold.ttf")
@@ -75,7 +88,7 @@ def draw(v: dict[str, Any]) -> bytes:
     p.set_lang("en-ZA")
     if v["issued_on"]:
         p.set_creation_date(datetime.combine(v["issued_on"], time(12), UTC))
-    p.foot = f"{v['seller']['name']} · {v['title']} {v['number'] or 'draft'}"
+    p.foot = f"{v['seller']['name']} · {v['title']} {v['number'] or 'draft'}" + (f" · {v['foot']}" if v.get("foot") else "")
     p.add_page()
 
     top = p.get_y()
@@ -164,11 +177,11 @@ def draw(v: dict[str, Any]) -> bytes:
         p.room(22 + 5 * len(v["pay"]))
         p.set_y(p.get_y() + 6)
         p.words(LEFT, WIDE, "How to pay", 12.5, "head", colour=NAVY, h=7)
-        p.words(LEFT, WIDE, "Pay by bank transfer and use the reference below, so we can match your payment.", colour=SOFT)
+        p.words(LEFT, WIDE, v["pay_note"], colour=SOFT)
         p.set_y(p.get_y() + 1.5)
         pairs(p, LEFT, WIDE, v["pay"], 36)
         p.set_y(p.get_y() + 2)
-        p.words(LEFT, WIDE, "Stay safe: if an email says our bank details have changed, do not pay. Sign in to Afrivexis and compare them with this invoice in your account.", 8.5, colour=SOFT, h=4.5)
+        p.words(LEFT, WIDE, v["safe_note"], 8.5, colour=SOFT, h=4.5)
     if v["notes"]:
         p.set_y(p.get_y() + 5)
         for n in v["notes"]:

@@ -1,6 +1,6 @@
 # API endpoints
 
-Made by `scripts/reference.py`. 490 endpoints.
+Made by `scripts/reference.py`. 528 endpoints.
 
 ## Admin
 
@@ -92,6 +92,31 @@ Made by `scripts/reference.py`. 490 endpoints.
 | POST | `/api/v1/my-campaigns/{cid}/status` | Move |
 | GET | `/api/v1/desk/campaigns` | Queue |
 | POST | `/api/v1/desk/campaigns/{cid}` | Review |
+
+## Client invoices
+
+| Method | Address | What it does |
+|---|---|---|
+| GET | `/api/v1/organisations/{org}/sales/details` | Get Details |
+| PUT | `/api/v1/organisations/{org}/sales/details` | These stand on every new invoice. A changed bank account is a common way to steal, so it needs a fresh sign-in and every Owner hears about it. |
+| GET | `/api/v1/organisations/{org}/sales/clients` | Clients |
+| POST | `/api/v1/organisations/{org}/sales/clients` | Add Client |
+| PUT | `/api/v1/organisations/{org}/sales/clients/{cid}` | Set Client |
+| DELETE | `/api/v1/organisations/{org}/sales/clients/{cid}` | Drop Client |
+| GET | `/api/v1/organisations/{org}/sales/received` | Received |
+| GET | `/api/v1/organisations/{org}/sales/jobs` | Agreed jobs this merchant works on, to start an invoice from. |
+| GET | `/api/v1/organisations/{org}/sales/export` | All sent invoices and credit notes of one year, for the bookkeeper. |
+| GET | `/api/v1/organisations/{org}/sales` | Listing |
+| POST | `/api/v1/organisations/{org}/sales` | Create |
+| GET | `/api/v1/client-invoices/{iid}` | One |
+| PUT | `/api/v1/client-invoices/{iid}` | Change |
+| DELETE | `/api/v1/client-invoices/{iid}` | Drop |
+| GET | `/api/v1/client-invoices/{iid}/pdf` | One Pdf |
+| POST | `/api/v1/client-invoices/{iid}/send` | Gives a draft its number and sends it. For one that was already sent, sends it again. |
+| POST | `/api/v1/client-invoices/{iid}/remind` | A friendly reminder, at most once in three days, so nobody is flooded. |
+| POST | `/api/v1/client-invoices/{iid}/payments` | Pay |
+| DELETE | `/api/v1/client-invoices/{iid}/payments/{pid}` | For a payment that was recorded by mistake. |
+| POST | `/api/v1/client-invoices/{iid}/credit` | Credit |
 
 ## Companies
 

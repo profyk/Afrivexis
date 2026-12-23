@@ -36,7 +36,7 @@ async def send_email(client: httpx.AsyncClient, row: dict[str, Any], brand: dict
         log.info("email not sent (no RESEND_API_KEY): %s", row["template"] or row["category"])
         return "local"
     r = await client.post("https://api.resend.com/emails", headers={"authorization": f"Bearer {settings().resend_api_key}", "idempotency-key": str(row["id"])}, json={
-        "from": mail.sender(row, brand), "to": [row["to_email"]], "subject": row["subject"], "text": mail.plain(row, brand), "html": mail.render(row, brand), **({"reply_to": brand["reply_to"]} if brand["reply_to"] else {}), **({"attachments": [attached]} if attached else {})})
+        "from": mail.sender(row, brand), "to": [row["to_email"]], "subject": row["subject"], "text": mail.plain(row, brand), "html": mail.render(row, brand), **({"reply_to": row.get("reply_to") or brand["reply_to"]} if row.get("reply_to") or brand["reply_to"] else {}), **({"attachments": [attached]} if attached else {})})
     r.raise_for_status()
     return r.json()["id"]
 
@@ -55,7 +55,7 @@ async def emails() -> int:
                     await db.run("update email_outbox set status = 'suppressed' where id = %(i)s", i=row["id"])
                     continue
                 try:
-                    pid = await send_email(client, row, brand, await invoices.attachment(db, row["invoice_id"]) if row["invoice_id"] else None)
+                    pid = await send_email(client, row, brand, await invoices.attachment(db, row["invoice_id"], row["sales_invoice_id"]) if row["invoice_id"] or row["sales_invoice_id"] else None)
                     await db.run("update email_outbox set status = 'sent', sent_at = now(), provider_id = %(p)s, attempts = attempts + 1 where id = %(i)s", p=pid, i=row["id"])
                     sent += 1
                 except (httpx.HTTPError, KeyError, ValueError) as e:
@@ -226,6 +226,10 @@ async def privacy() -> int:
             await db.run("update organisations set status = 'closed', name = 'Closed organisation', registration_number = null, official_url = null where id = %(o)s", o=o["id"])
             for t in ("transport_services", "transport_papers", "company_profiles", "stories", "showcases", "media", "company_offerings", "company_certifications", "company_references", "company_sectors", "compliance_items", "results", "bids", "webhook_endpoints", "api_keys", "invitations", "saved_searches", "billing_profiles"):
                 await db.run(f"delete from {t} where organisation_id = %(o)s", o=o["id"])  # noqa: S608
+            await db.val("select set_config('app.closing_org', %(o)s::text, true)", o=o["id"])
+            # A client on Afrivexis keeps its copy of an invoice, because it needs it for its own taxes.
+            for t in ("sales_payments", "sales_invoices where (client_org is null or status = 'draft') and", "sales_clients", "sales_details"):
+                await db.run(f"delete from {t} {'' if 'where' in t else 'where'} organisation_id = %(o)s", o=o["id"])  # noqa: S608
             await write_audit(db, None, o["id"], "organisation.closed", target=("organisation", o["id"]))
             await files.remove(paths)
             n += 1

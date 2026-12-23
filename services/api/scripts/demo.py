@@ -7,12 +7,13 @@ On staging it also needs DEMO_PASSWORD, a new secret of at least 16 characters, 
 import asyncio
 import os
 from datetime import UTC, date, datetime, timedelta
+from decimal import Decimal
 from urllib.parse import urlsplit
 from uuid import UUID
 
 import httpx
 
-from app import invoices
+from app import invoices, sales
 from app.config import settings
 from app.context import create_account
 from app.db import close_pool, open_pool, transaction
@@ -190,6 +191,18 @@ async def main() -> None:
                 await invoices.issue(db, i["id"], UUID(ids["money"]))
             if paid:
                 await invoices.mark_paid(db, i["id"], invoices.today(), "bank_transfer", "Demo", UUID(ids["money"]))
+        # The same merchant invoices its own clients: one of them is on Afrivexis, through a finished job.
+        await db.insert("sales_details", "organisation_id", organisation_id=works, legal_name="Demo Furniture Works (made up)", registration_number="0000/000000/00", address="14 Demo Road\nPolokwane\n0699", email="accounts@demo.test", vat_registered=True, vat_number="4000000000", prices_include_vat=False,
+                        bank_name="Demo Bank", bank_account_name="Demo Furniture Works", bank_account_number="000000000", bank_branch_code="000000", note="This is a made-up demo record. Do not pay it.")
+        school = (await db.insert("sales_clients", organisation_id=works, name="Demo Primary School", email="school@demo.test", address="2 School Lane\nPolokwane\n0699"))["id"]
+        council = (await db.insert("sales_clients", organisation_id=works, name="Demo City Municipality", email="city@demo.test", address="1 Civic Square\nDemo City"))["id"]
+        for client, job, words, paid in ((council, done, [("Demo: school desk, steel and wood", "240", 69500, "standard"), ("Demo: delivery and fitting", "1", 850000, "standard")], 5_000_000), (school, None, [("Demo: reading table", "6", 129900, "standard")], None), (school, None, [("Demo: repair of chairs", "3.5", 32000, "standard"), ("Demo: donated school books, zero-rated", "1", 45000, "zero")], 0)):
+            i = await db.insert("sales_invoices", organisation_id=works, client_id=client, project_id=job, client_org=city if job else None, currency="ZAR", created_by=ids["owner"], reference="PO-2218" if job else None, lines=invoices.lines_json([sales.line(w, Decimal(q), price, v) for w, q, price, v in words]))
+            if paid is not None:
+                await sales.issue(db, i["id"], UUID(ids["owner"]), email=False)
+            if paid:
+                await db.insert("sales_payments", invoice_id=i["id"], organisation_id=works, paid_on=invoices.today(), amount_minor=paid, how="bank_transfer", reference="Demo deposit", created_by=ids["owner"])
+                await sales.settle(db, i["id"])
         assert fund
     await close_pool()
     print("Demo records added. Every demo account uses", "the secret in DEMO_PASSWORD" if s.environment == "staging" else f"the password: {PASSWORD}")

@@ -70,7 +70,7 @@ Watch these each month: how many visitors join, how many save something in the f
 ## Decisions still open
 
 - **Company details and bank account for invoices.** They stay empty, and no invoice can be sent, until the owner fills them in. See [Workflows](WORKFLOWS.md#invoices-from-afrivexis).
-- **Whether merchants can invoice their own clients.** Asked, not decided, not built.
+- **Whether invoices to clients stay free.** Every merchant has them now. They could become part of a paid plan later.
 - **Whether prices include VAT.** SARS says registration is compulsory once yearly turnover passes R2.3 million, from 1 April 2026 ([SARS](https://www.sars.gov.za/faq/what-is-the-new-threshold-for-vat-registration/)). Decide with an accountant before the first sale. The pricing page says "undecided" until then.
 - **The due diligence fee.** Time a few real checks first, then price the hours.
 - **App sales.** The phone app sells nothing. Apple has its own rules for subscriptions sold in an app, so plans are bought on the website.

@@ -147,6 +147,8 @@ async def view(db: Db, inv: dict[str, Any]) -> dict[str, Any]:
         "amounts_note": {"included": "Amounts include VAT", "excluded": "Amounts are without VAT"}.get(rule) if inv["vat_mode"] == "standard" else None,
         "totals": [[k, cash(v, cur)] for k, v in totals], "total": ["Total credited" if note else "Total", cash(sums["total_minor"], cur)], "after": [[k, cash(v, cur).replace(f"{SIGNS.get(cur, cur + ' ')}-", f"-{SIGNS.get(cur, cur + ' ')}")] for k, v in after],
         "pay": [[k, v] for k, v in (("Bank", s["bank_name"] or empty), ("Account name", s["bank_account_name"] or empty), ("Account number", s["bank_account_number"] or empty), ("Branch code", s["bank_branch_code"] or empty), ("SWIFT", s["bank_swift"]), ("Reference", inv["number"] or "The invoice number")) if v] if not note and status in ("draft", "issued") else None,
+        "brand": {"name": "Afrivexis", "line": "Connecting Africa to Opportunity", "ours": True}, "pay_note": "Pay by bank transfer and use the reference below, so we can match your payment.",
+        "safe_note": "Stay safe: if an email says our bank details have changed, do not pay. Sign in to Afrivexis and compare them with this invoice in your account.",
         "notes": notes, "credit_notes": [{**c, "total": cash(c.pop("total_minor"), cur)} for c in credit], "credits": inv["credits"],
     }
 
@@ -157,11 +159,13 @@ async def pdf(db: Db, inv: dict[str, Any]) -> tuple[str, bytes]:
     return f"Afrivexis-{'credit-note' if inv['kind'] == 'credit_note' else 'invoice'}-{inv['number'] or 'draft'}.pdf", await asyncio.to_thread(draw, v)
 
 
-async def attachment(db: Db, invoice_id: UUID) -> dict[str, str]:
+async def attachment(db: Db, invoice_id: UUID | None, sales_id: UUID | None = None) -> dict[str, str]:
+    """The PDF of our own invoice, or of one from a merchant to a client."""
+    from . import sales
     try:
-        inv = await db.one("select * from invoices where id = %(i)s", i=invoice_id)
+        inv = await db.one(f"select * from {'invoices' if invoice_id else 'sales_invoices'} where id = %(i)s", i=invoice_id or sales_id)  # noqa: S608 - one of two fixed names
         assert inv
-        name, data = await pdf(db, inv)
+        name, data = await (pdf if invoice_id else sales.pdf)(db, inv)
     except Exception as e:
         raise ValueError(f"The PDF could not be made: {type(e).__name__}") from e  # this email fails and is tried again; the others go on
     return {"filename": name, "content": base64.b64encode(data).decode()}
