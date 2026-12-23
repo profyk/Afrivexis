@@ -101,6 +101,8 @@ async def test_staff_add_an_industry_without_code(anon):
 async def test_a_door_closes_with_its_feature(anon):
     paths = [x["path"] for x in (await anon.get("/sectors/logistics"))["tools"]]
     assert "/transport" in paths
+    doors = [x["path"] for x in (await anon.get("/sectors/aviation"))["tools"]]
+    assert len(doors) == len(set(doors)) and doors[0] == "/transport"
     try:
         await sql("update feature_flags set enabled = false where key in ('transport', 'industry_guides') returning 1")
         page = await anon.get("/sectors/logistics")

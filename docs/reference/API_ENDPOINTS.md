@@ -1,6 +1,6 @@
 # API endpoints
 
-Made by `scripts/reference.py`. 539 endpoints.
+Made by `scripts/reference.py`. 547 endpoints.
 
 ## Admin
 
@@ -644,8 +644,16 @@ Made by `scripts/reference.py`. 539 endpoints.
 
 | Method | Address | What it does |
 |---|---|---|
-| GET | `/api/v1/sectors/{code}` | Sector |
+| GET | `/api/v1/sectors/{code}` | Everything Afrivexis holds about one industry. A part of an industry also shows what its parent says. |
 | PUT | `/api/v1/admin/sectors/{sid}/page` | Edit Page |
+| GET | `/api/v1/admin/industries` | Everything staff can change about an industry, also what is hidden or late. |
+| POST | `/api/v1/admin/industry-facts` | Add Fact |
+| PUT | `/api/v1/admin/industry-facts/{fid}` | Change Fact |
+| PUT | `/api/v1/admin/sectors/{sid}/needs/{other}` | Link |
+| DELETE | `/api/v1/admin/sectors/{sid}/needs/{other}` | Unlink |
+| POST | `/api/v1/admin/sectors/{sid}/doors` | Add Tool |
+| PUT | `/api/v1/admin/sectors/{sid}/doors/{tid}` | Change Tool |
+| DELETE | `/api/v1/admin/sectors/{sid}/doors/{tid}` | Drop Tool |
 | GET | `/api/v1/admin/sector-fields` | Fields |
 | POST | `/api/v1/admin/sector-fields` | Add Field |
 | PUT | `/api/v1/admin/sector-fields/{fid}` | The key and type never change, so answers already given keep their meaning. |
