@@ -16,7 +16,7 @@ router = APIRouter(prefix="/trade", tags=["trade"])
 desk = APIRouter(prefix="/desk/trade", tags=["trade"])
 Code = Annotated[str, Field(pattern="^[A-Z]{2}$")]
 Link = Annotated[str, Field(pattern="^https://", max_length=500)]
-Topic = Literal["trade", "transport", "farming", "farm_help"]
+Topic = Literal["trade", "transport", "farming", "farm_help", "minerals_find", "minerals_start", "invention"]
 CURRENT = "active and check_again_on >= current_date"
 
 
@@ -186,7 +186,7 @@ async def _save_rule(ctx: Ctx, body: RuleIn, rid: UUID | None) -> dict[str, Any]
         if body.area_code and not await db.val("select 1 from trade_areas where code = %(c)s", c=body.area_code):
             raise invalid("area_code", "Choose one of the agreements.")
         if rid is None:
-            if await db.val("select count(*) from trade_rules") >= 200:
+            if await db.val("select count(*) from trade_rules") >= 500:
                 raise conflict("too_many", "Remove a rule before you add another.")
             rid = (await db.insert("trade_rules", code=f"added_{uuid4().hex[:12]}", **row))["id"]
         elif not await db.run(f"update trade_rules set {', '.join(f'{k} = %({k})s' for k in row)}, updated_at = now() where id = %(rid)s", rid=rid, **row):  # noqa: S608

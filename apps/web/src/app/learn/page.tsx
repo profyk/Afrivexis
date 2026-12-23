@@ -5,7 +5,7 @@ import { LessonRow } from "@afrivexis/ui/lists";
 import { Empty, PageHead } from "@afrivexis/ui/ui";
 import { maybe, meta, NONE } from "@afrivexis/ui/lib/server";
 export const metadata: Metadata = { title: "Lessons", description: "Short, plain lessons on money, business, bidding and skills.", alternates: { canonical: "/learn" } };
-const TOPIC: Record<string, string> = { living: "Everyday money and skills", start: "Finding and testing an idea", compliance: "Registering and papers", money: "Business money", growth: "Growing", tenders: "Tenders" };
+const TOPIC: Record<string, string> = { living: "Everyday money and skills", start: "Finding and testing an idea", compliance: "Registering and papers", money: "Business money", growth: "Growing", tenders: "Tenders", mining: "Mining and minerals" };
 export default async function Learn() {
   const [l, m] = await Promise.all([maybe<PageOf>("/content?kind=lesson&size=50", NONE), meta()]);
   const topics = [...new Set(l.items.map((x) => x.topic ?? "other"))].sort((a, b) => Object.keys(TOPIC).indexOf(a) - Object.keys(TOPIC).indexOf(b));

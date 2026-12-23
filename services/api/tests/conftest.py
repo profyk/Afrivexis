@@ -23,7 +23,7 @@ from app.db import close_pool, open_pool, transaction
 from app.main import app
 
 KEEP = {"country_config", "country_regions", "sectors", "permissions", "roles", "role_permissions", "journey_steps", "metric_definitions", "subscription_plans", "plan_entitlements", "service_fees", "feature_flags", "groups", "sector_fields", "readiness_items", "ui_languages",
-        "data_sources", "system_settings", "site_fields", "site_changes", "legal_documents", "diligence_templates", "compliance_register", "articles", "article_sources", "access_areas", "billing_details", "email_templates", "support_replies", "trade_areas", "trade_area_members", "trade_rules", "transport_requirements", "farm_requirements"}
+        "data_sources", "system_settings", "site_fields", "site_changes", "legal_documents", "diligence_templates", "compliance_register", "articles", "article_sources", "access_areas", "billing_details", "email_templates", "support_replies", "trade_areas", "trade_area_members", "trade_rules", "transport_requirements", "farm_requirements", "minerals", "mineral_places"}
 
 
 @pytest.fixture(scope="session", autouse=True)
@@ -31,7 +31,7 @@ async def database():
     await open_pool()
     async with transaction() as db:
         await db.run("set local session_replication_role = replica")
-        for t, c in (("feature_flags", "updated_by"), ("system_settings", "updated_by"), ("compliance_register", "owner_user"), ("readiness_items", "checked_by"), ("ui_languages", "checked_by"), ("email_templates", "updated_by"), ("billing_details", "updated_by"), ("support_replies", "created_by"), ("trade_areas", "updated_by"), ("trade_rules", "updated_by")):
+        for t, c in (("feature_flags", "updated_by"), ("system_settings", "updated_by"), ("compliance_register", "owner_user"), ("readiness_items", "checked_by"), ("ui_languages", "checked_by"), ("email_templates", "updated_by"), ("billing_details", "updated_by"), ("support_replies", "created_by"), ("trade_areas", "updated_by"), ("trade_rules", "updated_by"), ("minerals", "updated_by")):
             await db.run(f"update {t} set {c} = null")
         for r in await db.all("select tablename from pg_tables where schemaname = 'app'"):
             if r["tablename"] not in KEEP:
