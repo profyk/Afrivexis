@@ -208,3 +208,21 @@ test("our team hears a business before it decides about a problem", async ({ pag
   await s.getByLabel("What happens with the job?").selectOption("end"); await expect(s.getByLabel("Measure").getByRole("option", { name: "Ban from Afrivexis" })).toHaveCount(0); await s.getByLabel("Your decision, in plain words").fill("The school closed, so nobody is to blame."); await s.getByRole("button", { name: "Save the decision" }).click(); await expect(staff.getByText("This case is closed, so the job is private again.")).toBeVisible();
   await owner.reload(); await expect(owner.getByText("This job was closed without a finish")).toBeVisible(); await expect(owner.getByText("It does not count against you.")).toBeVisible(); await page.close();
 });
+
+test("a seller from abroad adds a product, staff approve it, and a buyer finds it after the African one and asks", async ({ browser }) => {
+  const name = `Demo maize mill ${unique()}`, seller = await as(browser, "seller"), admin = await as(browser, "admin"), buyer = await as(browser, "buyer");
+  await seller.goto(`${PORTAL}/orgs`); const base = PORTAL + (await seller.getByRole("main").getByRole("link", { name: "Demo Global Mills" }).getAttribute("href"));
+  await seller.goto(`${base}/selling`); await expect(seller.getByText("African buyers can see you")).toBeVisible(); await seller.getByRole("button", { name: "Add a product" }).click(); const f = dialog(seller);
+  await f.getByLabel("Product or machine").fill(name); await f.getByLabel("Sector").selectOption({ label: "Agriculture and food" }); await f.getByLabel("What it does, and what comes with it").fill("A made-up mill for this test.");
+  await f.getByLabel("African countries you deliver to").selectOption("ZA"); await f.getByLabel("What the price covers").selectOption("CIF"); await f.getByLabel("Price from").fill("3900"); await f.getByRole("button", { name: "Save" }).click();
+  await expect(f.getByText("Confirm that the product is real").first()).toBeVisible(); await f.getByLabel("This product is real, ours to sell and legal to export").check(); await f.getByRole("button", { name: "Save" }).click(); await expect(seller.getByText(name).first()).toBeVisible();
+  const mine = buyer; await mine.goto(`/products?q=${encodeURIComponent(name)}`); await expect(mine.getByRole("link", { name })).toHaveCount(0);
+
+  await admin.goto(`${ADMIN}/admin/products`); const card = admin.getByRole("listitem").filter({ has: admin.getByRole("heading", { name }) }); await card.getByRole("button", { name: "Approve" }).click(); const d = dialog(admin);
+  await d.getByLabel("I read everything and looked at every picture").check(); await d.getByLabel(/It may be sold/).check(); await d.getByLabel("Reason").fill("A real product in this test"); await d.getByRole("button", { name: "Save" }).click(); await expect(card).toHaveCount(0);
+
+  const heads = mine.getByRole("heading", { level: 2 }).filter({ hasText: /^From/ }); await expect(async () => { await mine.goto("/products?q=maize+mill"); await expect(heads).toHaveText(["From African suppliers", "From international sellers"], { timeout: 1000 }); await expect(mine.getByRole("link", { name })).toBeVisible({ timeout: 1000 }); }).toPass({ timeout: 90_000, intervals: [5000] }); // public pages may be a minute old
+  await mine.getByRole("link", { name }).click(); await expect(mine.getByRole("heading", { name: "Before you buy from abroad" })).toBeVisible(); await expect(mine.getByRole("heading", { name: "African suppliers of something similar" })).toBeVisible();
+  await mine.getByRole("button", { name: "Ask the seller" }).click(); await expect(dialog(mine).getByLabel("Your question")).toHaveValue(new RegExp(name)); await dialog(mine).getByRole("button", { name: "Send request" }).click();
+  await seller.goto(`${base}/connections`); await expect(seller.getByText(`We are interested in: ${name}`)).toBeVisible();
+});

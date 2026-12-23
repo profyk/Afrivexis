@@ -30,6 +30,7 @@ class RfqIn(In):
     title: Short
     description: Text
     visibility: Literal["public", "invited"] = "invited"
+    international: bool = False  # whether checked sellers outside Africa may quote as well
     country_code: str
     delivery: Literal["supplier_delivers", "buyer_collects", "separate_transport"] = "supplier_delivers"
     delivery_location: str | None = None
@@ -76,6 +77,17 @@ async def _rfq(ctx: Ctx, rid: UUID, buyer: bool = False, lock: bool = False) -> 
     return r
 
 
+async def _may_quote(ctx: Ctx, r: dict[str, Any], org: UUID) -> None:
+    """African suppliers may always answer. A seller from abroad needs the buyer's yes, a valid company check and a plan."""
+    async with ctx.db.system() as db:
+        o = await db.one("select international, app.may_sell_here(id) as open from organisations where id = %(o)s", o=org)
+    if o and o["international"]:
+        if not r["international"]:
+            raise forbidden("The buyer asked for African suppliers only.")
+        if not o["open"]:
+            raise forbidden("Finish your company check and your plan before you quote.")
+
+
 async def _children(ctx: Ctx, rid: UUID, body: RfqIn) -> None:
     await ctx.db.run("delete from rfq_items where rfq_id = %(r)s", r=rid)
     await ctx.db.run("delete from rfq_sectors where rfq_id = %(r)s", r=rid)
@@ -113,7 +125,7 @@ async def transport(rid: UUID, ctx: User):
         raise conflict("not_open", "This request is no longer open.")
     if old := await ctx.db.one("select id, ref, status from rfqs where goods_rfq_id = %(r)s and status <> 'cancelled'", r=rid):
         return old
-    row = await ctx.db.insert("rfqs", "id, ref, status", organisation_id=r["organisation_id"], created_by=ctx.uid, goods_rfq_id=rid, title=f"Transport for: {r['title']}"[:200], country_code=r["country_code"], currency=r["currency"], closes_at=r["closes_at"], visibility=r["visibility"],
+    row = await ctx.db.insert("rfqs", "id, ref, status", organisation_id=r["organisation_id"], created_by=ctx.uid, goods_rfq_id=rid, title=f"Transport for: {r['title']}"[:200], country_code=r["country_code"], currency=r["currency"], closes_at=r["closes_at"], visibility=r["visibility"], international=r["international"],
         description=f"Collect the goods listed below and deliver them.\nCollect from: {r['collect_from'] or 'to be confirmed'}\nDeliver to: {r['delivery_location'] or 'to be confirmed'}\nAdd the weight, size and collection date before you send this request.", collect_from=r["collect_from"], delivery_location=r["delivery_location"])
     await ctx.db.run("insert into rfq_items (rfq_id, description, quantity, unit, sort) select %(n)s, description, quantity, unit, sort from rfq_items where rfq_id = %(r)s", n=row["id"], r=rid)
     await ctx.db.run("insert into rfq_sectors select %(n)s, id from sectors where code = 'logistics'", n=row["id"])
@@ -148,9 +160,9 @@ async def invite(rid: UUID, body: InviteIn, ctx: User):
     if r["status"] not in ("draft", "open"):
         raise conflict("not_open", "This request is no longer open.")
     async with ctx.db.system() as db:
-        good = [x["id"] for x in await db.all("select id from public_companies where id = any(%(i)s) and supplies and id <> %(o)s", i=body.organisation_ids, o=r["organisation_id"])]
+        good = [x["id"] for x in await db.all("select id from public_companies where id = any(%(i)s) and supplies and id <> %(o)s and (%(all)s or not international)", i=body.organisation_ids, o=r["organisation_id"], all=r["international"])]
     if not good:
-        raise not_found("A published supplier")
+        raise not_found("A published supplier who may quote")
     added = [o for o in good if await ctx.db.run("insert into rfq_invitations (rfq_id, organisation_id, invited_by) values (%(r)s, %(o)s, %(u)s) on conflict do nothing", r=rid, o=o, u=ctx.uid)]
     await ctx.audit("rfq.invited", org=r["organisation_id"], target=("rfq", rid), changes={"suppliers": added})
     if r["status"] == "open":
@@ -209,7 +221,7 @@ async def compare(rid: UUID, ctx: User):
     tracked = await ctx.on("projects")
     async with ctx.db.system() as db:
         for q in rows:
-            q["supplier"] = await db.one("select o.id, o.name, o.verification_level, o.verified_on, c.slug from organisations o join company_profiles c on c.organisation_id = o.id where o.id = %(o)s", o=q["organisation_id"])
+            q["supplier"] = await db.one("select o.id, o.name, o.verification_level, o.verified_on, o.international, o.country_code, c.slug from organisations o join company_profiles c on c.organisation_id = o.id where o.id = %(o)s", o=q["organisation_id"])
             q["record"] = await jobs.record(db, q["organisation_id"]) if tracked else None
             q["items"] = await db.all("select rfq_item_id, unit_price, note from quotation_items where quotation_id = %(q)s", q=q["id"])
             q["files"] = await db.all("select f.id, f.filename from quotation_files x join files f on f.id = x.file_id where x.quotation_id = %(q)s", q=q["id"])
@@ -274,7 +286,7 @@ async def _record_job(ctx: Ctx, r: dict[str, Any], q: dict[str, Any]) -> dict[st
 @router.get("/rfqs")
 async def public_list(ctx: User, q: str | None = None, sector_id: UUID | None = None, country: str | None = None, page: Page = 1, size: Size = 20):
     await ctx.feature("rfqs")
-    data = await ctx.db.page("""select r.id, r.ref, r.title, r.organisation_id, r.country_code, r.delivery_location, r.closes_at, r.currency, r.status, count(*) over() as total_ from rfqs r where r.visibility = 'public' and r.status = 'open' and r.closes_at > now()
+    data = await ctx.db.page("""select r.id, r.ref, r.title, r.organisation_id, r.country_code, r.delivery_location, r.closes_at, r.currency, r.status, r.international, count(*) over() as total_ from rfqs r where r.visibility = 'public' and r.status = 'open' and r.closes_at > now()
         and (%(q)s::text is null or to_tsvector('english', r.title || ' ' || r.description) @@ websearch_to_tsquery('english', %(q)s)) and (%(c)s::text is null or r.country_code = %(c)s)
         and (%(s)s::uuid is null or exists (select 1 from rfq_sectors x join sectors s on s.id = x.sector_id where x.rfq_id = r.id and %(s)s in (s.id, s.parent_id))) order by r.closes_at""", page, size, q=q, s=sector_id, c=country)
     async with ctx.db.system() as db:
@@ -342,6 +354,7 @@ async def ask(rid: UUID, body: QuestionIn, ctx: User):
         raise conflict("not_open", "This request is closed.")
     if r["organisation_id"] == body.organisation_id:
         raise forbidden("You cannot ask a question on your own request.")
+    await _may_quote(ctx, r, body.organisation_id)
     await ctx.limit("question", 20, 3600)
     row = await ctx.db.insert("clarifications", rfq_id=rid, asked_by=ctx.uid, **body.model_dump())
     await notify_org(ctx.db, r["organisation_id"], "rfq.manage", "rfqs", f"A supplier asked a question: {r['title']}", body.question[:500], f"/rfqs/{rid}")
@@ -409,6 +422,7 @@ async def quote(rid: UUID, body: QuoteIn, ctx: User, idempotency_key: Annotated[
         raise forbidden("An organisation cannot quote on its own request.")
     if r["status"] != "open":
         raise conflict("not_open", "This request is closed, so quotations can no longer be sent or changed.")
+    await _may_quote(ctx, r, org)
     lines = {x["id"]: x["quantity"] for x in await ctx.db.all("select id, quantity from rfq_items where rfq_id = %(r)s", r=rid)}
     priced = {i.rfq_item_id: i for i in body.items}
     if set(priced) - set(lines):

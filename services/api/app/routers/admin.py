@@ -43,6 +43,7 @@ async def dashboard(ctx: User):
           (select count(*) from stories where status = 'in_review') + (select count(*) from media m left join stories s on s.id = m.story_id left join showcases w on w.id = m.showcase_id where {WAITING}) as stories,
           (select count(*) from showcases where status = 'in_review') as showcases,
           (select count(*) from project_cases where status in ('open','second','appealed')) as projects,
+          (select count(*) from company_offerings f join organisations o on o.id = f.organisation_id and o.international and o.status = 'active' where f.review_status = 'waiting' and f.is_public) as products,
           (select count(*) from mentor_profiles where status = 'pending') as mentors,
           (select count(*) from contact_messages where status = 'open') as inbox,
           (select count(*) from contact_messages where status in ('open','in_progress') and due_on < current_date) as inbox_late,
@@ -150,7 +151,7 @@ async def suspend_org(org: UUID, body: SuspendIn, ctx: User):
 @router.get("/organisations")
 async def organisations(ctx: User, q: str | None = None, status: str | None = None, institution: Literal["pending", "approved", "refused"] | None = None, page: Page = 1, size: Size = 30):
     await ctx.require_staff("orgs.find")
-    return await ctx.db.page("""select o.id, o.name, o.kind, o.institution_type, o.country_code, o.status, o.verification_level, o.institution_status, o.official_url, o.created_at, count(*) over() as total_ from organisations o
+    return await ctx.db.page("""select o.id, o.name, o.kind, o.institution_type, o.country_code, o.international, o.status, o.verification_level, o.institution_status, o.official_url, o.created_at, count(*) over() as total_ from organisations o
         where app.staff_in('orgs.find', o.country_code) and o.status <> 'closed' and (%(s)s::text is null or o.status = %(s)s) and (%(i)s::text is null or o.institution_status = %(i)s) and (%(q)s::text is null or o.name ilike '%%' || %(q)s || '%%' or o.registration_number = %(q)s) order by o.created_at desc""", page, size, q=q, s=status, i=institution)
 
 
@@ -310,9 +311,32 @@ class CountryIn(In):
 @router.put("/countries/{code}")
 async def country(code: str, body: CountryIn, ctx: User):
     await ctx.require_staff("country.manage")
-    if not await ctx.db.update("country_config", {"code": code.upper()}, body.model_dump(), "code"):
+    if not await ctx.db.update("country_config", {"code": code.upper(), "continent": "Africa"}, body.model_dump(), "code"):
         raise not_found("This country")
     await ctx.audit("country.updated", target=("country", code.upper()), changes={"status": body.status})
+    return {"ok": True}
+
+
+@router.get("/seller-countries")
+async def seller_countries(ctx: User):
+    await ctx.require_staff("country.manage")
+    async with ctx.db.system() as db:
+        return await db.all("select c.code, c.name, c.continent, c.may_sell, (select count(*) from organisations o where o.country_code = c.code and o.international and o.status = 'active') as sellers from country_config c where c.continent <> 'Africa' order by c.name")
+
+
+class SellerCountry(In):
+    may_sell: bool
+    note: Reason
+
+
+@router.put("/seller-countries/{code}")
+async def seller_country(code: str, body: SellerCountry, ctx: User):
+    """Closing a country hides the products of every seller there at once."""
+    await ctx.require_staff("country.manage")
+    async with ctx.db.system() as db:
+        if not await db.run("update country_config set may_sell = %(m)s where code = %(c)s and continent <> 'Africa'", m=body.may_sell, c=code.upper()):
+            raise not_found("This country")
+    await ctx.audit("country.selling", target=("country", code.upper()), changes={"may_sell": body.may_sell}, reason=body.note)
     return {"ok": True}
 
 
@@ -461,7 +485,8 @@ async def grant_plan(body: GrantPlan, ctx: User):
         raise invalid("organisation_id", "Choose one organisation or one person.")
     async with ctx.db.system() as db:
         audience = await db.val("select audience from subscription_plans where code = %(c)s", c=body.plan_code)
-        if audience != ("organisation" if body.organisation_id else "person"):
+        abroad = await db.val("select international from organisations where id = %(o)s", o=body.organisation_id)
+        if audience != ("international" if abroad else "organisation" if body.organisation_id else "person"):
             raise invalid("plan_code", "This plan is for someone else.")
         await db.run("update subscriptions set status = 'ended', ends_at = now() where status = 'active' and (organisation_id = %(o)s or user_id = %(u)s)", o=body.organisation_id, u=body.user_id)
         row = await db.insert("subscriptions", organisation_id=body.organisation_id, user_id=body.user_id, plan_code=body.plan_code, ends_at=body.ends_at, note=body.note, granted_by=ctx.uid)

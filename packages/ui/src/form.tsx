@@ -1,6 +1,6 @@
 "use client";
 import { useId, useRef, useState, type FormEvent, type ReactNode } from "react";
-import { ApiError, clean, fromLocalInput, missing, toLocalInput, type Field, type Option, type Row } from "@afrivexis/shared";
+import { AFRICA, ApiError, clean, fromLocalInput, missing, toLocalInput, type Field, type Option, type Row } from "@afrivexis/shared";
 import { useApp } from "./client";
 
 const none: string[] = [];
@@ -11,6 +11,7 @@ function useOptions(f: Field, country?: string): Option[] {
     case "country": case "countries": {
       const known = new Map<string, string>(meta.countries.map((c: Row) => [c.code, c.name]));
       if (f.kind === "countries") { const n = new Intl.DisplayNames(["en"], { type: "region" }); for (const c of AFRICA) if (!known.has(c)) known.set(c, n.of(c) ?? c); }
+      if (f.world) for (const c of meta.seller_countries ?? []) known.set(c.code, c.name);
       return [...known].map(([value, label]) => ({ value, label })).sort(byName);
     }
     case "region": return meta.regions.filter((r: Row) => !country || r.country_code === country).map((r: Row) => ({ value: r.id, label: r.name }));
@@ -18,7 +19,6 @@ function useOptions(f: Field, country?: string): Option[] {
     default: return f.options ?? [];
   }
 }
-const AFRICA = "DZ AO BJ BW BF BI CV CM CF TD KM CG CD CI DJ EG GQ ER SZ ET GA GM GH GN GW KE LS LR LY MG MW ML MR MU MA MZ NA NE NG RW ST SN SC SL SO ZA SS SD TZ TG TN UG ZM ZW".split(" ");
 
 export function Input({ f, value, onChange, error, country }: { f: Field; value: unknown; onChange: (v: unknown) => void; error?: string; country?: string }) {
   const id = useId(), options = useOptions(f, country);

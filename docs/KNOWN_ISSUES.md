@@ -16,6 +16,9 @@
 | The phone app has no job pages | People follow jobs in the merchant portal, which works on a phone | On the roadmap |
 | Signed papers are recorded by number | A certificate can't be attached while file upload is off | Connect a virus scanner |
 | The job rules are a draft | Bans and public records of unfinished work carry legal risk | A lawyer checks them before launch |
+| The phone app has no product search | It labels sellers from outside Africa and opens products on the website | On the [roadmap](ROADMAP.md) |
+| Import advice is general, with details for South Africa only | A buyer elsewhere is told to ask their own customs office | A researcher adds each country before it opens |
+| Sanctions lists are checked by hand | A listed company could be missed between yearly checks | Agree with a lawyer which lists apply, then choose a checking service |
 | File upload is off | Company papers can be listed with dates, not attached | Connect a virus scanner |
 | WhatsApp message format is unconfirmed | Alerts could be refused by Meta | Try with Meta's test number before turning it on |
 | Four languages are drafts | Wording may be wrong | A fluent speaker checks each in the admin panel |

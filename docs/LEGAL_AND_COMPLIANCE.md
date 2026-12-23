@@ -22,6 +22,7 @@ The live version of this list is in the admin panel under **Legal and compliance
 | Investor introductions | FAIS Act and the Companies Act rules on public offers |
 | Bank and insurer campaigns | Financial advertising rules and licence details |
 | Paid plans | Refunds, renewals, VAT and consumer law |
+| Sellers from outside Africa | Who is responsible for a product a buyer finds here, which sanctions lists must be checked, the terms these sellers sign, and VAT on their fee |
 | Paid introductions of workers to employers | Whether employment agency rules apply |
 
 Also check the trade mark for the name, and buy the domain names early.

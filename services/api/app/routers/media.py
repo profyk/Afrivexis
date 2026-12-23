@@ -9,7 +9,7 @@ from ..errors import not_found
 PLACE = Literal["company", "offering", "opportunity", "story", "project", "showcase"]
 PERMISSION = {"opportunity": "opps.submit", "project": "projects.manage"}  # everything else: company.edit
 SHOW = "m.id, m.kind, m.about, m.path, m.width, m.height, m.size_bytes, m.small_bytes, m.provider, m.video_id, m.seconds, m.offering_id, m.stage"
-WHERE = {"company": "m.organisation_id = %(i)s and num_nonnulls(m.story_id, m.opportunity_id, m.offering_id, m.project_id, m.showcase_id) = 0", "products": "m.organisation_id = %(i)s and m.offering_id is not null", "opportunity": "m.opportunity_id = %(i)s", "story": "m.story_id = %(i)s", "showcase": "m.showcase_id = %(i)s"}
+WHERE = {"company": "m.organisation_id = %(i)s and num_nonnulls(m.story_id, m.opportunity_id, m.offering_id, m.project_id, m.showcase_id) = 0", "product": "m.offering_id = %(i)s", "products": "m.organisation_id = %(i)s and m.offering_id is not null", "opportunity": "m.opportunity_id = %(i)s", "story": "m.story_id = %(i)s", "showcase": "m.showcase_id = %(i)s"}
 
 
 def public_picture(m: dict[str, Any]) -> dict[str, Any]:

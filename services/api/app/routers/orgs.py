@@ -54,9 +54,20 @@ async def create(body: OrgIn, ctx: User):
     if await banned(ctx.db, ctx.uid, body.registration_number):
         raise forbidden(BANNED)
     async with ctx.db.system() as db:
-        if not await db.val("select 1 from country_config where code = %(c)s and status = 'active'", c=body.country_code):
+        place = await db.one("select status, may_sell from country_config where code = %(c)s", c=body.country_code)
+        abroad = bool(place and place["may_sell"] and await ctx.on("international_sellers"))
+        if not abroad and not (place and place["status"] == "active"):
             raise invalid("country_code", "Afrivexis is not open in this country yet.")
-        org = await db.insert("organisations", "*", **body.model_dump(exclude={"sectors", "company_types"}), created_by=ctx.uid, institution_status="pending" if body.kind == "institution" else "not_applicable")
+        vals = body.model_dump(exclude={"sectors", "company_types"})
+        if abroad:  # a seller outside Africa is a registered company that sells, and gives us something to check it by
+            if body.kind != "registered":
+                raise invalid("kind", "Only registered companies can sell from outside Africa.")
+            if not (body.registration_number or "").strip():
+                raise invalid("registration_number", "Give the number in your country’s company register. We check it.")
+            if not body.official_url:
+                raise invalid("official_url", "Give your company’s official website. We check it.")
+            vals |= {"international": True, "supplies": True, "buys": False}
+        org = await db.insert("organisations", "*", **vals, created_by=ctx.uid, institution_status="pending" if body.kind == "institution" else "not_applicable")
         m = await db.insert("organisation_members", organisation_id=org["id"], user_id=ctx.uid)
         await db.run("insert into member_roles values (%(m)s, 'owner')", m=m["id"])
         slug = "".join(c if c.isalnum() else "-" for c in body.name.lower()).strip("-")[:60] or "company"
@@ -64,7 +75,7 @@ async def create(body: OrgIn, ctx: User):
             slug = slug.replace("--", "-")
         if await db.val("select 1 from company_profiles where slug = %(s)s", s=slug):
             slug = f"{slug}-{secrets.token_hex(3)}"
-        await db.insert("company_profiles", "slug", organisation_id=org["id"], slug=slug, operating_countries=[body.country_code], company_types=list(body.company_types))
+        await db.insert("company_profiles", "slug", organisation_id=org["id"], slug=slug, operating_countries=[] if abroad else [body.country_code], company_types=list(body.company_types))
         await db.run("insert into company_sectors select %(o)s, id from sectors where id = any(%(s)s)", o=org["id"], s=body.sectors)
         if body.kind == "institution":
             await db.insert("admin_cases", kind="institution_approval", organisation_id=org["id"], opened_by=ctx.uid, details=body.official_url)
@@ -88,10 +99,10 @@ async def get(org: UUID, ctx: User):
     o = await ctx.db.one("select * from organisations where id = %(o)s", o=org)
     assert o
     o["permissions"] = [r["permission_code"] for r in await ctx.db.all(
-        """select distinct rp.permission_code from organisation_members m join member_roles r on r.membership_id = m.id join role_permissions rp on rp.role_code = r.role_code
-           where m.organisation_id = %(o)s and m.user_id = %(u)s and m.status = 'active'""", o=org, u=ctx.uid)]
+        """select distinct rp.permission_code from organisation_members m join member_roles r on r.membership_id = m.id join role_permissions rp on rp.role_code = r.role_code join permissions p on p.code = rp.permission_code
+           where (p.international or not %(abroad)s) and m.organisation_id = %(o)s and m.user_id = %(u)s and m.status = 'active'""", o=org, u=ctx.uid, abroad=o["international"])]
     async with ctx.db.system() as db:
-        o["plan"] = await db.one("select p.code, p.name from subscriptions s join subscription_plans p on p.code = s.plan_code where s.organisation_id = %(o)s and s.status = 'active'", o=org) or {"code": "business_free", "name": "Business starter"}
+        o["plan"] = await db.one("select p.code, p.name from subscriptions s join subscription_plans p on p.code = s.plan_code where s.organisation_id = %(o)s and s.status = 'active'", o=org) or ({"code": None, "name": "No plan yet"} if o["international"] else {"code": "business_free", "name": "Business starter"})
         o["owners"] = await db.val("select count(*) from organisation_members m join member_roles r on r.membership_id = m.id where m.organisation_id = %(o)s and m.status = 'active' and r.role_code = 'owner'", o=org)
     return o
 
@@ -104,6 +115,13 @@ async def edit(org: UUID, body: OrgEdit, ctx: User):
     assert old
     if old["kind"] == "institution" and vals.get("kind"):
         raise conflict("institution", "An institution stays an institution. Open another account for a business.")
+    if old["international"]:
+        if vals.get("kind", "registered") != "registered" or vals.get("buys") or vals.get("supplies") is False:
+            raise conflict("international", "A seller outside Africa stays a registered company that sells.")
+        if any(k in vals and not vals[k] for k in ("registration_number", "official_url")):
+            raise conflict("international", "We need the registration number and the official website to check your company.")
+        if old["verification_level"] >= 2 and vals.get("official_url", old["official_url"]) != old["official_url"]:
+            raise conflict("verified_details", "This website was checked. Ask for a new check to change it.")
     if old["verification_level"] >= 2 and any(k in vals and vals[k] != old[k] for k in ("name", "registration_number", "kind")):
         raise conflict("verified_details", "This name and number were checked. Ask for a new check to change them.")
     if vals.get("registration_number") and vals["registration_number"] != old["registration_number"] and await banned(ctx.db, ctx.uid, vals["registration_number"]):

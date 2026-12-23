@@ -1,6 +1,7 @@
 # API endpoints
 
 Made by `scripts/reference.py`. 414 endpoints.
+Made by `scripts/reference.py`. 386 endpoints.
 
 ## Admin
 
@@ -21,6 +22,8 @@ Made by `scripts/reference.py`. 414 endpoints.
 | GET | `/api/v1/admin/reviews` | Reviews |
 | POST | `/api/v1/admin/reviews/{what}/{rid}` | Review |
 | PUT | `/api/v1/admin/countries/{code}` | Country |
+| GET | `/api/v1/admin/seller-countries` | Seller Countries |
+| PUT | `/api/v1/admin/seller-countries/{code}` | Closing a country hides the products of every seller there at once. |
 | PUT | `/api/v1/admin/sectors/{sid}` | Sector |
 | GET | `/api/v1/admin/sectors` | Sectors |
 | POST | `/api/v1/admin/sectors` | Add Sector |
@@ -427,6 +430,15 @@ Made by `scripts/reference.py`. 414 endpoints.
 | POST | `/api/v1/desk/projects/cases/{cid}` | Decide |
 | POST | `/api/v1/desk/projects/cases/{cid}/second` | A ban needs two people. The second reads the case again and can say no. |
 | POST | `/api/v1/desk/projects/cases/{cid}/appeal` | Decide Appeal |
+## Products
+
+| Method | Address | What it does |
+|---|---|---|
+| GET | `/api/v1/products` | Search |
+| GET | `/api/v1/products/{pid}` | Product |
+| GET | `/api/v1/organisations/{org}/selling` | The steps a seller from abroad takes before African buyers see anything. |
+| GET | `/api/v1/desk/products` | Queue |
+| POST | `/api/v1/desk/products/{pid}` | Review |
 
 ## Readiness
 

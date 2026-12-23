@@ -43,6 +43,8 @@ async def connect(body: ConnectIn, ctx: User):
     if body.from_org == body.to_org:
         raise invalid("to_org", "Choose another organisation.")
     async with ctx.db.system() as db:
+        if await db.val("select international from organisations where id = %(o)s", o=body.from_org):
+            raise forbidden("Buyers write to you first. You can answer everyone who asks about your products.")
         other = await db.one("select id, name from public_companies where id = %(o)s", o=body.to_org)
         if not other:
             raise not_found("This company")

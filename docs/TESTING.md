@@ -2,9 +2,9 @@
 
 | Command | Where | What it covers |
 |---|---|---|
-| `uv run pytest` | `services/api` | API, permissions, row-level security, closing dates, matching, webhooks, limits, workers. 404 tests, about 45 seconds |
+| `uv run pytest` | `services/api` | API, permissions, row-level security, closing dates, matching, webhooks, limits, workers. 384 tests, about 30 seconds |
 | `pnpm --filter @afrivexis/shared test` | anywhere | Forms, languages, CSV, text reader, next steps. 20 tests |
-| `pnpm e2e` | anywhere, with the local system running | The main journeys and every main page, in all three apps. 39 tests, about 3 minutes |
+| `pnpm e2e` | anywhere, with the local system running | The main journeys and every main page, in all three apps. 43 tests, about 4 minutes |
 | `pnpm --filter @afrivexis/web lint` and `types` | anywhere | Also for `@afrivexis/admin`, `@afrivexis/portal` and `@afrivexis/mobile` |
 
 Backend tests need the local Supabase. They erase what they find, so they only run against a database on your own computer. Set `TEST_DATABASE_URL` to a second local database to keep your demo records.

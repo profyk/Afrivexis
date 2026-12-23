@@ -40,6 +40,21 @@ Everyone who posts has a merchant account: one person, an informal or registered
 
 Mentor pages, ideas and group messages belong to the person, so they need no merchant account.
 
+## Selling to Africa from outside
+
+1. The seller signs up in the merchant portal, chooses "outside Africa" and a country that is open for selling.
+2. The portal page Sell to Africa shows what is left to do: company page, checks, plan, products.
+3. A reviewer does the four checks in the [Verification policy](VERIFICATION_POLICY.md).
+4. The seller adds products: price or "ask for a price", new or used, smallest order, delivery countries and time, warranty and spare parts.
+5. A person reviews each product in the admin panel under Products from abroad. Nobody can approve for their own organisation. A change to the words, price or delivery sends it back.
+6. Products from African suppliers come first in the product search, then sellers from outside Africa with a label. A page from outside also shows African suppliers of something similar.
+7. The buyer reads what to check before importing, then writes to the seller. The seller can't write first.
+8. Buyer and seller agree the contract, payment and delivery directly. Afrivexis never holds the money.
+
+A seller from outside Africa can't post tenders, jobs or news, ask for quotations, or answer a request unless the buyer allowed it.
+
+The switch `international_sellers` stops all of this at once. African suppliers keep their products.
+
 ## Quotations
 
 ```mermaid

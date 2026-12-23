@@ -1,8 +1,8 @@
 -- Every job won through Afrivexis is followed from the agreed dates to proof of the finished work. Also the public gallery of sites and finished work.
-insert into app.permissions (code, scope, description, read_only) values
-  ('projects.read', 'organisation', 'See the jobs the organisation won or gave', true),
-  ('projects.manage', 'organisation', 'Agree dates, send progress and proof, and confirm finished work', false),
-  ('projects.check', 'staff', 'Check proof of finished work and decide cases about jobs', false);
+insert into app.permissions (code, scope, description, read_only, international) values
+  ('projects.read', 'organisation', 'See the jobs the organisation won or gave', true, true),
+  ('projects.manage', 'organisation', 'Agree dates, send progress and proof, and confirm finished work', false, true),
+  ('projects.check', 'staff', 'Check proof of finished work and decide cases about jobs', false, false);
 insert into app.role_permissions (role_code, permission_code)
   select r, 'projects.read' from unnest(array['owner','admin','procurement','sales','finance']) r
   union all select r, 'projects.manage' from unnest(array['owner','admin','procurement','sales']) r
