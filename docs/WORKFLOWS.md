@@ -112,6 +112,16 @@ Edit, preview, send for review, approve, publish now or at a set time. Every ver
 
 Anyone can report a page or message. Staff see urgent reports first, act, record the reason and tell the reporter the outcome. Three separate reports mark a case as urgent. The sender of a flagged message is not accused: the reader gets a caution.
 
+## Help desk and chat
+
+People ask from the Help page or the chat button on the website and in the merchant portal, with or without an account. Each question gets a number, a team and a time by which we aim to answer. Payment questions go to finance, privacy questions to the privacy team, and each team sees only its own. An office sees only its countries. Staff can answer, leave a note only the team sees, pass a question on, or close it. The person gets an email with the answer and can rate the help. Someone without an account opens the chat again from the private link in that email.
+
+The chat always says it is Afrivexis support, shows our hours, and never asks for a password or a payment.
+
+## Inviting an admin
+
+Invite, accept, password, two-step sign-in, recovery codes, in. See [Admin panel](ADMIN_PANEL_AND_MFA.md#joining).
+
 ## Access to private records by support
 
 Support asks with a reason. The organisation's Owner allows it for 60 minutes or refuses. Every look is recorded, and the Owner can read that record.

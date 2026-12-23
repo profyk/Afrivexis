@@ -12,7 +12,8 @@ The code is built. These steps need you, because they need a person's name, mone
 
 ## 2. People
 
-- [ ] Choose two Super Admins, two different people
+- [ ] Make yourself the owner with `scripts.owner set`, then keep your recovery codes on paper in a safe place
+- [ ] Invite the CEO, then the other admins, each after signing a confidentiality agreement
 - [ ] Choose one person who adds notices and another who checks them
 - [ ] Decide who answers messages and urgent safety reports, also at weekends
 
@@ -20,6 +21,8 @@ The code is built. These steps need you, because they need a person's name, mone
 
 - [ ] Terms, privacy notice, PAIA manual, cookies and disclaimer
 - [ ] Information Officer registered, and data agreements signed with providers
+- [ ] Staff contracts, confidentiality, and keeping staff records
+- [ ] Privacy law of each country before an office opens there
 - [ ] Whether investor introductions need a licence
 - [ ] Rules for bank campaigns
 - [ ] VAT: do prices include it?
@@ -42,7 +45,7 @@ Turn on two-step sign-in for each one, and give two people access.
 ## 5. Staging
 
 - [ ] Follow [Deployment](DEPLOYMENT.md)
-- [ ] Send yourself every kind of email
+- [ ] Send yourself every kind of email, and look at it in Gmail, Outlook and on a phone
 - [ ] Import tenders once and compare 50 with the originals
 - [ ] Restore a backup
 - [ ] Install the preview app on two real phones

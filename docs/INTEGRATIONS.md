@@ -19,7 +19,7 @@ The admin panel shows under **System health** which services are connected. A mi
 
 ## Notes
 
-**Resend.** Confirm your domain first (SPF, DKIM and DMARC). Add the webhook `https://<api>/webhooks/resend`, so addresses that bounce or complain are not written to again. In Supabase, set Resend as the SMTP service for sign-in emails.
+**Resend.** Confirm your domain first (SPF, DKIM and DMARC). Add the webhook `https://<api>/webhooks/resend`, so addresses that bounce or complain are not written to again. In Supabase, set Resend as the SMTP service for sign-in emails. All emails share one Afrivexis design. Staff change the wording, sender name and footer under **Email design** in the admin panel. The sign-in emails live in `supabase/templates`, see [Deployment](DEPLOYMENT.md).
 
 **WhatsApp.** Point Meta at `https://<api>/webhooks/whatsapp`. A person links their number by sending a code, and can stop by replying STOP. Alerts use an approved template. Meta charges for utility messages sent outside the 24-hour window after a person writes ([pricing](https://developers.facebook.com/docs/whatsapp/pricing)), so the admin panel has a daily limit per person and a monthly total. Test the template with Meta's test number first: its exact format has not been tried against a real account.
 

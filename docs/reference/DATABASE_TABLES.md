@@ -1,6 +1,12 @@
 # Database tables
 
-Made by `scripts/reference.py`. 142 tables in the private schema `app`. Row-level security is on for every one.
+Made by `scripts/reference.py`. 148 tables in the private schema `app`. Row-level security is on for every one.
+
+## access_areas
+
+`code` text required, `name` text required, `why` text required, `law` text, `url` text, `sort` integer required
+
+Rules: r (select). Indexes: access_areas_pkey.
 
 ## admin_cases
 
@@ -42,7 +48,7 @@ Rules: assistant_staff (select), own (all). Indexes: assistant_queries_pkey, ass
 
 `id` bigint required, `created_at` timestamp with time zone required, `actor_id` uuid, `actor_kind` text required, `organisation_id` uuid, `action` text required, `target_type` text, `target_id` text, `changes` jsonb, `reason` text, `result` text required, `request_id` text
 
-Rules: audit_read (select), audit_write (insert). Indexes: audit_actor, audit_logs_pkey, audit_org, audit_target.
+Rules: audit_read (select), audit_write (insert). Indexes: audit_actor, audit_logs_pkey, audit_org, audit_refused, audit_target.
 
 ## awards
 
@@ -238,15 +244,21 @@ Rules: r (select), w (all). Indexes: diligence_templates_pkey.
 
 ## email_outbox
 
-`id` uuid required, `user_id` uuid → users, `to_email` text required, `category` text required, `subject` text required, `body_text` text required, `link` text, `status` text required, `attempts` integer required, `next_attempt_at` timestamp with time zone required, `provider_id` text, `last_error` text, `created_at` timestamp with time zone required, `sent_at` timestamp with time zone
+`id` uuid required, `user_id` uuid → users, `to_email` text required, `category` text required, `subject` text required, `body_text` text required, `link` text, `status` text required, `attempts` integer required, `next_attempt_at` timestamp with time zone required, `provider_id` text, `last_error` text, `created_at` timestamp with time zone required, `sent_at` timestamp with time zone, `template` text, `button` text, `stream` text required, `events` jsonb required
 
-Rules: none, so only the system can reach it. Indexes: email_outbox_pkey, outbox_due.
+Rules: none, so only the system can reach it. Indexes: email_outbox_pkey, outbox_due, outbox_recent.
 
 ## email_suppressions
 
 `email` text required, `reason` text required, `created_at` timestamp with time zone required
 
 Rules: none, so only the system can reach it. Indexes: email_suppressions_pkey.
+
+## email_templates
+
+`key` text required, `name` text required, `sent_when` text required, `subject` text required, `body` text required, `button` text, `words` text[] required, `updated_by` uuid → users, `updated_at` timestamp with time zone required
+
+Rules: r (select), w (update). Indexes: email_templates_pkey.
 
 ## event_registrations
 
@@ -424,9 +436,9 @@ Rules: notif_mark (update), notif_read (select). Indexes: notifications_pkey, no
 
 ## offices
 
-`id` uuid required, `name` text required, `slug` text required, `region` text required, `country_code` character(2) required → country_config, `city` text required, `address` text, `email` text, `phone` text, `hours` text, `timezone` text required, `covers` text[] required, `lead_user` uuid → users, `status` text required, `is_public` boolean required, `opened_on` date, `created_at` timestamp with time zone required, `updated_at` timestamp with time zone required
+`id` uuid required, `name` text required, `slug` text required, `region` text required, `country_code` character(2) → country_config, `city` text, `address` text, `email` text, `phone` text, `hours` text, `timezone` text required, `covers` text[] required, `lead_user` uuid → users, `status` text required, `is_public` boolean required, `opened_on` date, `created_at` timestamp with time zone required, `updated_at` timestamp with time zone required, `kind` text required, `parent_id` uuid → offices, `goals` text
 
-Rules: office_edit (all), office_public (select). Indexes: offices_pkey, offices_slug_key.
+Rules: office_edit (all), office_public (select). Indexes: offices_parent, offices_pkey, offices_slug_key.
 
 ## opportunities
 
@@ -484,7 +496,7 @@ Rules: partner_rw (all). Indexes: partners_pkey.
 
 ## permissions
 
-`code` text required, `scope` text required, `description` text required, `read_only` boolean required, `international` boolean required
+`code` text required, `scope` text required, `description` text required, `read_only` boolean required, `international` boolean required, `area` text → access_areas, `regional` boolean required, `owner_only` boolean required
 
 Rules: read_all (select). Indexes: permissions_pkey.
 
@@ -554,6 +566,12 @@ Rules: quote_edit (update), quote_make (insert), quote_read (select). Indexes: q
 
 Rules: r (select), w (all). Indexes: readiness_items_pkey.
 
+## recovery_codes
+
+`id` uuid required, `user_id` uuid required → users, `code_hash` text required, `created_at` timestamp with time zone required, `used_at` timestamp with time zone
+
+Rules: none, so only the system can reach it. Indexes: recovery_codes_code_hash_key, recovery_codes_pkey, recovery_codes_user.
+
 ## refused_media
 
 `id` bigint required, `organisation_id` uuid → organisations, `look` bit(64), `provider` text, `video_id` text, `created_at` timestamp with time zone required
@@ -598,7 +616,7 @@ Rules: read_all (select). Indexes: role_permissions_pkey.
 
 ## roles
 
-`code` text required, `scope` text required, `name` text required, `description` text required, `sort` integer required
+`code` text required, `scope` text required, `name` text required, `description` text required, `sort` integer required, `built_in` boolean required, `needs_office` boolean required, `retired_at` timestamp with time zone
 
 Rules: read_all (select). Indexes: roles_pkey.
 
@@ -704,23 +722,23 @@ Rules: sp_edit (all), sp_read (select). Indexes: sponsored_placements_pkey.
 
 Rules: sa_add (insert), sa_read (select). Indexes: staff_announcements_pkey.
 
+## staff_invitations
+
+`id` uuid required, `email` text required, `display_name` text required, `job_title` text required, `role_codes` text[] required, `office_id` uuid → offices, `manager_id` uuid → users, `message` text, `token_hash` text required, `status` text required, `invited_by` uuid required → users, `accepted_by` uuid → users, `expires_at` timestamp with time zone required, `sent_at` timestamp with time zone required, `sent_count` integer required, `created_at` timestamp with time zone required, `answered_at` timestamp with time zone
+
+Rules: r (select). Indexes: one_open_staff_invitation, staff_invitations_pkey, staff_invitations_token_hash_key.
+
 ## staff_profiles
 
-`user_id` uuid required → users, `job_title` text required, `office_id` uuid → offices, `manager_id` uuid → users, `employment` text required, `status` text required, `work_languages` text[] required, `started_on` date, `away_until` date, `updated_at` timestamp with time zone required
+`user_id` uuid required → users, `job_title` text required, `office_id` uuid → offices, `manager_id` uuid → users, `employment` text required, `status` text required, `work_languages` text[] required, `started_on` date, `away_until` date, `updated_at` timestamp with time zone required, `locked_at` timestamp with time zone, `locked_by` uuid → users, `lock_reason` text
 
 Rules: sp_dir (select), sp_manage (all). Indexes: staff_profiles_pkey.
 
-## staff_role_requests
-
-`id` uuid required, `user_id` uuid required → users, `role_code` text required → roles, `requested_by` uuid required → users, `approved_by` uuid → users, `status` text required, `created_at` timestamp with time zone required, `office_id` uuid → offices
-
-Rules: staff_requests_read (select). Indexes: staff_role_requests_pkey.
-
 ## staff_roles
 
-`id` uuid required, `user_id` uuid required → users, `role_code` text required → roles, `granted_by` uuid → users, `created_at` timestamp with time zone required, `ended_at` timestamp with time zone, `office_id` uuid → offices
+`id` uuid required, `user_id` uuid required → users, `role_code` text required → roles, `granted_by` uuid → users, `created_at` timestamp with time zone required, `ended_at` timestamp with time zone, `office_id` uuid → offices, `reviewed_at` timestamp with time zone, `reviewed_by` uuid → users
 
-Rules: staff_roles_read (select). Indexes: one_active_staff_role, staff_roles_pkey.
+Rules: staff_roles_read (select). Indexes: one_active_staff_role, one_owner, staff_roles_pkey.
 
 ## staff_tasks
 
@@ -757,6 +775,24 @@ Rules: sub_read (select). Indexes: one_sub_org, one_sub_user, subscriptions_foun
 `id` uuid required, `organisation_id` uuid required → organisations, `staff_id` uuid required → users, `reason` text required, `status` text required, `approved_by` uuid → users, `starts_at` timestamp with time zone, `ends_at` timestamp with time zone, `created_at` timestamp with time zone required
 
 Rules: support_ask (insert), support_decide (update), support_read (select). Indexes: support_access_pkey.
+
+## support_messages
+
+`id` bigint required, `ticket_id` uuid required → support_tickets, `side` text required, `author_id` uuid → users, `internal` boolean required, `body` text required, `created_at` timestamp with time zone required
+
+Rules: r (select). Indexes: support_messages_pkey, support_messages_ticket.
+
+## support_replies
+
+`id` uuid required, `title` text required, `body` text required, `category` text, `created_by` uuid → users, `updated_at` timestamp with time zone required
+
+Rules: r (select), w (all). Indexes: support_replies_pkey.
+
+## support_tickets
+
+`id` uuid required, `ref` text required, `user_id` uuid → users, `name` text required, `email` text required, `organisation_id` uuid → organisations, `guest_keys` text[] required, `channel` text required, `place` text required, `category` text required, `subject` text required, `status` text required, `priority` text required, `country_code` character(2) → country_config, `office_id` uuid → offices, `assigned_to` uuid → users, `first_reply_due` timestamp with time zone, `first_replied_at` timestamp with time zone, `solved_at` timestamp with time zone, `rating` integer, `rating_note` text, `customer_read_at` timestamp with time zone required, `last_customer_at` timestamp with time zone required, `last_staff_at` timestamp with time zone, `customer_told_at` timestamp with time zone, `created_at` timestamp with time zone required, `updated_at` timestamp with time zone required
+
+Rules: r (select), u (update). Indexes: support_tickets_pkey, support_tickets_ref_key, tickets_member, tickets_mine, tickets_open, tickets_recent.
 
 ## system_settings
 

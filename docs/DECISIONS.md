@@ -6,7 +6,9 @@
 | Expo, Next.js on Vercel, FastAPI on Railway, Supabase, Resend | Profy | Chosen stack |
 | 18 and older, South Africa first, email required | Profy | |
 | Staff see private organisation records only with the Owner's approval | Profy | Trust |
-| At least two Super Admins | Profy | No single point of failure or abuse |
+| One owner, who is the only Super Admin. Everyone else joins by invitation, the CEO first | Profy, 23 December 2026 | Replaces the earlier rule of two Super Admins |
+| Nobody reaches a page or address outside their role | Profy, 23 December 2026 | Trust, and privacy law |
+| One Afrivexis design for every email | Profy, 23 December 2026 | |
 | Institutions start at once, labelled "Institution not confirmed" | Profy | No waiting, still honest |
 | Every feature in the first public release, each with a switch | Profy | Switches that are off wait for something outside the code |
 | Official channels stay the source for government notices | Profy | Afrivexis adds visibility |
@@ -34,7 +36,10 @@
 | One private schema with row-level security behind one API | Build | Two layers that both have to fail before data leaks |
 | Work queues in Postgres instead of a queue service | Build | One less service, and a crash loses nothing |
 | Search in Postgres | Build | Quick at 500,000 notices. Move to a search service when it isn't |
-| Super Admin has no research or moderation work by default | Build | Keeps running the platform apart from judging content |
+| The owner can do every task, and still can't publish their own notice | Build | Full control for the owner, and two people for each notice |
+| Only the owner invites at first. The CEO can be allowed later | Build, told to Profy | A small start |
+| Our own help desk and chat instead of an outside service | Build | Our own look, no extra cost, and no member data with another company |
+| The five African Union regions | Build | A public standard that covers every country |
 | Buyers choose a supplier only after the closing time | Build | The same time for every supplier |
 | Admin panel on the website only | Build | Staff work needs a large screen, and the store app stays simple |
 | No sales inside the phone app | Build | Store rules on subscriptions |

@@ -6,7 +6,7 @@
 |---|---|
 | One company reads another's data | Permission check in the API, then row-level security in the database. Tests try to cross every border |
 | Stolen password | Two-step sign-in, a list of devices, sign-out everywhere, limits on attempts, fresh sign-in for serious actions |
-| A staff member misuses access | Small roles, office borders, a second person for serious decisions, Owner approval for private records, a record nobody can edit |
+| A staff member misuses access | Invitation only, one owner, small roles that open nothing else, office borders, sign-out after a time without use, a second person for serious decisions, Owner approval for private records, a record nobody can edit |
 | Fake tenders and scams | Source link on every notice, human checks, automatic cautions, reports, public warnings |
 | Harmful files | File type check, virus scan, private storage, links that expire. Uploads stay off without a scanner |
 | Pictures and videos from members | Each picture is read and drawn again, so the original file, its hidden details and the place it was taken are never kept. A person looks before the public does. Videos stay with YouTube, Vimeo or Mux and load only after a press |
@@ -23,6 +23,12 @@
 Supabase holds passwords. The API checks the token's signature, issuer, audience and expiry. The website keeps the session in cookies, and the phone app keeps it in the phone's keychain.
 
 The website, the merchant portal and the admin panel have separate addresses, so each has its own cookies. A fault on the public website can't use the session of a staff member, and with `ADMIN_URL` set the API refuses staff requests that a browser sends from any other address. Search engines are kept away from the portal and the admin panel.
+
+Recovery codes are stored only as hashes, work once and are limited in tries. A person who chats without an account gets a private key for that chat, kept in their own browser. Answers about private chats and invitations are never kept by a shared cache.
+
+## One owner
+
+One owner means no second person can misuse full control, and also that nobody else can step in. Lower that risk: recovery codes on paper in a safe place, a second phone, and a sealed note for the person who should take over, with who holds access to the server. `scripts.owner` is the last way back in, so protect the server account as well as the owner's account.
 
 ## Review on 22 December 2026
 

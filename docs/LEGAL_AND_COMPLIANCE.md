@@ -15,6 +15,8 @@ The live version of this list is in the admin panel under **Legal and compliance
 | Terms and disclaimer reviewed | Lawyer |
 | Written confirmation of the tender data licence | National Treasury |
 | Job rules, stops on new work, bans, appeals and public records of unfinished work | Lawyer |
+| Confidentiality agreement for staff (POPIA sections 20 and 21) | Lawyer |
+| Whether the Cybercrimes Act duty to report to the police covers us (section 54) | Lawyer |
 | Seller details required by section 43 of the ECT Act, before the first sale | Lawyer |
 
 | Before a feature opens | Ask a lawyer |
@@ -26,6 +28,20 @@ The live version of this list is in the admin panel under **Legal and compliance
 | Paid introductions of workers to employers | Whether employment agency rules apply |
 
 Also check the trade mark for the name, and buy the domain names early.
+
+## Staff access and regional offices
+
+The admin panel shows these beside each area under **Roles** and in the compliance list. They come from our own reading of public sources, and a lawyer must confirm them.
+
+| Rule | What the panel does |
+|---|---|
+| [POPIA](https://inforegulator.org.za/popia/) sections 19 to 21: safeguards, and staff act only with authority and in confidence | Roles, regions, two-step sign-in, audit record |
+| POPIA section 22: tell the Information Regulator and the people affected after a security compromise, [reported on the eServices Portal](https://inforegulator.org.za/wp-content/uploads/2025/08/Fact-Sheet-on-security-compromises-2.pdf) | Incident desk with a due date |
+| POPIA section 71: no serious decision by a computer alone | A person decides bans and refusals |
+| POPIA section 72: information that leaves South Africa | Listed as a task before an office or a provider abroad starts |
+| Basic Conditions of Employment Act section 31: work records for three years | A task for the people manager |
+| Kenya Data Protection Act, Nigeria Data Protection Act 2023, Ghana Data Protection Act 2012 | A check before an office opens there |
+| AfCFTA and regional trade agreements: a lower duty needs accepted proof of origin | Never promise a lower duty, show the source and the date of the last check |
 
 ## What the system already does for privacy law
 

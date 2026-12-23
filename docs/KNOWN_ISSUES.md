@@ -3,6 +3,10 @@
 | Issue | Effect | What to do |
 |---|---|---|
 | Email, WhatsApp and written AI answers have not been connected | They are tested only with stand-ins | Test each one in staging, see [Launch steps](LAUNCH.md) |
+| One owner | If the owner loses the phone and the codes, only the server script helps | Keep the codes on paper, add a second phone, see [Security](SECURITY.md#one-owner) |
+| The design of emails was checked in a browser only | Outlook or Gmail may show small differences | Send each one to yourself when Resend is connected |
+| The help chat asks for new messages every 5 seconds | Answers show a few seconds late | Accepted. Live updates are on the roadmap |
+| The phone app has no help chat | People use the website or email | On the [roadmap](ROADMAP.md) |
 | The official tender service can't return every notice | On 22 December 2026 it failed for 125 of about 2,150 notices from the past month | The import skips those, counts them as failed and asks again for a week. Tell National Treasury |
 | Tender closing times are read as South African time | The service marks them as UTC, but they gather at the usual local closing hours. Not confirmed by the Treasury | Compare 50 with the originals before launch. If we are wrong, times show two hours early, never late |
 | The first tender import is slow | More than 10 minutes for a month of notices, then about a minute | It runs beside the other jobs, so emails are not held up |

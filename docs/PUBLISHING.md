@@ -4,14 +4,15 @@ Staff change the public website from the admin panel. No developer and no releas
 
 | What | Where in the admin panel | Who approves |
 |---|---|---|
-| Headlines, contact details, company details, footer | Website wording | Reviewer or Super Admin |
-| Notices across the site | Website wording, Notices | Reviewer or Super Admin |
+| Headlines, contact details, company details, footer | Website wording | Another person who may publish |
+| Notices across the site | Website wording, Notices | Another person who may publish |
 | Lessons, guides, help pages and new pages | Pages, lessons and legal | Reviewer |
 | Terms, privacy, cookies, PAIA manual and other legal documents | Pages, lessons and legal | Legal and compliance |
 | Translations | Languages | Someone fluent in the language |
-| Prices, limits and plan names | Plans and prices | Super Admin |
-| Features on or off | Features | Super Admin |
-| Countries, sectors, readiness items | Set-up | Super Admin or content editor |
+| Email wording and look | Email design | Owner or Communications |
+| Prices, limits and plan names | Plans and prices | Owner or Finance manager |
+| Features on or off | Features | Owner |
+| Countries, sectors, readiness items | Set-up | Owner or content editor |
 
 ## The steps
 

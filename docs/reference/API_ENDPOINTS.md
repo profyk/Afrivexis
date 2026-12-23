@@ -1,12 +1,12 @@
 # API endpoints
 
-Made by `scripts/reference.py`. 422 endpoints.
+Made by `scripts/reference.py`. 471 endpoints.
 
 ## Admin
 
 | Method | Address | What it does |
 |---|---|---|
-| GET | `/api/v1/admin/dashboard` | Dashboard |
+| GET | `/api/v1/admin/dashboard` | Only the numbers and queues the person's own role opens, for their own countries. The rest is left out, not hidden on screen. |
 | GET | `/api/v1/admin/users` | Users |
 | GET | `/api/v1/admin/users/{uid}` | User |
 | POST | `/api/v1/admin/users/{uid}/contact` | Reveal |
@@ -36,6 +36,8 @@ Made by `scripts/reference.py`. 422 endpoints.
 | GET | `/api/v1/admin/sponsored` | Sponsored |
 | POST | `/api/v1/admin/sponsored` | Add Sponsored |
 | POST | `/api/v1/admin/sponsored/{sid}/{status}` | Sponsored Status |
+| GET | `/api/v1/admin/finance` | What the plans are worth at list price. No payment runs through Afrivexis yet, so nothing here is income. |
+| GET | `/api/v1/admin/finance/subscriptions` | Subscriptions |
 | GET | `/api/v1/admin/audit` | Audit |
 | GET | `/api/v1/admin/health` | Health |
 
@@ -144,6 +146,17 @@ Made by `scripts/reference.py`. 422 endpoints.
 | POST | `/api/v1/desk/diligence/{did}/finish` | Finish |
 | POST | `/api/v1/desk/diligence/{did}/decide` | Second |
 
+## Email design
+
+| Method | Address | What it does |
+|---|---|---|
+| GET | `/api/v1/desk/email` | Email Overview |
+| PUT | `/api/v1/desk/email/brand` | Set Brand |
+| PUT | `/api/v1/desk/email/templates/{key}` | Set Template |
+| POST | `/api/v1/desk/email/preview` | Shows the email with example words. With `send`, it also goes to the person's own inbox, and to nobody else. |
+| GET | `/api/v1/desk/email/log` | Whether emails arrived. Addresses are shortened and the text is never shown, because it belongs to the member. |
+| POST | `/api/v1/desk/email/log/{eid}/retry` | Retry |
+
 ## Growth
 
 | Method | Address | What it does |
@@ -151,6 +164,34 @@ Made by `scripts/reference.py`. 422 endpoints.
 | GET | `/api/v1/growth/countries/{code}` | Country |
 | GET | `/api/v1/growth/compare` | The latest year available for each country. Years can differ, so each figure carries its own. |
 | GET | `/api/v1/growth/sectors` | What Afrivexis itself holds per sector: open listings and published companies. |
+
+## Help chat
+
+| Method | Address | What it does |
+|---|---|---|
+| GET | `/api/v1/support/info` | Info |
+| POST | `/api/v1/support/tickets` | Ask |
+| GET | `/api/v1/support/tickets` | Mine |
+| GET | `/api/v1/support/tickets/{tid}` | Conversation |
+| POST | `/api/v1/support/tickets/{tid}/messages` | Say |
+| POST | `/api/v1/support/tickets/{tid}/rate` | Rate |
+| POST | `/api/v1/support/tickets/{tid}/solved` | Solved By Member |
+
+## Help desk
+
+| Method | Address | What it does |
+|---|---|---|
+| GET | `/api/v1/desk/support` | Queue |
+| GET | `/api/v1/desk/support/replies` | Replies |
+| POST | `/api/v1/desk/support/replies` | Add Reply |
+| PUT | `/api/v1/desk/support/replies/{rid}` | Edit Reply |
+| DELETE | `/api/v1/desk/support/replies/{rid}` | Drop Reply |
+| GET | `/api/v1/desk/support/settings` | Desk Settings |
+| PUT | `/api/v1/desk/support/settings` | Set Desk |
+| GET | `/api/v1/desk/support/results` | How the desk is doing. People are listed so work can be shared fairly, not to rank them in public. |
+| GET | `/api/v1/desk/support/{tid}` | Ticket |
+| POST | `/api/v1/desk/support/{tid}` | Change |
+| POST | `/api/v1/desk/support/{tid}/messages` | Answer |
 
 ## Impact
 
@@ -217,6 +258,14 @@ Made by `scripts/reference.py`. 422 endpoints.
 | POST | `/api/v1/investment/contacts/{iid}` | Answer |
 | PUT | `/api/v1/investment/checks/{did}/items/{iid}` | The owner says where proof can be found. Staff still check it themselves. |
 
+## Joining the team
+
+| Method | Address | What it does |
+|---|---|---|
+| GET | `/api/v1/staff-invitations/{token}` | See Invitation |
+| POST | `/api/v1/staff-invitations/{token}/accept` | Accept |
+| POST | `/api/v1/staff-invitations/{token}/decline` | Decline |
+
 ## Languages
 
 | Method | Address | What it does |
@@ -252,6 +301,9 @@ Made by `scripts/reference.py`. 422 endpoints.
 | DELETE | `/api/v1/me/calendar` | Stop Calendar |
 | GET | `/api/v1/me/sessions` | Sessions |
 | DELETE | `/api/v1/me/sessions/{sid}` | End Session |
+| GET | `/api/v1/me/recovery-codes` | Recovery Codes |
+| POST | `/api/v1/me/recovery-codes` | Eight codes, shown once. Each works one time, when the phone with the authenticator is lost. New codes stop the old ones. |
+| POST | `/api/v1/me/recover` | After the password, one recovery code removes the lost authenticator. The person then sets up a new one, so an admin still can't work without it. |
 | POST | `/api/v1/me/appeal` | Appeal |
 | POST | `/api/v1/me/export` | Export |
 | POST | `/api/v1/me/delete` | Delete |
@@ -317,11 +369,10 @@ Made by `scripts/reference.py`. 422 endpoints.
 | POST | `/api/v1/admin/offices` | Add Office |
 | PUT | `/api/v1/admin/offices/{oid}` | Edit Office |
 | GET | `/api/v1/admin/offices/{oid}` | The office's own dashboard. Every number is counted from records in the countries it covers. |
-| GET | `/api/v1/admin/staff` | Directory |
+| GET | `/api/v1/admin/regions` | All 55 member states of the African Union, by region: what is open, who covers it and what happens there. Office staff see their own countries. |
+| POST | `/api/v1/admin/regions` | Adds a region's countries as planned, and one planned regional office for them. Nothing opens to the public. |
+| GET | `/api/v1/admin/staff` | Colleagues. Office staff see their own office and the offices below it. Email addresses and roles are for the people who manage the team. |
 | PUT | `/api/v1/admin/staff/{uid}` | Edit Staff |
-| POST | `/api/v1/admin/staff-roles` | Grant |
-| POST | `/api/v1/admin/staff-role-requests/{rid}` | Second Person |
-| POST | `/api/v1/admin/staff-roles/{rid}/end` | End Role |
 | GET | `/api/v1/admin/tasks` | Tasks |
 | POST | `/api/v1/admin/tasks` | Add Task |
 | POST | `/api/v1/admin/tasks/{tid}/status` | Task Status |
@@ -550,6 +601,29 @@ Made by `scripts/reference.py`. 422 endpoints.
 | POST | `/api/v1/my-showcases/{sid}/status` | Move |
 | GET | `/api/v1/desk/showcases` | Queue |
 | POST | `/api/v1/desk/showcases/{sid}` | Review |
+
+## Staff access
+
+| Method | Address | What it does |
+|---|---|---|
+| GET | `/api/v1/admin/staff-invitations` | Invitations |
+| POST | `/api/v1/admin/staff-invitations` | Invite |
+| POST | `/api/v1/admin/staff-invitations/{iid}/send` | A new link, with seven new days. The old link stops working. |
+| POST | `/api/v1/admin/staff-invitations/{iid}/cancel` | Cancel |
+| POST | `/api/v1/admin/staff-roles` | Only for people who are on the team already. New people are invited. |
+| POST | `/api/v1/admin/staff-roles/{rid}/end` | End Role |
+| GET | `/api/v1/admin/access-review` | Every role that has to be looked at again. Access nobody checks is access nobody notices. |
+| POST | `/api/v1/admin/staff-roles/{rid}/keep` | Keep Role |
+| GET | `/api/v1/admin/roles` | Roles |
+| POST | `/api/v1/admin/roles` | Add Role |
+| PUT | `/api/v1/admin/roles/{code}` | Edit Role |
+| POST | `/api/v1/admin/roles/{code}/retire` | Retire Role |
+| GET | `/api/v1/admin/security` | Security |
+| PUT | `/api/v1/admin/security` | Set Rules |
+| POST | `/api/v1/admin/staff/{uid}/lock` | Closes every staff tool for this person at once and signs them out everywhere. Their roles stay, so unlocking is quick. |
+| POST | `/api/v1/admin/staff/{uid}/unlock` | Unlock |
+| POST | `/api/v1/admin/staff/{uid}/reset-two-step` | For a colleague who lost their phone. Speak to them first. They set up a new authenticator at the next sign-in. |
+| GET | `/api/v1/admin/staff/{uid}/activity` | Activity |
 
 ## Stories
 
