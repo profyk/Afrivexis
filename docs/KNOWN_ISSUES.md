@@ -38,11 +38,24 @@
 | Farm papers are checked by phone, one by one | Slow when many farmers join | Ask Milk SA and the Registrar of Animal Identification for a list we can read |
 | A farmer can still list meat or milk as a plain product on its page without papers | Its page shows no confirmed farm papers | Accepted for now. Only Buy from farmers promises confirmed papers |
 | Harvests are not in the phone app, and work only online | A farmer without a connection cannot change an advert | The website works on a phone. The app and WhatsApp updates are on the roadmap |
+| No lawyer has read the mining, oil and gas rules | A paper could be missing or described wrongly | The questions are in the admin panel under Legal and compliance |
+| New mining and petroleum laws are on their way | A text could become old before its check date | Staff read each rule again by its date. The Upstream Petroleum Resources Development Act was signed but had not started when we wrote this |
+| Two texts of the law give different sizes for a mining permit | A small miner could read the wrong limit | We say 5 hectares, from the text of the Act, and ask people to confirm it with the regional office |
+| The block on gold, diamonds, explosives and mining rights reads words | Somebody can write around it, or an honest product can be refused | Staff read every mining, oil and gas advert. The words are in `app/forbidden.py`, with tests |
+| A company can still list coal or equipment as a plain product without papers | Its page then says that no licence is confirmed when it chose Mining or Oil and gas as its type | Fuel and cooking gas are refused as plain products. Only Mining, oil and gas promises confirmed papers |
+| The phone app has no mining, oil and gas search | People use the website, which works on a phone | On the roadmap |
+| No lawyer has read the minerals and credit pages | They could promise too much, or miss a duty to report a crime | Three questions are in the admin panel under Legal and compliance |
+| The fingerprint is kept by us | Somebody could say that we made it up later | The person gets it by email at once, and each step holds the fingerprint of the step before. An outside time stamp is on the roadmap |
+| The guide names the best-known places from yearbooks of 2017 to 2022 | A mine can have closed, and countries are missing | The page says so. Staff change places under Minerals guide, each with its source |
+| Chrome ore has no photo | The page shows an icon | We found no photo with a free licence that we could confirm |
+| Reports cannot be sent while the backend is offline | A finder has to wait | The page says what to do today |
 | WhatsApp message format is unconfirmed | Alerts could be refused by Meta | Try with Meta's test number before turning it on |
 | Four languages are drafts | Wording may be wrong | A fluent speaker checks each in the admin panel |
 | All legal documents are drafts | They say so on the page | Lawyer |
 | Two South African guides are hidden | They wait for a review | A researcher checks the sources and publishes |
 | No country figures yet | The country page says so | Run the worker once with access to `api.worldbank.org` |
+| Some industry facts rest on a news report or a public body quoting the office | The office may say it differently | The admin panel shows each source. Replace it with the law itself when a person reads it again |
+| The list of industries was compared with revision 4 of the United Nations list | Revision 5 may split some | Compare again once its full text can be read |
 | No analytics tool | You see members and queues, not visits | Choose one that respects privacy, then update the cookie notice |
 | Payment is not built | Nothing can be sold | Choose a provider after registering the company |
 | Invoices are paid by bank transfer, and staff mark them as paid | More work by hand, and a wrong mark is possible | Connect a payment provider, which can mark them by itself |

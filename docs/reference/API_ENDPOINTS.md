@@ -1,6 +1,6 @@
 # API endpoints
 
-Made by `scripts/reference.py`. 539 endpoints.
+Made by `scripts/reference.py`. 585 endpoints.
 
 ## Admin
 
@@ -165,6 +165,32 @@ Made by `scripts/reference.py`. 539 endpoints.
 | PUT | `/api/v1/desk/content/{aid}` | Edit |
 | POST | `/api/v1/desk/content/{aid}/version` | Version |
 | POST | `/api/v1/desk/content/{aid}/status` | Move |
+
+## Credit
+
+| Method | Address | What it does |
+|---|---|---|
+| GET | `/api/v1/credit` | People who asked for public credit, after our team read it. |
+| GET | `/api/v1/credit/check` | Anybody who holds both the reference and the fingerprint can ask if they match. The answer is a date, never the content. |
+| GET | `/api/v1/credit/people/{slug}` | Honour |
+| GET | `/api/v1/credit/mine` | Mine |
+| POST | `/api/v1/credit/mine` | Start |
+| GET | `/api/v1/credit/mine/{rid}` | One |
+| PUT | `/api/v1/credit/mine/{rid}` | Edit |
+| DELETE | `/api/v1/credit/mine/{rid}` | Everything goes, also the proof. The screen says so before the person decides. |
+| POST | `/api/v1/credit/mine/{rid}/pictures` | Drawn again before it is kept, so the place where the photo was taken is not in it. Stored privately. |
+| GET | `/api/v1/credit/mine/{rid}/pictures/{pid}` | Picture |
+| DELETE | `/api/v1/credit/mine/{rid}/pictures/{pid}` | Drop Picture |
+| POST | `/api/v1/credit/mine/{rid}/send` | Send |
+| POST | `/api/v1/credit/mine/{rid}/steps` | Add |
+| PUT | `/api/v1/credit/mine/{rid}/place` | Share Place |
+| PUT | `/api/v1/credit/mine/{rid}/honour` | Ask Honour |
+| DELETE | `/api/v1/credit/mine/{rid}/honour` | Withdraw |
+| GET | `/api/v1/desk/credit` | A list without the content. Reading a report is a step of its own, and it is written down. |
+| GET | `/api/v1/desk/credit/{rid}` | Open  |
+| GET | `/api/v1/desk/credit/{rid}/pictures/{pid}` | Staff Picture |
+| POST | `/api/v1/desk/credit/{rid}/answer` | Answer |
+| POST | `/api/v1/desk/credit/{rid}/honour` | Decide |
 
 ## Due diligence
 
@@ -391,6 +417,33 @@ Made by `scripts/reference.py`. 539 endpoints.
 | GET | `/api/v1/meta/offices` | Offices |
 | GET | `/api/v1/meta/partners` | Partners |
 | GET | `/api/v1/meta/sponsored/{placement}` | Sponsored |
+
+## Minerals
+
+| Method | Address | What it does |
+|---|---|---|
+| GET | `/api/v1/minerals` | The whole guide in one answer, in the same shape as packages/ui/src/lib/minerals.json. It is small, and a phone can keep it. |
+| GET | `/api/v1/desk/minerals` | Everything |
+| PUT | `/api/v1/desk/minerals/{slug}` | Change |
+| PUT | `/api/v1/desk/minerals/{slug}/places/{country}` | Put Place |
+| DELETE | `/api/v1/desk/minerals/{slug}/places/{country}` | Drop Place |
+
+## Mining, oil and gas
+
+| Method | Address | What it does |
+|---|---|---|
+| GET | `/api/v1/extractives` | Search |
+| GET | `/api/v1/extractives/rules` | The papers for each kind of work with the rule behind them, how to become a supplier, and the common frauds. A text past its check date is left out until a person reads it again. |
+| GET | `/api/v1/extractives/{aid}` | One |
+| GET | `/api/v1/organisations/{org}/extractives` | Mine |
+| PUT | `/api/v1/organisations/{org}/extractives/papers/{code}` | Send Paper |
+| POST | `/api/v1/organisations/{org}/extractives/adverts` | Add |
+| PUT | `/api/v1/organisations/{org}/extractives/adverts/{aid}` | Change |
+| DELETE | `/api/v1/organisations/{org}/extractives/adverts/{aid}` | Drop |
+| GET | `/api/v1/desk/extractives/adverts` | Adverts |
+| POST | `/api/v1/desk/extractives/adverts/{aid}` | Decide |
+| GET | `/api/v1/desk/extractives` | Queue |
+| POST | `/api/v1/desk/extractives/{pid}` | Review |
 
 ## Network
 
@@ -644,8 +697,16 @@ Made by `scripts/reference.py`. 539 endpoints.
 
 | Method | Address | What it does |
 |---|---|---|
-| GET | `/api/v1/sectors/{code}` | Sector |
+| GET | `/api/v1/sectors/{code}` | Everything Afrivexis holds about one industry. A part of an industry also shows what its parent says. |
 | PUT | `/api/v1/admin/sectors/{sid}/page` | Edit Page |
+| GET | `/api/v1/admin/industries` | Everything staff can change about an industry, also what is hidden or late. |
+| POST | `/api/v1/admin/industry-facts` | Add Fact |
+| PUT | `/api/v1/admin/industry-facts/{fid}` | Change Fact |
+| PUT | `/api/v1/admin/sectors/{sid}/needs/{other}` | Link |
+| DELETE | `/api/v1/admin/sectors/{sid}/needs/{other}` | Unlink |
+| POST | `/api/v1/admin/sectors/{sid}/doors` | Add Tool |
+| PUT | `/api/v1/admin/sectors/{sid}/doors/{tid}` | Change Tool |
+| DELETE | `/api/v1/admin/sectors/{sid}/doors/{tid}` | Drop Tool |
 | GET | `/api/v1/admin/sector-fields` | Fields |
 | POST | `/api/v1/admin/sector-fields` | Add Field |
 | PUT | `/api/v1/admin/sector-fields/{fid}` | The key and type never change, so answers already given keep their meaning. |

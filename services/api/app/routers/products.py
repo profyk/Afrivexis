@@ -7,6 +7,7 @@ from fastapi import APIRouter
 
 from ..context import Ctx, Public, User
 from ..errors import conflict, invalid, not_found
+from ..forbidden import ELSEWHERE, needs_licence, refuse
 from ..notify import notify_org
 from ..scam import caution, warnings
 from ..search import COUNTED
@@ -20,7 +21,7 @@ CARD = """p.id, p.name, p.category, left(p.description, 240) as excerpt, p.condi
 
 
 # ---------- What the public sees ----------
-async def _pictures(ctx: Ctx, items: list[dict[str, Any]]) -> None:
+async def pictures(ctx: Ctx, items: list[dict[str, Any]]) -> None:
     """The first approved picture of each product."""
     found: dict[UUID, dict[str, Any]] = {}
     if items and await ctx.on("media"):
@@ -44,7 +45,7 @@ async def search(ctx: Public, q: str | None = None, sector_id: UUID | None = Non
         total = min(n[origin] if origin else n["africa"] + n["international"], COUNTED)
         items = await db.all(f"select {CARD} from public_products p where {cond} and (%(o)s::text is null or p.international = (%(o)s = 'international')) order by p.international, p.verification_level desc, p.name, p.id limit %(limit_)s offset %(offset_)s",  # noqa: S608
                              **args, o=origin, limit_=size, offset_=(page - 1) * size)
-    await _pictures(ctx, items)
+    await pictures(ctx, items)
     return {"items": items, "total": total, "more": n["africa"] + n["international"] > COUNTED, "africa": n["africa"], "international": n["international"], "page": page, "size": size}
 
 
@@ -52,7 +53,7 @@ async def search(ctx: Public, q: str | None = None, sector_id: UUID | None = Non
 async def product(pid: UUID, ctx: Public):
     await ctx.feature("companies")
     async with ctx.db.system() as db:
-        p = await db.one("select p.*, p.price_from::float8 as price_from, s.name as sector from public_products p left join sectors s on s.id = p.sector_id where p.id = %(p)s", p=pid)
+        p = await db.one("select p.*, p.price_from::float8 as price_from, s.name as sector, s.code as sector_code, coalesce(s.caution, t.caution) as sector_caution, app.looked_at_first(p.organisation_id, p.sector_id) as looked_at from public_products p left join sectors s on s.id = p.sector_id left join sectors t on t.id = s.parent_id where p.id = %(p)s", p=pid)
         if not p:
             raise not_found("This product")
         p.pop("search")
@@ -62,7 +63,7 @@ async def product(pid: UUID, ctx: Public):
         # Before someone buys abroad, show who sells the same kind of thing in Africa. The kind of product says it best, and any word of it may match.
         p["african"] = [] if not p["international"] else await db.all(f"""select {CARD} from public_products p, (select nullif(replace(plainto_tsquery('english', %(n)s)::text, '&', '|'), '')::tsquery as words) w
             where not p.international and p.search @@ w.words order by ts_rank(p.search, w.words) desc, p.verification_level desc, p.name limit 4""", n=p["category"] or p["name"])  # noqa: S608
-    await _pictures(ctx, p["african"])
+    await pictures(ctx, p["african"])
     p["media"] = await shown(ctx, "product", pid)
     return p
 
@@ -74,6 +75,10 @@ async def check_product(ctx: Ctx, org: UUID, body: Any, iid: UUID | None = None)
         raise invalid("delivers_to", "Choose countries in Africa.")
     if body.price_from is not None and not body.currency:
         raise invalid("currency", "Choose the currency of the price.")
+    refuse("name", body.name)
+    refuse("description", body.category, body.description)
+    if body.kind != "capability" and needs_licence(body.name):
+        raise invalid("name", ELSEWHERE)
     await check_proof(ctx.db, body.made_in, body.origin_proof)
     if not await ctx.db.val("select international from organisations where id = %(o)s", o=org):
         return
@@ -107,18 +112,24 @@ async def selling(org: UUID, ctx: User):
 
 
 # ---------- Staff review ----------
+# Two kinds of offer wait for a person: everything from a seller abroad, and everything in an industry where a wrong product can hurt people, such as health.
 desk = APIRouter(prefix="/desk/products", tags=["products"])
 
 
 @desk.get("")
-async def queue(ctx: User, status: Literal["waiting", "approved", "refused"] = "waiting"):
+async def queue(ctx: User, status: Literal["waiting", "approved", "refused"] = "waiting", origin: Literal["africa", "international"] | None = None):
     await ctx.require_staff("content.publish")
     async with ctx.db.system() as db:
-        rows = await db.all("""select f.id, f.name, f.category, f.description, f.condition, f.made_in, f.price_from::float8 as price_from, f.currency, f.price_unit, f.minimum_order, f.lead_time_days, f.delivers_to, f.delivery_terms, f.hs_code, f.warranty, f.after_sales,
-              f.review_note, f.updated_at, s.name as sector, o.id as organisation_id, o.name as company, o.country_code, o.official_url, o.verification_level, app.may_sell_here(o.id) as open
-            from company_offerings f join organisations o on o.id = f.organisation_id left join sectors s on s.id = f.sector_id where f.review_status = %(s)s and f.is_public and o.international and o.status = 'active' order by f.updated_at limit 100""", s=status)
+        rows = await db.all("""select f.id, f.kind, f.name, f.category, f.description, f.condition, f.made_in, f.price_from::float8 as price_from, f.currency, f.price_unit, f.minimum_order, f.lead_time_days, f.delivers_to, f.delivery_terms, f.hs_code, f.warranty, f.after_sales,
+              f.review_note, f.updated_at, s.name as sector, o.id as organisation_id, o.name as company, o.country_code, o.official_url, o.verification_level, o.international, c.sector_details, case when o.international then app.may_sell_here(o.id) else c.published end as open,
+              (select array_agg(distinct coalesce(x.check_guide, y.check_guide)) from sectors x left join sectors y on y.id = x.parent_id where (x.check_first or y.check_first) and (x.id = f.sector_id or x.id in (select sector_id from company_sectors where organisation_id = o.id))) as look_for
+            from company_offerings f join organisations o on o.id = f.organisation_id join company_profiles c on c.organisation_id = o.id left join sectors s on s.id = f.sector_id
+            where f.review_status = %(s)s and f.is_public and o.status = 'active' and (%(o)s::text is null or o.international = (%(o)s = 'international')) order by f.updated_at limit 100""", s=status, o=origin)
+        numbers = await db.all("select key, label, register_name, register_url from sector_fields where active and register_url is not null order by sort")
         media = await db.all("select id, offering_id, kind, about, path, width, height, size_bytes, small_bytes, provider, video_id, seconds, status from media where offering_id = any(%(i)s) and status in ('waiting','shown') order by sort, created_at", i=[r["id"] for r in rows])
         for r in rows:
+            given = r.pop("sector_details")
+            r["numbers"] = [{**{k: n[k] for k in ("label", "register_name", "register_url")}, "value": given[n["key"]]} for n in numbers if given.get(n["key"])]
             r["warnings"] = await warnings(db, r["name"], r["description"])
             r["media"] = [public_picture(m) for m in media if m["offering_id"] == r["id"]]
     return rows
@@ -138,7 +149,7 @@ async def review(pid: UUID, body: ProductReview, ctx: User):
     if body.approve and not (body.looked and body.allowed):
         raise conflict("checks_missing", "Confirm that you looked at everything, and that this may be sold.")
     async with ctx.db.system() as db:
-        f = await db.one("select f.id, f.name, f.organisation_id, f.updated_at from company_offerings f join organisations o on o.id = f.organisation_id and o.international where f.id = %(p)s and f.review_status in ('waiting','approved') for update of f", p=pid)
+        f = await db.one("select f.id, f.name, f.organisation_id, f.updated_at, o.international, c.published from company_offerings f join organisations o on o.id = f.organisation_id join company_profiles c on c.organisation_id = o.id where f.id = %(p)s and f.review_status in ('waiting','approved') for update of f", p=pid)
         if not f:
             raise not_found("This product")
         await _outsider(ctx, db, f["organisation_id"])
@@ -147,8 +158,8 @@ async def review(pid: UUID, body: ProductReview, ctx: User):
         await db.run("update company_offerings set review_status = %(s)s, review_note = %(n)s, reviewed_by = %(u)s, reviewed_at = now() where id = %(p)s", s="approved" if body.approve else "refused", n=body.note, u=ctx.uid, p=pid)
         if body.approve:
             await db.run("update media set status = 'shown', reviewed_by = %(u)s, reviewed_at = now() where offering_id = %(p)s and status = 'waiting'", u=ctx.uid, p=pid)
-        live = await db.val("select 1 from public_products where id = %(p)s", p=pid)
+        live = await db.val("select app.may_sell_here(%(o)s)", o=f["organisation_id"]) and f["published"] if f["international"] else f["published"]
     await ctx.audit("product.approved" if body.approve else "product.refused", org=f["organisation_id"], target=("product", pid), reason=body.note)
-    text = body.note if not body.approve else "African buyers can see it now." if live else "Buyers see it once your company check, your plan and your public page are in place."
-    await notify_org(ctx.db, f["organisation_id"], "company.edit", "work", f"{'Your product is approved' if body.approve else 'About your product'}: {f['name']}", text, f"/orgs/{f['organisation_id']}/selling")
+    text = body.note if not body.approve else "Buyers can see it now." if live else "Buyers see it once your company check, your plan and your public page are in place." if f["international"] else "Buyers see it once your company page is public."
+    await notify_org(ctx.db, f["organisation_id"], "company.edit", "work", f"{'Your offer is approved' if body.approve else 'About your offer'}: {f['name']}", text, f"/orgs/{f['organisation_id']}/{'selling' if f['international'] else 'company'}")
     return {"ok": True}

@@ -25,7 +25,7 @@ const MINERALS = [["gold", "Gold"], ["tanzanite", "Tanzanite"], ["cobalt", "Coba
 export default async function Home() {
   const [s, m, { t }, soon, growth] = await Promise.all([site(), meta(), words(), maybe<PageOf>("/opportunities?sort=closing&size=6", NONE), maybe<Row>("/growth/countries/ZA", { open_opportunities: [] })]);
   const f = s.fields, open: Row = Object.fromEntries(growth.open_opportunities.map((x: Row) => [x.category, x.open]));
-  const sectors = m.sectors.filter((x: Row) => x.featured && !x.parent_id);
+  const sectors = m.sectors.filter((x: Row) => x.featured);
   const audience = (url: string) => AUDIENCE[url] ?? { icon: "arrow-forward-outline", look: "navy" as Look };
   return <>
     <section className="on-navy overflow-hidden bg-navy text-white"><div className="wrap relative grid items-center gap-x-10 pb-24 pt-10 md:grid-cols-[1.25fr_.75fr] lg:grid-cols-[1.15fr_.85fr] lg:pb-28 lg:pt-14">
@@ -54,7 +54,7 @@ export default async function Home() {
 
     <section className="bg-mist py-14"><div className="wrap"><h2>Who it is for</h2><ul className="mt-5 grid gap-3 sm:grid-cols-2 lg:grid-cols-3 lg:gap-4">{(f["home.audiences"] ?? []).map((a: Row) => <li key={a.url} className="card card-link flex gap-4 lg:p-5"><Tile {...audience(a.url)} /><span><Link href={a.url} className="cover font-head block font-semibold">{a.title}</Link><span className="mt-1 block text-soft">{a.text}</span></span></li>)}</ul></div></section>
 
-    {m.features.sector_pages && !!sectors.length && <section className="wrap pt-14"><div className="flex flex-wrap items-baseline justify-between gap-x-4 gap-y-1"><h2>Industries that build economies</h2><Link href="/sectors" className="link">All sectors</Link></div><ul className="mt-5 grid grid-cols-2 gap-3 lg:grid-cols-4 lg:gap-4">{sectors.map((x: Row) => <li key={x.id} className="card card-link flex flex-col gap-3 lg:p-5"><Icon name={sectorIcon(x.code)} className="size-8 text-bronze" /><Link href={`/sectors/${x.code}`} className="cover font-head font-semibold leading-snug">{x.name}</Link></li>)}</ul></section>}
+    {m.features.sector_pages && !!sectors.length && <section className="wrap pt-14"><div className="flex flex-wrap items-baseline justify-between gap-x-4 gap-y-1"><h2>Industries that build economies</h2><Link href="/sectors" className="link">All industries</Link></div><ul className="mt-5 grid grid-cols-2 gap-3 md:grid-cols-3 lg:grid-cols-4 lg:gap-4">{sectors.map((x: Row) => <li key={x.id} className="card card-link flex flex-col gap-3 lg:p-5"><Icon name={sectorIcon(x.code)} className="size-8 text-bronze" /><Link href={`/sectors/${x.code}`} className="cover font-head font-semibold leading-snug">{x.name}</Link></li>)}</ul></section>}
 
     <section className="wrap grid gap-12 py-14 md:grid-cols-2"><div><h2>How it works</h2><ol className="mt-5 space-y-5">{(f["home.steps"] ?? []).map((x: Row, i: number) => <li key={x.title} className="flex gap-4"><span aria-hidden className="font-head flex size-11 shrink-0 items-center justify-center rounded-full bg-gold text-[1.1rem] font-semibold text-on-gold">{i + 1}</span><p><strong className="block">{x.title}</strong>{x.text}</p></li>)}</ol></div>
       <div><h2>What we promise</h2><ul className="mt-5 space-y-5">{(f["about.promises"] ?? []).map((x: Row) => <li key={x.title} className="tick"><Icon name="shield-checkmark-outline" /><p><strong className="block">{x.title}</strong><span className="text-soft">{x.text}</span></p></li>)}</ul></div></section>

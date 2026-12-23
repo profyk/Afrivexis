@@ -79,3 +79,10 @@ insert into app.compliance_register (code, area, title, detail, authority, url, 
   ('credit_promises', 'Minerals and inventions', 'Confirm what a dated report may promise', 'A lawyer reads the pages on credit and the certificate. They say that a report proves only what we received and when, and that it is not a patent, a licence or a right to a mineral.', 'Companies and Intellectual Property Commission', 'https://www.cipc.co.za/', 'ZA', true, 56),
   ('credit_duties', 'Minerals and inventions', 'Agree what we do when a report shows a crime or a danger', 'People may write that they hold raw gold or a rough diamond, or that they found something radioactive. Decide with a lawyer when we must tell the authorities, what we keep, and how we say this before somebody sends a report.', 'Department of Mineral and Petroleum Resources', 'https://www.dmpr.gov.za/', 'ZA', true, 57),
   ('credit_knowledge', 'Minerals and inventions', 'Protect the knowledge of communities', 'Old knowledge often belongs to a whole community. Ask a lawyer how consent works under the Protection, Promotion, Development and Management of Indigenous Knowledge Act 6 of 2019 before we publish any.', 'Department of Science, Technology and Innovation', 'https://www.gov.za/documents/acts/protection-promotion-development-and-management-indigenous-knowledge-act-6-2019', 'ZA', true, 58);
+
+-- The industry pages lead to the guide and the lessons.
+insert into app.sector_tools (sector_id, label, text, path, feature, sort) select s.id, x.l, x.t, x.p, x.f, x.n from (values
+  ('mining','Africa’s minerals','See what each one looks like, where it is found and what it is used for.','/minerals','minerals',4),
+  ('mining','Start a legal mining company','The steps from an idea to a licence.','/learn/start-a-mining-company',null,5),
+  ('mining','The cost of illegal mining','The dangers, and where to get help.','/learn/illegal-mining',null,6)
+) x(l_code, l, t, p, f, n) join app.sectors s on s.code = x.l_code;

@@ -52,7 +52,7 @@ Mentor pages, ideas and group messages belong to the person, so they need no mer
 2. The portal page Sell to Africa shows what is left to do: company page, checks, plan, products.
 3. A reviewer does the four checks in the [Verification policy](VERIFICATION_POLICY.md).
 4. The seller adds products: price or "ask for a price", new or used, smallest order, delivery countries and time, warranty and spare parts.
-5. A person reviews each product in the admin panel under Products from abroad. Nobody can approve for their own organisation. A change to the words, price or delivery sends it back.
+5. A person reviews each product in the admin panel under Offers to check. Nobody can approve for their own organisation. A change to the words, price or delivery sends it back.
 6. Products from African suppliers come first in the product search, then sellers from outside Africa with a label. A page from outside also shows African suppliers of something similar.
 7. The buyer reads what to check before importing, then writes to the seller. The seller can't write first.
 8. Buyer and seller agree the contract, payment and delivery directly. Afrivexis never holds the money.
@@ -60,6 +60,25 @@ Mentor pages, ideas and group messages belong to the person, so they need no mer
 A seller from outside Africa can't post tenders, jobs or news, ask for quotations, or answer a request unless the buyer allowed it.
 
 The switch `international_sellers` stops all of this at once. African suppliers keep their products.
+
+## Industries
+
+An industry is a row in `sectors`. Every industry gets the same page: companies, open work, products, funding, investors, what Africa needs, the industries it depends on, the law and the frauds. Nothing on the page is written in code.
+
+1. **Add one:** admin panel, **Industries**, Add an industry. Then write its page and choose its group. A part of an industry takes the group of its parent.
+2. **Doors** lead to a page of Afrivexis made for that industry, such as Find transport. A door opens only while its feature is on, and never leads to another website.
+3. **Industry facts** hold needs, trade, laws and frauds. Each has an official source and a day to read it again. After that day it is hidden by itself. The tab "To read again" lists what is due in two weeks.
+4. **Registers:** a licence question can name its official register, and buyers see "Look it up" beside the number.
+
+The switch `industry_guides` hides facts and links. `sector_pages` hides the pages.
+
+### Offers that a person looks at first
+
+Health and finance are marked "Our team looks at every offer". Their products and services wait under **Offers to check**, with what to look for, and wait again after each change. It counts for every offer of a company that chose such an industry, so picking another industry for one product does not skip it. Switching it on for an industry holds back every offer that nobody looked at yet.
+
+Medicine is never sold. `app/medicine.py` refuses clear cases while the seller types, and the person refuses the rest. Words can't catch everything, so buyers can report an offer.
+
+Changing a warning or this check needs the permission `rules.manage`. Changing the introduction needs `taxonomy.edit`.
 
 ## Transport companies
 
@@ -90,6 +109,21 @@ Switch: `farming`. South Africa only, until a person has read the law of another
 7. The farmer sees open requests from buyers of farm products, finds a truck, and sends an invoice from the same page.
 
 We show the nearest town and never the place of the farm, because animals and equipment get stolen. The words of the law live in the trade rules with the topics `farming` and `farm_help`. The column `produce` says which kinds a rule is about, and an empty list means all. A rule past its check date is hidden until a person reads it again.
+
+## Mining, oil and gas
+
+Switch: `extractives`. South Africa only, until a person has read the law of another country and added its rows to `extractives_requirements`.
+
+1. A company opens a merchant account and chooses Mining, or Oil and gas.
+2. Under **Mining, oil and gas** it adds one advert for each kind of work. The first answer decides the other questions and the papers. It agrees to the rules for this work.
+3. It sends each paper. The steps, the staff desk and the reminders are the same code as for transport and farming, in `app/papers.py`.
+4. In the admin panel, under **Mining, oil and gas**, a reviewer confirms the papers, and then reads the advert. The approve button is there only when every paper is confirmed.
+5. The advert is public while every paper is confirmed, the advert is approved and the company page is public. A change of words, goods or place takes it down until a reviewer has read it again.
+6. Buyers search under **Mining, oil and gas** by industry, kind of work, mineral or fuel, and province. Each page shows which papers were confirmed and what to check before paying. Buyers write to the company, agree the terms and pay it directly.
+
+The page **Rules for mining, oil and gas** holds the papers, the law, how to become a supplier to a mine, and the common frauds. The words live in the trade rules with the topics `extractives`, `extractives_help` and `extractives_fraud`. A rule past its check date is hidden until a person reads it again.
+
+Goods that nobody may offer are in `app/forbidden.py`. To protect another form, call `refuse(field, *texts)` there.
 
 ## African trade rules
 
@@ -208,3 +242,23 @@ The merchant is the seller. The invoice carries its own name, VAT and bank detai
 ## Deleting an account
 
 "Delete now" or "in 30 days". The worker removes personal data and keeps only what the law or safety needs, without the name. A sole Owner first appoints another Owner or closes the organisation.
+
+## Minerals guide
+
+Switch: `minerals`. The first version lives in `packages/ui/src/lib/minerals.json`. The website carries that file, so the guide opens without the backend, and `scripts/content_to_sql.py` turns it into the first records. After launch, staff change the words and places under **Minerals guide**. The law for finders, small miners and inventors is under Trade rules, with the topics `minerals_find`, `minerals_start` and `invention`. The three lessons are under Pages.
+
+The photos are from the Smithsonian National Museum of Natural History, released for everybody to use (CC0). Each one links to its record in the museum. A new photo needs a licence that we can show.
+
+## Credit for finds and inventions
+
+Switch: `credit`. Permission for staff: `credit.handle`, limited to their countries.
+
+1. A person writes what they found, invented or know, with photos. It is a draft that only they can see.
+2. They send it. The words can't change after that. The API writes the first dated step and works out a SHA-256 fingerprint over the exact text and the photos. The database refuses any change to a step. The fingerprint also goes out by email.
+3. Everything added later is a new step that holds the fingerprint of the step before.
+4. Staff see a list without content. Opening a report is written in the audit record, and the person sees the day. The exact place stays hidden from staff unless the person allows it.
+5. Staff answer with the office, museum or adviser that can help. They never promise money, a patent, a right to a mineral or that the person was the first. When a report shows danger or a crime, they ask the compliance officer first.
+6. The person can ask for public credit with a separate text. For an invention without a patent application they first confirm that telling the world can end their chance of one. For old knowledge they confirm that the community agrees. Everybody who is named is 18 or older.
+7. Staff approve it and write what they checked. The person can take it down at once, or remove the whole report with its proof.
+
+Anybody who has the reference and the fingerprint can check them under **Check a proof**. The answer is a date, never the content.

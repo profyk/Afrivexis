@@ -24,6 +24,7 @@ export const web = (path: string) => open(SITE + path);
 export function go(path: string) {
   if (/^https?:/.test(path)) return void open(path);
   if (/^\/(opportunities|companies|learn|messages|journey)\/[^/]+$/.test(path)) return router.push(path as Href);
+  if (/^\/sectors(\/[a-z0-9_]+)?$/.test(path)) return router.push(path.replace("/sectors", "/industries") as Href);
   if (path.startsWith("/impact") && !path.includes("mentors") && !path.includes("skills") && !path.includes("ideas")) return router.push("/journey");
   if (path === "/messages") return router.push("/messages");
   if (path === "/account/saved") return router.push("/account/saved");

@@ -1,6 +1,6 @@
 "use client";
 import { useState } from "react";
-import { AFRICA, day, moment, type Field, type PageOf, type Row } from "@afrivexis/shared";
+import { AFRICA, day, moment, words, type Field, type PageOf, type Row } from "@afrivexis/shared";
 import { FormButton, Head } from "@afrivexis/ui/area";
 import { Act, useApp, useLoad, View } from "@afrivexis/ui/client";
 import Link from "@afrivexis/ui/link";
@@ -23,6 +23,7 @@ function Report({ id }: { id: string }) {
   const see = (p: string) => async () => { const w = window.open("", "_blank"); try { const { url } = await api(`${base}/pictures/${p}`); if (w) { w.opener = null; w.location.href = url; } } catch (e) { w?.close(); throw e; } };
   return <><p className="mb-2"><Link className="link" href="/admin/credit">Finds and inventions</Link></p><View from={l}>{(r) => <><Head title={r.title} intro={`${KIND[r.kind]} from ${r.sender}, ${r.ref}`} />
     <div className="space-y-8"><Note tone="warn" title="Never promise">No money, no patent, no right to a mineral, and never that the person was the first. Point them to the office or adviser that can decide. If the report shows danger or a crime, speak to the compliance officer before you answer.</Note>
+      {r.trade_words && <Note tone="bad" title="Read this one closely">The words look like something nobody may trade here ({words(r.trade_words).toLowerCase()}). It can be an honest find, or somebody who wants to sell.</Note>}
       <Facts items={[["Country", country(r.country_code)], ["Perhaps", r.mineral], ["Day", r.happened_on && day(r.happened_on)], ["Who helped", r.others], ["Exact place", r.place ?? (r.has_place ? "Kept private by the person" : null)], ["Patent or design", r.protection], ["Officials", r.told_officials && "Told by the person"]]} />
       <section><h2>What was written</h2><ol className="rows mt-2">{r.steps.map((s: Row) => <li key={s.step} className="py-3.5"><p className="flex flex-wrap gap-2"><strong>Step {s.step}</strong><span className="text-soft">{moment(s.made_at)}</span>{s.by_staff && <Badge tone="info">Our answer</Badge>}</p><p className="mt-1 max-w-3xl whitespace-pre-line">{s.body}</p></li>)}</ol></section>
       {!!r.pictures.length && <section><h2>Photos</h2><ul className="mt-2 flex flex-wrap gap-2">{r.pictures.map((p: Row) => <li key={p.id}><Act run={see(p.id)}>{p.about}</Act></li>)}</ul></section>}

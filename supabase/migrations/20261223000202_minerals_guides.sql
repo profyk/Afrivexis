@@ -69,7 +69,7 @@ You can stop. If somebody is keeping you there, took your papers or threatens yo
 After work in dust or with mercury, ask a clinic for a lung and a kidney check, and say honestly what you worked with.
 
 ## A better way to the same dream
-The law has a door for small miners. It is slower, but what you build stays yours, a bank can lend to it, and your children can inherit it. Read [how to start a legal mining company](/learn/start-a-mining-company). Did you find something? [Read what to do first](/minerals/found).
+The law has a door for small miners. It is slower, but what you build stays yours, a bank can lend to it, and your children can inherit it. Read [how to start a legal mining company](/learn/start-a-mining-company). Did you find something? [Read what to do first](/minerals/found). Does somebody offer you a cheap mine or gold? [Read about the frauds](/mining-oil-gas/rules).
 
 You can also earn from mining without digging: transport, food, protective clothes, repairs, training. See [suppliers and work around the mines](/mining-oil-gas).', null, 'mining', 'published', '1', false, null, 7, 61, now());
 insert into app.article_sources (article_id, title, publisher, url, accessed_on, sort) select id, 'Illegal mining bleeds billions from the economy', 'South African Government News Agency', 'https://www.sanews.gov.za/south-africa/illegal-mining-bleeds-billions-economy-says-mantashe', '2026-12-23', 0 from app.articles where kind = 'lesson' and slug = 'illegal-mining';

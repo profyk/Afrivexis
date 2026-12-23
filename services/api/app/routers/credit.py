@@ -20,6 +20,7 @@ from ..config import settings
 from ..context import Ctx, Public, User
 from ..db import Db
 from ..errors import ApiError, conflict, invalid, not_found
+from ..forbidden import found
 from ..notify import notify
 from .common import AFRICA, In, Page, Reason, Short, Size
 
@@ -348,6 +349,8 @@ async def open_(rid: UUID, ctx: User):
             await db.run("update credit_reports set status = 'reading' where id = %(r)s", r=rid)
             r["status"] = "reading"
     r.pop("user_id")
+    offer = found(r["title"], *(s["body"] for s in r["steps"] if not s["by_staff"]))   # a report is never refused for it, but our team should know
+    r["trade_words"] = offer.code if offer else None
     await ctx.audit("credit.opened", target=("credit_report", rid), changes={"place_seen": r["place"] is not None})
     return r
 

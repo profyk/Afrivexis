@@ -2,7 +2,7 @@
 someone gives a reason, and private organisation records need the Owner's approval."""
 import re
 from datetime import UTC, date, datetime, timedelta
-from typing import Any, Literal
+from typing import Annotated, Any, Literal
 from uuid import UUID
 
 import httpx
@@ -46,8 +46,9 @@ QUEUES = {
     "stories": ("content.publish", f"select (select count(*) from stories where status = 'in_review') + (select count(*) from media m left join stories s on s.id = m.story_id left join showcases w on w.id = m.showcase_id where {WAITING})"),  # noqa: S608
     "showcases": ("content.publish", "select count(*) from showcases where status = 'in_review'"),
     "projects": ("projects.check", "select count(*) from project_cases k left join projects j on j.id = k.project_id where k.status in ('open','second','appealed') and {c:coalesce(j.country_code, app.org_country(k.organisation_id))}"),
-    "products": ("content.publish", "select count(*) from company_offerings f join organisations o on o.id = f.organisation_id and o.international and o.status = 'active' where f.review_status = 'waiting' and f.is_public"),
+    "products": ("content.publish", "select count(*) from company_offerings f join organisations o on o.id = f.organisation_id and o.status = 'active' where f.review_status = 'waiting' and f.is_public"),
     "transport": ("verify.decide", "select count(*) from transport_papers p join organisations o on o.id = p.organisation_id and o.status = 'active' where p.status = 'waiting' and {c:o.country_code}"),
+    "extractives": ("verify.decide", "select (select count(*) from extractives_papers p join organisations o on o.id = p.organisation_id and o.status = 'active' where p.status = 'waiting' and {c:o.country_code} ) + (select count(*) from extractives_adverts a join organisations o on o.id = a.organisation_id and o.status = 'active' where a.review_status = 'waiting' and a.is_public and {c:o.country_code} )"),
     "farming": ("verify.decide", "select count(*) from farm_papers p join organisations o on o.id = p.organisation_id and o.status = 'active' where p.status = 'waiting' and {c:o.country_code}"),
     "credit": ("credit.handle", "select count(*) from credit_reports r left join credit_honours h on h.report_id = r.id where (r.status in ('sent','reading') or h.status = 'waiting') and {c:r.country_code}"),
     "mentors": ("content.publish", "select count(*) from mentor_profiles where status = 'pending'"),
@@ -387,13 +388,13 @@ class SectorIn(In):
 async def sector(sid: UUID, body: SectorIn, ctx: User):
     await ctx.require_staff("taxonomy.edit")
     if not await ctx.db.update("sectors", {"id": sid}, body.model_dump(), "id"):
-        raise not_found("This sector")
+        raise not_found("This industry")
     await ctx.audit("sector.updated", target=("sector", sid), changes=body.model_dump())
     return {"ok": True}
 
 
 class NewSector(SectorIn):
-    code: Short
+    code: Annotated[str, Field(pattern="^[a-z][a-z0-9_]{1,40}$")]   # part of the page address
     parent_id: UUID | None = None
 
 
@@ -402,7 +403,10 @@ async def add_sector(body: NewSector, ctx: User):
     await ctx.require_staff("taxonomy.edit")
     if await ctx.db.val("select 1 from sectors where code = %(c)s", c=body.code):
         raise conflict("exists", "This code is already used.")
-    row = await ctx.db.insert("sectors", **body.model_dump())
+    top = await ctx.db.one("select area, parent_id from sectors where id = %(p)s", p=body.parent_id) if body.parent_id else None
+    if body.parent_id and (not top or top["parent_id"]):
+        raise invalid("parent_id", "Choose one of the main industries.")
+    row = await ctx.db.insert("sectors", **body.model_dump(), **({"area": top["area"]} if top else {}))
     await ctx.audit("sector.created", target=("sector", row["id"]), changes={"name": body.name})
     return row
 

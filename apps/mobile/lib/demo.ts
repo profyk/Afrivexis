@@ -49,6 +49,13 @@ function read(path: string, q: URLSearchParams): unknown {
     const s = sector(q.get("sector_id"));
     return paged(companies().filter((x) => has(q.get("q") ?? "", x.name, x.tagline, x.city, x.sectors) && (!s || x.sectors.includes(s)) && (!q.get("company_type") || x.company_types.includes(q.get("company_type")))), q);
   }
+  if (a === "sectors") {
+    // The test version holds made-up companies and notices only, so an industry shows those and no facts.
+    const x = meta.sectors.find((y: Row) => y.code === b), ids = meta.sectors.filter((y: Row) => y.id === x?.id || y.parent_id === x?.id).map((y: Row) => y.name), mine = (y: Row) => y.sectors.some((n: string) => ids.includes(n)), money = (o: Row) => ["funding", "support_programme"].includes(o.category);
+    if (!x) throw new ApiError(404, "not_found", "This is not part of the test version.");
+    const work = all().filter(mine), few = new URLSearchParams("size=6");
+    return { ...x, parts: meta.sectors.filter((y: Row) => y.parent_id === x.id), companies: paged(companies().filter(mine), few), opportunities: paged(work.filter((o) => !money(o)), few), funding: paged(work.filter(money), few), tools: [], needs: [], needed_by: [], facts: [] };
+  }
   if (path === "/opportunities/saved") return all().filter((o) => state.saved.includes(o.id)).map((o) => ({ ...o, saved_id: o.id }));
   if (path === "/opportunities/searches") return state.searches;
   if (path === "/impact/journey") return journey();
