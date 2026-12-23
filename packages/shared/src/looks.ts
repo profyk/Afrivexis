@@ -10,6 +10,10 @@ export const CATEGORY_LOOK: Record<string, { icon: string; look: Look }> = {
   trade: { icon: "basket-outline", look: "clay" }, work: { icon: "briefcase-outline", look: "blue" }, community_project: { icon: "people-outline", look: "teal" },
 };
 export const categoryLook = (c?: string | null) => CATEGORY_LOOK[c ?? ""] ?? { icon: "pricetag-outline", look: "navy" as Look };
+export const CARRIER_LOOK: Record<string, { icon: string; look: Look }> = {
+  road: { icon: "truck-outline", look: "teal" }, rail: { icon: "train-outline", look: "navy" }, air: { icon: "airplane-outline", look: "blue" }, sea: { icon: "boat-outline", look: "navy" }, forwarding: { icon: "globe-outline", look: "green" }, clearing: { icon: "clipboard-outline", look: "gold" },
+  storage: { icon: "cube-outline", look: "clay" }, port: { icon: "boat-outline", look: "teal" }, airport: { icon: "airplane-outline", look: "gold" }, repair: { icon: "construct-outline", look: "clay" },
+};
 export const SECTOR_ICON: Record<string, string> = {
   agriculture: "leaf-outline", construction: "hammer-outline", manufacturing: "cog-outline", energy: "flash-outline", ict: "hardware-chip-outline", logistics: "boat-outline", health: "medkit-outline",
   education: "school-outline", professional: "briefcase-outline", mining: "diamond-outline", retail: "storefront-outline", tourism: "bed-outline", property: "business-outline", finance_services: "cash-outline", oil_gas: "flame-outline",
