@@ -1,8 +1,8 @@
 "use client";
-import Link from "@/components/link";
+import Link from "@afrivexis/ui/link";
 import { moment, plural, type Row } from "@afrivexis/shared";
-import { Act, useApp, useLoad } from "./client";
-import { Badge, Out } from "./ui";
+import { Act, useApp, useLoad } from "@afrivexis/ui/client";
+import { Badge, Out } from "@afrivexis/ui/ui";
 export function CampaignParts({ c }: { c: Row }) {
   const { api, signedIn } = useApp();
   const mine = useLoad(signedIn ? `/campaigns/${c.slug}` : null), me = mine.data?.me, done: string[] = me?.parts_done ?? [];

@@ -1,16 +1,14 @@
-import Link from "@/components/link";
+import Link from "@afrivexis/ui/link";
 import type { Row } from "@afrivexis/shared";
-import { Preferences } from "./preferences";
-import type { Place } from "@/lib/places";
-import { Out } from "./ui";
+import { Preferences } from "@afrivexis/ui/preferences";
+import { choices, meta, site } from "@afrivexis/ui/lib/server";
+import { Out } from "@afrivexis/ui/ui";
 
-export function Footer({ place, site, lang, low, features }: { place: Place; site: Row; lang: string; low: boolean; features: Row }) {
-  const f = site.fields;
-  if (place !== "site") return <footer className="on-navy mt-16 bg-navy text-white"><div aria-hidden="true" className="weave" /><div className="wrap flex flex-wrap items-center justify-between gap-x-10 gap-y-4 py-6"><Preferences lang={lang} low={low} />
-    <ul className="flex flex-wrap gap-x-6">{(place === "admin" ? [["/", "Afrivexis website"]] : [["/", "Afrivexis website"], ["/help", "Help"], ["/safety", "Stay safe"], ["/contact", "Contact us"], ["/legal", "Legal information"]]).map(([href, l]) => <li key={href}><Link href={href} className="inline-block py-1.5 hover:underline">{l}</Link></li>)}</ul></div></footer>;
+export async function Footer() {
+  const [{ fields: f }, { features }, { lang, low }] = await Promise.all([site(), meta(), choices()]);
   const groups: [string, [string, string, string?][]][] = [
     ["Find", [["/opportunities?category=procurement", "Tenders"], ["/opportunities?category=funding", "Grants and scholarships"], ["/opportunities?category=work", "Jobs and learnerships"], ["/opportunities?category=community_project", "Development projects"], ["/companies", "Companies", "companies"], ["/investment", "Investors", "investor_directory"], ["/events", "Events", "events"]]],
-    ["Learn", [["/start", "Start here"], ["/youth", "Young people", "youth"], ["/learn", "Lessons"], ["/campaigns", "Money campaigns", "campaigns"], ["/guides", "Country guides", "research"], ["/countries", "Country figures", "country_figures"], ["/readiness", "Tender readiness", "readiness"]]],
+    ["Learn", [["/start", "Start here"], ["/youth", "Young people", "youth"], ["/learn", "Lessons"], ["/news", "Tutorials and news", "stories"], ["/campaigns", "Money campaigns", "campaigns"], ["/guides", "Country guides", "research"], ["/countries", "Country figures", "country_figures"], ["/readiness", "Tender readiness", "readiness"]]],
     ["Work with us", [["/portal", "Merchant portal"], ["/governments", "Governments", "official_publishers"], ["/institutions", "Institutions"], ["/partners", "Partners"], ["/pricing", "Plans"], ["/offices", "Our offices"], ["/contact", "Contact us"]]],
     ["Trust", [["/about", "About Afrivexis"], ["/verification", "How we check"], ["/safety", "Stay safe"], ["/results", "Our results", "results"], ["/help", "Help"], ["/legal", "Legal information"], ["/delete-account", "Delete your account"]]],
   ];

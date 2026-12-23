@@ -25,8 +25,8 @@ jobs:
         run: pnpm audit --prod --audit-level moderate
       - name: Shared code
         run: pnpm --filter @afrivexis/shared types && pnpm --filter @afrivexis/shared test
-      - name: Website types and lint
-        run: pnpm --filter @afrivexis/web types && pnpm --filter @afrivexis/web lint
+      - name: Types and lint of the website, admin panel and merchant portal
+        run: for app in web admin portal; do pnpm --filter "@afrivexis/$app" types && pnpm --filter "@afrivexis/$app" lint || exit 1; done; pnpm --filter @afrivexis/ui lint && pnpm --filter @afrivexis/e2e types
       - name: App types and lint
         run: pnpm --filter @afrivexis/mobile types && pnpm --filter @afrivexis/mobile lint
       - name: App bundles for Android and iPhone
@@ -44,7 +44,8 @@ jobs:
         run: python3 scripts/content_to_sql.py && git diff --exit-code supabase/migrations
       - name: Lint and known weaknesses
         working-directory: services/api
-        run: uv run ruff check . && uv run pip-audit
+        # CVE-2026-137940: a crash in Pillow's ImageMath, which we never load. No fixed version yet. Profy allowed this one on 23 December 2026. Remove it once Pillow has a fix.
+        run: uv run ruff check . && uv run pip-audit --ignore-vuln CVE-2026-137940
       - name: Tests, including who can see what
         working-directory: services/api
         run: uv run pytest -q
@@ -64,9 +65,12 @@ jobs:
       SUPABASE_JWT_SECRET: super-secret-jwt-token-with-at-least-32-characters-long # the public default of every local Supabase
       WEB_SERVER_KEY: only-for-this-test-run
       NEXT_PUBLIC_SITE_URL: http://localhost:3000
-      ADMIN_URL: http://admin.localhost:3000
+      ADMIN_URL: http://admin.localhost:3001
       NEXT_PUBLIC_API_URL: http://localhost:8000
       NEXT_PUBLIC_SUPABASE_URL: http://127.0.0.1:54321
+      MUX_TOKEN_ID: stand-in # switches video upload on; the browser tests answer in place of Mux
+      MUX_TOKEN_SECRET: stand-in
+      MUX_WEBHOOK_SECRET: stand-in
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with: { persist-credentials: false }
@@ -81,19 +85,21 @@ jobs:
         run: |
           uv run python -m scripts.demo
           nohup uv run uvicorn app.main:app --port 8000 > "$RUNNER_TEMP/api.log" 2>&1 &
-      - name: Production build of the website
+      - name: Production builds of the website, admin panel and merchant portal
         run: |
-          pnpm --filter @afrivexis/web build
-          nohup pnpm --filter @afrivexis/web start > "$RUNNER_TEMP/web.log" 2>&1 &
-          curl --fail --silent --output /dev/null --retry 15 --retry-delay 2 --retry-all-errors http://localhost:3000/
-      - run: pnpm --filter @afrivexis/web exec playwright install --with-deps chromium
-      - run: pnpm --filter @afrivexis/web e2e
+          for app in web admin portal; do
+            pnpm --filter "@afrivexis/$app" build
+            nohup pnpm --filter "@afrivexis/$app" start > "$RUNNER_TEMP/$app.log" 2>&1 &
+          done
+          for page in localhost:3000/ admin.localhost:3001/sign-in portal.localhost:3002/sign-in; do curl --fail --silent --output /dev/null --retry 15 --retry-delay 2 --retry-all-errors "http://$page"; done
+      - run: pnpm --filter @afrivexis/e2e exec playwright install --with-deps chromium
+      - run: pnpm e2e
       - name: Logs of the servers
         if: failure()
-        run: tail -n 80 "$RUNNER_TEMP/api.log" "$RUNNER_TEMP/web.log"
+        run: tail -n 80 "$RUNNER_TEMP"/{api,web,admin,portal}.log
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         if: failure()
-        with: { name: browser-report, path: apps/web/playwright-report, retention-days: 7 }
+        with: { name: browser-report, path: e2e/playwright-report, retention-days: 7 }
 
   secrets:
     name: No passwords or keys in the code

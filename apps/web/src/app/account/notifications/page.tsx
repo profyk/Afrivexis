@@ -1,2 +1,1 @@
-import { Notifications } from "@/components/account";
-export default function Page() { return <Notifications />; }
+export { default } from "@afrivexis/ui/pages/account-notifications";

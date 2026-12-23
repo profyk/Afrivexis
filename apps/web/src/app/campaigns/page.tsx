@@ -1,8 +1,8 @@
 import type { Metadata } from "next";
-import Link from "@/components/link";
+import Link from "@afrivexis/ui/link";
 import { day, opts, plural, query, TOPIC, type PageOf } from "@afrivexis/shared";
-import { Badge, Empty, PageHead, Pager } from "@/components/ui";
-import { need } from "@/lib/server";
+import { Badge, Empty, PageHead, Pager } from "@afrivexis/ui/ui";
+import { need } from "@afrivexis/ui/lib/server";
 export const metadata: Metadata = { title: "Money and business campaigns", description: "Free lessons from banks and other sponsors, always labelled and reviewed first.", alternates: { canonical: "/campaigns" } };
 export default async function Campaigns({ searchParams }: { searchParams: Promise<Record<string, string | undefined>> }) {
   const p = await searchParams, l = await need<PageOf>(`/campaigns${query({ topic: p.topic, page: p.page })}`);

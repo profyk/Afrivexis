@@ -10,7 +10,7 @@ Afrivexis should feel like a busy, well-run market hall: warm, proud and African
 | Soft text | Grey blue | Dates and help. Still passes contrast |
 | Line | Light blue grey | Separates rows |
 
-The values live in `apps/web/src/app/globals.css` and `apps/mobile/lib/theme.tsx`. Change both. The colour pairs for icons are in `packages/shared/src/looks.ts`, and a test keeps each pair readable.
+The values live in `packages/ui/src/globals.css` and `apps/mobile/lib/theme.tsx`. Change both. The colour pairs for icons are in `packages/shared/src/looks.ts`, and a test keeps each pair readable.
 
 ## Light and dark
 
@@ -62,7 +62,7 @@ System fonts, few pictures, small pages. The map, icons and band together are ab
 
 ## Logo
 
-Files are in `apps/web/public/brand` and `apps/mobile/assets`. Keep clear space around it and don't recolour it. The app icon is the symbol alone, taken from the original icon, because the name was too small to read on a phone.
+Files are in `packages/ui/public/brand` and `apps/mobile/assets`. Keep clear space around it and don't recolour it. The app icon is the symbol alone, taken from the original icon, because the name was too small to read on a phone.
 
 ## Languages
 

@@ -1,5 +1,5 @@
-import { SITE } from "@/lib/env";
-import { maybe } from "@/lib/server";
+import { SITE } from "@afrivexis/ui/lib/env";
+import { maybe } from "@afrivexis/ui/lib/server";
 import { index } from "@/lib/sitemap";
 export const dynamic = "force-dynamic";
 /** One small file that points to the rest, so the list can grow to millions of pages. */

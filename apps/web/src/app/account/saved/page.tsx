@@ -1,2 +1,1 @@
-import { Saved } from "@/components/account";
-export default function Page() { return <Saved />; }
+export { default } from "@afrivexis/ui/pages/account-saved";

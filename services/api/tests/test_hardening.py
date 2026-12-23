@@ -12,7 +12,8 @@ async def test_every_table_is_behind_row_level_security():
         assert not await db.all("select relname from pg_class c join pg_namespace n on n.oid = relnamespace where nspname in ('app','public') and relkind in ('r','p') and not relrowsecurity")
         assert not await db.val("select count(*) from information_schema.role_table_grants where table_schema = 'app' and grantee in ('anon','authenticated','PUBLIC')")
         assert not await db.val("select has_schema_privilege('anon','app','usage') or has_schema_privilege('authenticated','app','usage')")
-        assert not await db.all("select id from storage.buckets where public")
+        assert await db.all("select id, allowed_mime_types from storage.buckets where public") == [{"id": "media", "allowed_mime_types": ["image/webp"]}]  # only pictures we drew ourselves
+        assert not await db.all("select policyname from pg_policies where schemaname = 'storage'")  # so nobody can list or change what is stored
 
 
 async def test_functions_with_extra_rights_fix_their_search_path():

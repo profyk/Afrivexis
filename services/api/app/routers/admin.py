@@ -39,6 +39,7 @@ async def dashboard(ctx: User):
           (select count(*) from articles where status = 'in_review') as pages,
           (select count(*) from site_changes where status = 'in_review') as wording,
           (select count(*) from events where status = 'in_review') as events,
+          (select count(*) from stories where status = 'in_review') + (select count(*) from media m left join stories s on s.id = m.story_id where m.status = 'waiting' and (s.id is null or s.status = 'live')) as stories,
           (select count(*) from mentor_profiles where status = 'pending') as mentors,
           (select count(*) from contact_messages where status = 'open') as inbox,
           (select count(*) from contact_messages where status in ('open','in_progress') and due_on < current_date) as inbox_late,

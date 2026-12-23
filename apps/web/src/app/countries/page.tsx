@@ -1,8 +1,8 @@
 import type { Metadata } from "next";
-import Link from "@/components/link";
+import Link from "@afrivexis/ui/link";
 import { count, type Row } from "@afrivexis/shared";
-import { Badge, Empty, PageHead } from "@/components/ui";
-import { meta, need } from "@/lib/server";
+import { Badge, Empty, PageHead } from "@afrivexis/ui/ui";
+import { meta, need } from "@afrivexis/ui/lib/server";
 export const metadata: Metadata = { title: "Country figures", description: "Official growth, investment and jobs figures for African countries, each with its year and source.", alternates: { canonical: "/countries" } };
 export default async function Countries() {
   const [rows, m] = await Promise.all([need<Row[]>("/growth/compare"), meta()]);

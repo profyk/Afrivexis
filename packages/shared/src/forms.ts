@@ -1,4 +1,4 @@
-import { CATEGORY, COMPANY_TYPE, CURRENCIES, GROUPS, INSTITUTION, ORG_KIND, OWNERSHIP, PAPER, PAY, RESULT, STAGE, TOPIC, TYPES, INVESTOR, opts, type Option } from "./labels";
+import { CATEGORY, COMPANY_TYPE, CURRENCIES, GROUPS, INSTITUTION, ORG_KIND, OWNERSHIP, PAPER, PAY, RESULT, STAGE, STORY, TOPIC, TYPES, INVESTOR, opts, type Option } from "./labels";
 import type { Row } from "./api";
 
 /** One description of a form, drawn by the website and the phone app. */
@@ -71,6 +71,19 @@ export const profileForm: Field[] = [
   { name: "display_name", label: "Your name", required: true }, { name: "headline", label: "One line about you" }, { name: "bio", label: "About you", kind: "long" }, { name: "country_code", label: "Country", kind: "country" }, { name: "region_id", label: "Province or region", kind: "region" },
   m("labels", "I am", { entrepreneur: "Entrepreneur", youth_entrepreneur: "Young entrepreneur", student: "Student", professional: "Professional", job_seeker: "Looking for work", artisan: "Artisan", informal_business: "Informal business", sme: "Small business owner", farmer: "Farmer", exporter: "Exporter", investor: "Investor", mentor: "Mentor", researcher: "Researcher", ngo: "NGO worker", government: "Government official" }),
   { name: "sectors", label: "Sectors I care about", kind: "sectors" }, { name: "languages", label: "Languages", kind: "list" }, { name: "is_public", label: "Let other members find me", kind: "check" },
+];
+export const storyForm: Field[] = [
+  s("kind", "What is it?", STORY, { required: true, help: "A tutorial teaches. News tells people what happened, with a link to where it comes from. A business update is about you." }), s("topic", "Topic", TOPIC, { required: true }),
+  { name: "title", label: "Title", required: true, max: 200 }, { name: "summary", label: "Summary", kind: "long", required: true, max: 400, help: "One or two sentences. People read this first." },
+  { name: "body", label: "Text", kind: "long", help: "Start a heading with ## and each point of a list with a dash. You can leave this empty when a video says it all." },
+  { name: "source_url", label: "Where does the news come from?", kind: "url", required: true, when: (v) => v.kind === "news", help: "A link that people can check." },
+  { name: "minutes", label: "Minutes it takes", kind: "number", when: (v) => v.kind === "tutorial" },
+  { name: "promotes", label: "This promotes something we sell", kind: "check", when: (v) => v.kind === "update", help: "It then carries the label “Advertisement”." },
+];
+/** What people say about a picture or video before they add it. */
+export const mediaForm: Field[] = [
+  { name: "about", label: "What does it show?", required: true, max: 300, help: "This text is read aloud to people who cannot see it." },
+  { name: "rights", label: "I may use this, and the people in it agree", kind: "check", help: "Leave out children, and anything that belongs to somebody else." },
 ];
 export const campaignForm: Field[] = [
   { name: "title", label: "Title", required: true }, { name: "summary", label: "Summary", kind: "long", required: true }, s("topic", "Topic", TOPIC, { required: true }), { name: "audience", label: "Who it is for" }, { name: "country_code", label: "Country", kind: "country", required: true }, { name: "starts_on", label: "Starts", kind: "date", required: true }, { name: "ends_on", label: "Ends", kind: "date", required: true },

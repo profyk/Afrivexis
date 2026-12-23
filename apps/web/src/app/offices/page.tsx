@@ -1,8 +1,8 @@
 import type { Metadata } from "next";
-import Link from "@/components/link";
+import Link from "@afrivexis/ui/link";
 import type { Row } from "@afrivexis/shared";
-import { Empty, Facts, PageHead } from "@/components/ui";
-import { need } from "@/lib/server";
+import { Empty, Facts, PageHead } from "@afrivexis/ui/ui";
+import { need } from "@afrivexis/ui/lib/server";
 export const metadata: Metadata = { title: "Our offices", alternates: { canonical: "/offices" } };
 export default async function Offices() {
   const l = await need<Row[]>("/meta/offices"), n = new Intl.DisplayNames(["en"], { type: "region" });

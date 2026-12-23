@@ -8,7 +8,9 @@ It does not replace official channels. Every official notice links to the origin
 
 | Part | Built with | Runs on |
 |---|---|---|
-| Website, member area and admin panel | Next.js | Vercel |
+| Public website (`apps/web`) | Next.js | Vercel |
+| Admin panel for staff (`apps/admin`) | Next.js | Vercel |
+| Merchant portal (`apps/portal`) | Next.js | Vercel |
 | Phone app for Android and iPhone | Expo and React Native | Google Play and App Store |
 | Backend and background worker | Python and FastAPI | Railway |
 | Sign-in, database and private files | Supabase | Supabase |
@@ -21,7 +23,7 @@ You need Node 22, pnpm 10, Python 3.13 with [uv](https://docs.astral.sh/uv/), an
 ```bash
 pnpm install
 pnpm db:start                                   # local Supabase. It prints the keys you need next
-cp apps/web/.env.example apps/web/.env.local    # fill in the publishable key
+cp apps/web/.env.example apps/web/.env.local    # fill in the publishable key, then copy the file to apps/admin and apps/portal
 cp services/api/.env.example services/api/.env  # fill in the secret key and the JWT secret
 
 cd services/api && uv sync
@@ -30,6 +32,8 @@ uv run uvicorn app.main:app --reload            # http://localhost:8000/api/docs
 uv run python -m app.worker                     # in a second window: email, alerts and closing dates
 
 pnpm web                                        # http://localhost:3000
+pnpm admin                                      # http://admin.localhost:3001
+pnpm portal                                     # http://portal.localhost:3002
 pnpm mobile                                     # the app, after copying apps/mobile/.env.example to .env
 ```
 

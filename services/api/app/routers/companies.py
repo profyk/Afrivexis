@@ -15,6 +15,7 @@ from ..notify import notify_org
 from ..scam import caution, note, warnings
 from ..search import COUNTED
 from .common import In, Long, Page, Reason, Short, Size, Text, Url
+from .media import shown
 from .sectors import clean, filters
 
 router = APIRouter(tags=["companies"])
@@ -71,6 +72,14 @@ async def company(slug: str, ctx: Public):
         c["offerings"] = await db.all("select id, kind, name, category, description from company_offerings where organisation_id = %(o)s and is_public order by kind, name", o=o)
         c["certifications"] = await db.all("select name, issuer, valid_until, checked_on, valid_until < current_date as expired from company_certifications where organisation_id = %(o)s and is_public order by name", o=o)
         c["references"] = await db.all("select project, client_name, year, description from company_references where organisation_id = %(o)s and is_public and client_permission order by year desc nulls last", o=o)
+        c["media"] = await shown(ctx, "company", o)
+        for f in c["offerings"]:
+            f["media"] = []
+        by = {f["id"]: f["media"] for f in c["offerings"]}
+        for m in await shown(ctx, "products", o):
+            if m["offering_id"] in by:
+                by[m["offering_id"]].append(m)
+        c["stories"] = await db.all("select slug, kind, title, summary, promotes, published_at from stories where organisation_id = %(o)s and status = 'live' order by published_at desc limit 6", o=o) if await ctx.on("stories") else []
         c["checks"] = await _public_checks(db, o)
         c["level"] = LEVELS[c["verification_level"]]
         c["disclaimer"] = DISCLAIMER

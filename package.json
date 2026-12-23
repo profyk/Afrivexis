@@ -4,6 +4,9 @@
   "packageManager": "pnpm@10.28.0",
   "scripts": {
     "web": "pnpm --filter @afrivexis/web dev",
+    "admin": "pnpm --filter @afrivexis/admin dev",
+    "portal": "pnpm --filter @afrivexis/portal dev",
+    "e2e": "pnpm --filter @afrivexis/e2e e2e",
     "mobile": "pnpm --filter @afrivexis/mobile start",
     "db:start": "supabase start",
     "db:reset": "supabase db reset"

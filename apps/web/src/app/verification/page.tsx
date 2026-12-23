@@ -1,7 +1,7 @@
 import type { Metadata } from "next";
 import { STATUS, type Row } from "@afrivexis/shared";
-import { Note, PageHead, Status } from "@/components/ui";
-import { need } from "@/lib/server";
+import { Note, PageHead, Status } from "@afrivexis/ui/ui";
+import { need } from "@afrivexis/ui/lib/server";
 export const metadata: Metadata = { title: "How we check", description: "What each verification level and listing label means, and what it does not promise.", alternates: { canonical: "/verification" } };
 export default async function Verification() {
   const v = await need("/verification/levels");

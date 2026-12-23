@@ -23,7 +23,7 @@ async def meta(ctx: Public):
         "features": {r["key"]: r["enabled"] or (r["staff_preview"] and ctx.staff) for r in await db.all("select key, enabled, staff_preview from feature_flags")},
         "legal_versions": await _legal(ctx),
         "notification_categories": CATEGORIES,
-        "uploads": {"enabled": s.uploads_enabled, "max_mb": s.max_upload_mb},
+        "pictures": s.pictures_enabled, "videos": {"enabled": s.videos_enabled, "max_minutes": s.mux_max_minutes}, "uploads": {"enabled": s.uploads_enabled, "max_mb": s.max_upload_mb},
         "assistant_writes_answers": bool(s.anthropic_api_key),
     }
 
@@ -44,6 +44,7 @@ PER_PART = 5000
 LISTED = {
     "opportunities": "select '/opportunities/' || id as path, greatest(updated_at, last_checked_at) as changed, created_at as made, id as tie from opportunities where status in ('verified_active','unverified_lead','upcoming') and coalesce(closes_at, 'infinity') > now()",
     "companies": "select '/companies/' || slug as path, null::timestamptz as changed, slug as made, slug as tie from public_companies",
+    "stories": "select '/news/' || s.slug as path, s.published_at as changed, s.published_at as made, s.id::text as tie from stories s join organisations o on o.id = s.organisation_id and o.status = 'active' where s.status = 'live'",
     "content": "select case kind when 'lesson' then '/learn/' when 'guide' then '/guides/' when 'help' then '/help/' when 'legal' then '/legal/' end || slug as path, published_at as changed, published_at as made, id::text as tie from articles where status = 'published' and access = 'public' and kind in ('lesson','guide','help','legal')",
 }
 
@@ -60,7 +61,7 @@ async def sitemap(ctx: Public):
 
 
 @router.get("/sitemap/{kind}")
-async def sitemap_part(kind: Literal["opportunities", "companies", "content"], ctx: Public, part: Annotated[int, Query(ge=1, le=10000)] = 1):
+async def sitemap_part(kind: Literal["opportunities", "companies", "content", "stories"], ctx: Public, part: Annotated[int, Query(ge=1, le=10000)] = 1):
     if kind != "content":
         await ctx.feature(kind)
     async with ctx.db.system() as db:

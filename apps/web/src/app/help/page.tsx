@@ -1,9 +1,9 @@
 import type { Metadata } from "next";
-import Link from "@/components/link";
+import Link from "@afrivexis/ui/link";
 import { query, type PageOf } from "@afrivexis/shared";
 import { ArticleList } from "@/components/article";
-import { Empty, PageHead } from "@/components/ui";
-import { need } from "@/lib/server";
+import { Empty, PageHead } from "@afrivexis/ui/ui";
+import { need } from "@afrivexis/ui/lib/server";
 export const metadata: Metadata = { title: "Help", alternates: { canonical: "/help" } };
 export default async function Help({ searchParams }: { searchParams: Promise<Record<string, string | undefined>> }) {
   const p = await searchParams, l = await need<PageOf>(`/content${query({ kind: "help", q: p.q, size: 50 })}`);

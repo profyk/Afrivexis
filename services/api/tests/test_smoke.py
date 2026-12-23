@@ -10,7 +10,7 @@ from .conftest import organisation, sign_up, staff
 
 GETS = [p for p, ops in app.openapi()["paths"].items() if "get" in ops]
 WRITES = [(m.upper(), p) for p, ops in app.openapi()["paths"].items() for m in ops if m != "get"]
-OPEN_WRITES = {"/api/v1/site/contact"}
+OPEN_WRITES = {"/api/v1/site/contact", "/api/v1/media/{mid}/played"}
 
 
 async def test_every_get_answers(anon):

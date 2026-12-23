@@ -1,15 +1,15 @@
 import type { Row } from "@afrivexis/shared";
-import { SITE } from "@/lib/env";
-import { maybe, meta } from "@/lib/server";
+import { SITE } from "@afrivexis/ui/lib/env";
+import { maybe, meta } from "@afrivexis/ui/lib/server";
 import { pages } from "@/lib/sitemap";
 export const dynamic = "force-dynamic";
-const FIXED: [string, string?][] = [["/"], ["/opportunities"], ["/companies", "companies"], ["/sectors", "sector_pages"], ["/start"], ["/learn"], ["/guides", "research"], ["/youth", "youth"], ["/investment", "investor_directory"], ["/campaigns", "campaigns"], ["/countries", "country_figures"], ["/readiness", "readiness"], ["/events", "events"], ["/governments", "official_publishers"], ["/institutions"], ["/about"], ["/verification"], ["/safety"], ["/results", "results"], ["/help"], ["/legal"], ["/pricing"], ["/partners"], ["/offices"], ["/contact"]];
+const FIXED: [string, string?][] = [["/"], ["/opportunities"], ["/companies", "companies"], ["/sectors", "sector_pages"], ["/start"], ["/learn"], ["/guides", "research"], ["/youth", "youth"], ["/investment", "investor_directory"], ["/news", "stories"], ["/campaigns", "campaigns"], ["/countries", "country_figures"], ["/readiness", "readiness"], ["/events", "events"], ["/governments", "official_publishers"], ["/institutions"], ["/about"], ["/verification"], ["/safety"], ["/results", "results"], ["/help"], ["/legal"], ["/pricing"], ["/partners"], ["/offices"], ["/contact"]];
 export async function GET(_: Request, { params }: { params: Promise<{ file: string }> }) {
   const { file } = await params;
   if (file === "main.xml") {
     const m = await meta(), sectors: Row[] = m.features.sector_pages ? m.sectors.filter((s: Row) => !s.parent_id) : [];
     return pages([...FIXED.filter(([, f]) => !f || m.features[f]).map(([u]) => ({ url: SITE + u })), ...sectors.map((s) => ({ url: `${SITE}/sectors/${s.code}` }))]);
   }
-  const part = /^(opportunities|companies|content)-(\d{1,5})\.xml$/.exec(file), rows = part ? await maybe<Row[]>(`/meta/sitemap/${part[1]}?part=${part[2]}`, []) : [];
+  const part = /^(opportunities|companies|content|stories)-(\d{1,5})\.xml$/.exec(file), rows = part ? await maybe<Row[]>(`/meta/sitemap/${part[1]}?part=${part[2]}`, []) : [];
   return rows.length ? pages(rows.map((r) => ({ url: SITE + r.path, changed: r.changed }))) : new Response("Not found", { status: 404 });
 }

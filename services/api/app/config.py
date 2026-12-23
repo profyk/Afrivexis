@@ -13,7 +13,7 @@ class Settings(BaseSettings):
     web_url: str = "http://localhost:3000"
     api_url: str = "http://localhost:8000"
     admin_url: str = ""  # when set, staff tools answer browsers only from this address
-    cors_origins: str = "http://localhost:3000,http://admin.localhost:3000,http://portal.localhost:3000,http://localhost:8081"
+    cors_origins: str = "http://localhost:3000,http://admin.localhost:3001,http://portal.localhost:3002,http://localhost:8081"
 
     supabase_url: str = "http://127.0.0.1:54321"
     supabase_secret_key: str = ""  # server only: storage and account deletion
@@ -42,6 +42,13 @@ class Settings(BaseSettings):
     clamav_port: int = 3310
     storage_bucket: str = "private"
     max_upload_mb: int = 10
+    media_bucket: str = "media"  # public: checked pictures, under names nobody can guess
+
+    mux_token_id: str = ""  # Mux stores and plays the videos that merchants upload. Links to YouTube and Vimeo work without it.
+    mux_token_secret: str = ""
+    mux_webhook_secret: str = ""
+    mux_max_videos: int = 10  # all merchants together. Mux's free plan stores 10; raise this only with a paid plan
+    mux_max_minutes: int = 20  # for one video
 
     web_server_key: str = ""  # shared with the website server, so its visitors do not share one limit
     requests_per_address: int = 6000  # a minute; phone networks put many people behind one address
@@ -58,6 +65,15 @@ class Settings(BaseSettings):
     @property
     def whatsapp_ready(self) -> bool:
         return all((self.whatsapp_token, self.whatsapp_phone_id, self.whatsapp_number, self.whatsapp_app_secret, self.whatsapp_verify_token, self.whatsapp_api_version))
+
+    @property
+    def pictures_enabled(self) -> bool:
+        """Pictures are drawn again from their pixels, so nothing hidden in the original file is kept. That needs no virus scanner."""
+        return bool(self.supabase_secret_key)
+
+    @property
+    def videos_enabled(self) -> bool:
+        return all((self.mux_token_id, self.mux_token_secret, self.mux_webhook_secret))
 
     @property
     def uploads_enabled(self) -> bool:

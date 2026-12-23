@@ -1,10 +1,10 @@
 import type { Metadata } from "next";
-import Link from "@/components/link";
+import Link from "@afrivexis/ui/link";
 import type { PageOf, Row } from "@afrivexis/shared";
-import { Tile } from "@/components/icon";
-import { LessonRow } from "@/components/lists";
-import { PageHead } from "@/components/ui";
-import { maybe, meta, NONE } from "@/lib/server";
+import { Tile } from "@afrivexis/ui/icon";
+import { LessonRow } from "@afrivexis/ui/lists";
+import { PageHead } from "@afrivexis/ui/ui";
+import { maybe, meta, NONE } from "@afrivexis/ui/lib/server";
 export const metadata: Metadata = { title: "Start here", description: "Never started a business? Begin with short, plain lessons on money, papers and finding your first customers.", alternates: { canonical: "/start" } };
 export default async function Start() {
   const [l, m] = await Promise.all([maybe<PageOf>("/content?kind=lesson&size=50", NONE), meta()]);

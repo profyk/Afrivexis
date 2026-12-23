@@ -18,7 +18,7 @@ from uuid import UUID
 
 import httpx
 
-from . import files, whatsapp
+from . import files, mux, whatsapp
 from .config import settings
 from .context import write_audit
 from .db import Db, transaction
@@ -195,7 +195,7 @@ async def privacy() -> int:
         async with transaction() as db:
             paths = [r["path"] for r in await db.all("delete from files where organisation_id = %(o)s returning path", o=o["id"])]
             await db.run("update organisations set status = 'closed', name = 'Closed organisation', registration_number = null, official_url = null where id = %(o)s", o=o["id"])
-            for t in ("company_profiles", "company_offerings", "company_certifications", "company_references", "company_sectors", "compliance_items", "results", "bids", "webhook_endpoints", "api_keys", "invitations", "saved_searches"):
+            for t in ("company_profiles", "stories", "media", "company_offerings", "company_certifications", "company_references", "company_sectors", "compliance_items", "results", "bids", "webhook_endpoints", "api_keys", "invitations", "saved_searches"):
                 await db.run(f"delete from {t} where organisation_id = %(o)s", o=o["id"])  # noqa: S608
             await write_audit(db, None, o["id"], "organisation.closed", target=("organisation", o["id"]))
             await files.remove(paths)
@@ -273,7 +273,27 @@ async def announce() -> int:
     return 0
 
 
+async def empty_trash() -> int:
+    """Removes the files of deleted pictures and uploaded videos. A failed attempt stays on the list for the next run."""
+    done = 0
+    if settings().pictures_enabled:
+        async with transaction() as db:
+            paths = [r["path"] for r in await db.all("delete from storage_trash where path in (select path from storage_trash where place = 'pictures' order by added_at limit 200 for update skip locked) returning path")]
+            await files.remove(paths, settings().media_bucket)
+        done += len(paths)
+    if settings().videos_enabled:
+        async with transaction() as db:  # an upload that never arrived makes room again
+            await db.run("delete from media where status = 'processing' and created_at < now() - interval '2 days'")
+            waiting = [r["path"] for r in await db.all("select path from storage_trash where place = 'mux' order by added_at limit 20")]
+        for upload in waiting:
+            await mux.forget(upload)
+            async with transaction() as db:
+                await db.run("delete from storage_trash where path = %(p)s", p=upload)
+            done += 1
+    return done
+
+
 JOBS: dict[str, tuple[int, Callable[[], Awaitable[int]]]] = {  # name -> (seconds between runs, job)
     "emails": (15, emails), "whatsapp": (15, whatsapp.send_due), "publish_scheduled": (30, scheduled), "close_expired": (60, close_expired), "alerts": (300, alerts), "announce": (60, announce), "webhooks": (20, webhooks),
-    "reminders": (3600, reminders), "expire_verification": (3600, expire_verification), "imports": (900, imports), "country_figures": (86400, country_figures.update), "privacy": (3600, privacy),
+    "reminders": (3600, reminders), "expire_verification": (3600, expire_verification), "imports": (900, imports), "country_figures": (86400, country_figures.update), "privacy": (3600, privacy), "storage_trash": (60, empty_trash),
 }

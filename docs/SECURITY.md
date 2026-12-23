@@ -9,6 +9,7 @@
 | A staff member misuses access | Small roles, office borders, a second person for serious decisions, Owner approval for private records, a record nobody can edit |
 | Fake tenders and scams | Source link on every notice, human checks, automatic cautions, reports, public warnings |
 | Harmful files | File type check, virus scan, private storage, links that expire. Uploads stay off without a scanner |
+| Pictures and videos from members | Each picture is read and drawn again, so the original file, its hidden details and the place it was taken are never kept. A person looks before the public does. Videos stay with YouTube, Vimeo or Mux and load only after a press |
 | Script in a page | Strict content security policy with a one-time code, simple formatting only |
 | Webhooks aimed at our own systems | Only public https addresses, checked again at the moment of sending |
 | False events from providers | Signature and time are checked, repeats are ignored |

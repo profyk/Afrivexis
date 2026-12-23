@@ -15,6 +15,7 @@ from ..notify import notify, notify_org
 from ..scam import caution, warnings
 from ..search import CARD, CATEGORY, FIRST_TO_CLOSE, OPEN, OppFilters, find
 from .common import In, Long, Page, Reason, Short, Size, Text, Url, entitlement, need_plan
+from .media import shown
 from .safety import report_made
 
 router = APIRouter(prefix="/opportunities", tags=["opportunities"])
@@ -315,6 +316,7 @@ async def get(oid: str, ctx: Public):
     o["documents"] = await db.all("select title, url, published_at from opportunity_documents where opportunity_id = %(i)s order by title", i=i)
     o["awards"] = await db.all("select winner_name, amount, currency, awarded_on, notice_url from awards where opportunity_id = %(i)s order by awarded_on", i=i)
     o["history"] = await db.all("select from_status, to_status, note, created_at from opportunity_history where opportunity_id = %(i)s and app.opp_public(to_status) order by id desc limit 20", i=i)
+    o["media"] = await shown(ctx, "opportunity", i)
     if ctx.maybe_user:
         o["saved"] = await db.all("select id, organisation_id, stage, notes, remind from saved_opportunities where opportunity_id = %(i)s and (user_id = %(u)s or organisation_id is not null)", i=i, u=ctx.uid)
         o["applied"] = await db.val("select status from applications where opportunity_id = %(i)s and user_id = %(u)s", i=i, u=ctx.uid)
@@ -420,7 +422,7 @@ report_router = APIRouter(prefix="/reports", tags=["reports"])
 
 
 class ReportIn(In):
-    target_type: Literal["opportunity", "company", "article", "rfq", "message", "user", "event", "group_post", "assistant_answer"]
+    target_type: Literal["opportunity", "company", "article", "rfq", "message", "user", "event", "group_post", "assistant_answer", "story", "media"]
     target_id: UUID
     reason: Literal["outdated", "inaccurate", "scam", "abuse", "spam", "copyright", "privacy", "other"]
     details: Reason | None = None

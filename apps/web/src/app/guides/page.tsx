@@ -1,8 +1,8 @@
 import type { Metadata } from "next";
 import { query, type PageOf } from "@afrivexis/shared";
 import { ArticleList } from "@/components/article";
-import { Empty, PageHead } from "@/components/ui";
-import { need } from "@/lib/server";
+import { Empty, PageHead } from "@afrivexis/ui/ui";
+import { need } from "@afrivexis/ui/lib/server";
 export const metadata: Metadata = { title: "Guides and reports", description: "How to register, bid and trade, country by country, with sources and review dates.", alternates: { canonical: "/guides" } };
 export default async function Guides({ searchParams }: { searchParams: Promise<Record<string, string | undefined>> }) {
   const p = await searchParams;

@@ -1,11 +1,11 @@
 import type { Metadata } from "next";
-import Link from "@/components/link";
+import Link from "@afrivexis/ui/link";
 import type { PageOf } from "@afrivexis/shared";
-import { Icon } from "@/components/icon";
-import { OppRow } from "@/components/lists";
-import { Prose } from "@/components/markdown";
-import { Empty, PageHead } from "@/components/ui";
-import { maybe, meta, need } from "@/lib/server";
+import { Icon } from "@afrivexis/ui/icon";
+import { OppRow } from "@afrivexis/ui/lists";
+import { Prose } from "@afrivexis/ui/markdown";
+import { Empty, PageHead } from "@afrivexis/ui/ui";
+import { maybe, meta, need } from "@afrivexis/ui/lib/server";
 export const metadata: Metadata = { title: "Young people", description: "Bursaries, learnerships, first jobs and funding for first businesses, for people aged 18 and over.", alternates: { canonical: "/youth" } };
 export default async function Youth() {
   const [l, page, m] = await Promise.all([need<PageOf>("/opportunities?group=youth&size=12"), maybe("/content/page/young-people", { body: "" }), meta()]);

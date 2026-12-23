@@ -1,2 +1,1 @@
-import { Security } from "@/components/account";
-export default function Page() { return <Security />; }
+export { default } from "@afrivexis/ui/pages/account-security";

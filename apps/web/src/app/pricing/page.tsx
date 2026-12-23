@@ -1,15 +1,15 @@
 import type { Metadata } from "next";
-import Link from "@/components/link";
+import Link from "@afrivexis/ui/link";
 import { count, money, type Row } from "@afrivexis/shared";
-import { Icon } from "@/components/icon";
-import { Badge, Note, PageHead } from "@/components/ui";
-import { meta, need } from "@/lib/server";
+import { Icon } from "@afrivexis/ui/icon";
+import { Badge, Note, PageHead } from "@afrivexis/ui/ui";
+import { meta, need } from "@afrivexis/ui/lib/server";
 export const metadata: Metadata = { title: "Plans", description: "Searching, learning and applying are free. Paid plans in rand add instant alerts, readiness checks and room for teams.", alternates: { canonical: "/pricing" } };
 const VAT: Record<string, string> = { undecided: "We will say whether prices include VAT before anyone can buy.", included: "Prices include VAT.", excluded: "VAT is added to these prices.", not_registered: "No VAT is charged." };
 const price = (minor: number, currency: string) => money(minor / 100, currency);
 export default async function Pricing() {
   const [d, m] = await Promise.all([need<Row>("/meta/pricing"), meta()]), paid = d.plans.some((p: Row) => p.price_minor > 0);
-  return <div className="wrap py-8"><PageHead title="Plans" intro="Finding opportunities and learning are free for everyone. Paid plans save time and add room for teams." />{!m.features.billing && <div className="mb-6"><Note title="Paid plans are not on sale yet">Nobody is charged today, and instant alerts, readiness checks and company matches are open to everyone until then. Prices marked as a guide may change.</Note></div>}
+  return <div className="wrap py-8"><PageHead title="Plans" intro="Finding opportunities and learning are free for everyone. Paid plans save time and add room for teams." />{!m.features.billing && <div className="mb-6"><Note title="Paid plans are not on sale yet">Nobody is charged today, and instant alerts, readiness checks and company matches are open to everyone until then. Uploading videos starts together with the plans. Prices marked as a guide may change.</Note></div>}
     {[["person", "For you", "One person, one account."], ["organisation", "For your organisation", "Shared by a team."]].map(([who, h, sub]) => { const plans = d.plans.filter((p: Row) => (p.audience === "person") === (who === "person")); return !!plans.length && <section key={who} className="mt-10 first-of-type:mt-0"><h2>{h}</h2><p className="text-soft">{sub}</p>
       <ul className={`mt-4 grid items-stretch gap-4 sm:grid-cols-2 ${plans.length > 2 ? "xl:grid-cols-4" : "max-w-4xl"}`}>{plans.map((p: Row) => { const free = p.price_minor === 0; return <li key={p.code} className="card flex flex-col overflow-hidden !p-0"><div aria-hidden="true" className={free ? "h-[14px] bg-gold" : "weave"} /><div className="flex grow flex-col p-5"><h3 className="text-[1.25rem]">{p.name}</h3><p className="mt-1 text-soft">{p.description}</p>
         <p className="mt-4"><strong className="font-head text-[1.9rem] font-semibold leading-none">{p.price_minor === null ? "By quotation" : free ? "Free" : <>{p.price_from && <span className="text-[1.1rem]">From </span>}{price(p.price_minor, p.currency)}</>}</strong>{!!p.price_minor && <span className="text-soft"> a month</span>}</p>{!!p.price_minor && d.yearly_months_free > 0 && <p className="mt-1 text-soft">or {price(p.price_minor * (12 - d.yearly_months_free), p.currency)} a year</p>}{p.indicative && <p className="mt-2"><Badge tone="warn">Guide only</Badge></p>}

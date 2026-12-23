@@ -1,8 +1,8 @@
 import type { Metadata } from "next";
 import { day } from "@afrivexis/shared";
 import { CampaignParts } from "@/components/campaign-parts";
-import { Badge, Out, PageHead } from "@/components/ui";
-import { need } from "@/lib/server";
+import { Badge, Out, PageHead } from "@afrivexis/ui/ui";
+import { need } from "@afrivexis/ui/lib/server";
 type P = { params: Promise<{ slug: string }> };
 const load = async (p: P["params"]) => need(`/campaigns/${encodeURIComponent((await p).slug)}`);
 export async function generateMetadata({ params }: P): Promise<Metadata> { const c = await load(params); return { title: c.title, description: c.summary, alternates: { canonical: `/campaigns/${c.slug}` } }; }
