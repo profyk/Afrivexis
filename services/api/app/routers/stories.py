@@ -26,7 +26,7 @@ CARD = """s.id, s.slug, s.kind, s.title, s.summary, s.topic, s.minutes, s.promot
     (select m.about from app.media m where m.story_id = s.id and m.kind = 'picture' and m.status = 'shown' order by m.sort, m.created_at limit 1) as picture_about,
     exists (select 1 from app.media m where m.story_id = s.id and m.kind = 'video' and m.status = 'shown') as has_video"""
 OPEN = ["planned", "in_progress"]
-MOST = {"company": 30, "offering": 8, "opportunity": 8, "story": 20, "project": 60, "showcase": 24}
+MOST = {"company": 30, "offering": 8, "opportunity": 8, "story": 20, "project": 60, "showcase": 24, "produce": 8}
 STAGE = Literal["before", "during", "finished"]
 
 
@@ -368,7 +368,7 @@ async def queue(ctx: User, status: Literal["in_review", "live", "refused"] = "in
         rows = await db.all(f"select {CARD}, s.body, s.source_url, s.review_note, o.id as organisation_id, o.verification_level from app.stories s join app.organisations o on o.id = s.organisation_id where s.status = %(s)s order by s.updated_at limit 100", s=status)  # noqa: S608
         found = await db.all("select id, story_id, kind, about, path, width, height, size_bytes, small_bytes, provider, video_id, seconds, status, check_status, warnings from media where story_id = any(%(i)s) order by sort, created_at", i=[r["id"] for r in rows])
         media = [] if status != "in_review" else await db.all(f"""select m.id, m.kind, m.about, m.path, m.width, m.height, m.size_bytes, m.small_bytes, m.provider, m.video_id, m.seconds, m.status, m.check_status, m.warnings, m.created_at, o.id as organisation_id, o.name as merchant,
-              coalesce(s.title, p.title, f.name, w.title, 'Merchant page') as shown_on from media m join organisations o on o.id = m.organisation_id left join stories s on s.id = m.story_id left join opportunities p on p.id = m.opportunity_id left join company_offerings f on f.id = m.offering_id left join showcases w on w.id = m.showcase_id
+              coalesce(s.title, p.title, f.name, g.name, w.title, 'Merchant page') as shown_on from media m join organisations o on o.id = m.organisation_id left join stories s on s.id = m.story_id left join opportunities p on p.id = m.opportunity_id left join company_offerings f on f.id = m.offering_id left join farm_produce g on g.id = m.produce_id left join showcases w on w.id = m.showcase_id
               where {WAITING} order by cardinality(m.warnings) > 0 desc, m.created_at limit 100""")  # noqa: S608
     for r in rows:
         r.pop("path")

@@ -24,6 +24,7 @@ const PAGES: Page[] = [
   ["selling", "Sell to Africa", "Be found", "org.read", "international_sellers", load(() => import("./org-selling").then((m) => m.Selling)), (o) => o.international],
   ["company", "Company page", "Be found", "company.edit", "companies", load(() => import("./org-company").then((m) => m.CompanyPage))],
   ["verification", "Verification", "Be found", "org.read", "companies", load(() => import("./org-company").then((m) => m.VerificationPage))],
+  ["farming", "Harvests and animals", "Be found", "org.read", "farming", load(() => import("./org-farming").then((m) => m.Farming)), african],
   ["transport", "Trucks and trains", "Be found", "org.read", "transport", load(() => import("./org-transport").then((m) => m.Transport)), african],
   ["connections", "Connections", "Be found", "network.request", "messaging", load(() => import("./org-company").then((m) => m.Connections))],
   ["rfqs", "Ask for quotations", "Buy and sell", "rfq.manage", "rfqs", load(() => import("./org-trade").then((m) => m.Rfqs)), (o) => o.buys],

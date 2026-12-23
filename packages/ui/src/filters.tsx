@@ -14,7 +14,7 @@ export function Pick({ name, label, value, options, any = "Any" }: { name: strin
   const id = useId();
   return <div><label htmlFor={id} className="mb-1 block font-medium">{label}</label><select id={id} name={name} defaultValue={value ?? ""} className="field"><option value="">{any}</option>{options.map((o) => <option key={o.value} value={o.value}>{o.label}</option>)}</select></div>;
 }
-export function Write({ name, label, value, placeholder }: { name: string; label: string; value?: string; placeholder?: string }) {
+export function Write({ name, label, value, placeholder, type }: { name: string; label: string; value?: string; placeholder?: string; type?: "date" }) {
   const id = useId();
-  return <div><label htmlFor={id} className="mb-1 block font-medium">{label}</label><input id={id} name={name} defaultValue={value ?? ""} placeholder={placeholder} className="field" autoComplete="off" /></div>;
+  return <div><label htmlFor={id} className="mb-1 block font-medium">{label}</label><input id={id} type={type} name={name} defaultValue={value ?? ""} placeholder={placeholder} className="field" autoComplete="off" /></div>;
 }
