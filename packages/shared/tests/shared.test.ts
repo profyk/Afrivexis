@@ -1,7 +1,7 @@
-import { readdirSync, readFileSync } from "node:fs";
+import { existsSync, readdirSync, readFileSync } from "node:fs";
 import { join } from "node:path";
 import { describe, expect, it } from "vitest";
-import { blocks, BUILT_IN, clean, daysLeft, device, en, LOOK, LOOK_DARK, missing, money, nextSteps, parseCsv, plural, translator, type Field } from "../src";
+import { AFRICA, AFRICAN_COUNTRIES, findCountry, flagEmoji, homeOf, blocks, BUILT_IN, clean, daysLeft, device, en, LOOK, LOOK_DARK, missing, money, nextSteps, parseCsv, plural, translator, type Field } from "../src";
 
 describe("writing format", () => {
   it("keeps the text that follows a heading without an empty line", () => expect(blocks("## One\nFirst line\nsecond line\n\nNext")).toEqual([{ kind: "heading", text: "One" }, { kind: "text", text: "First line second line" }, { kind: "text", text: "Next" }]));
@@ -32,6 +32,14 @@ describe("forms", () => {
   const fields: Field[] = [{ name: "title", label: "Title", required: true }, { name: "value", label: "Value", kind: "number" }];
   it("asks for what is missing", () => { expect(missing(fields, {})).toHaveProperty("title"); expect(missing(fields, { title: "x" })).toEqual({}); });
   it("sends empty answers as nothing", () => expect(clean(fields, { title: "x", value: "" })).toEqual({ title: "x", value: null }));
+});
+describe("countries", () => {
+  const all = AFRICAN_COUNTRIES(), first = (q: string) => findCountry(all, q)[0]?.value;
+  it("knows all 55 member states by the names we use", () => { expect(new Set(AFRICA).size).toBe(55); expect(all.map((c) => c.label)).toEqual(expect.arrayContaining(["DR Congo", "Congo", "Cabo Verde", "Eswatini", "Sahrawi Republic", "Côte d’Ivoire"])); expect(all.every((c) => c.label !== c.value)).toBe(true); });
+  it("has a flag for every one", () => { for (const c of AFRICA) expect(existsSync(new URL(`../../ui/public/brand/flags/${c}.svg`, import.meta.url)), c).toBe(true); expect(flagEmoji("KE")).toBe("🇰🇪"); });
+  it.each([["ivory", "CI"], ["Cote d'Ivoire", "CI"], ["sao tome", "ST"], ["swaziland", "SZ"], ["drc", "CD"], ["niger", "NE"], ["nigeria", "NG"], ["congo", "CG"], ["guinea", "GN"], ["bissau", "GW"], ["south a", "ZA"]])("finds %s", (typed, code) => expect(first(typed)).toBe(code));
+  it("finds nothing for nonsense, and everything for nothing", () => { expect(findCountry(all, "xyz")).toEqual([]); expect(findCountry(all, " ")).toHaveLength(55); });
+  it("starts a merchant's forms at home, and those of a seller abroad with an open country", () => { const list = [{ code: "KE", currency: "KES" }]; expect(homeOf({ country_code: "KE" }, list)).toEqual({ country_code: "KE", currency: "KES" }); expect(homeOf({ country_code: "CN", international: true }, list)).toEqual({ country_code: undefined, currency: "USD" }); });
 });
 describe("next steps", () => {
   const now = Date.parse("2026-12-22T10:00:00Z"), org = { id: "o1", name: "Demo Works" }, me = { sectors: ["s"], organisations: [org], unread: 0 }, tender = { category: "procurement" };

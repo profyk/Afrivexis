@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
-import { COMPANY_TYPE, day, OWNERSHIP, words, type Row } from "@afrivexis/shared";
+import { COMPANY_TYPE, countryName, day, OWNERSHIP, words, type Row } from "@afrivexis/shared";
 import { CompanyActions } from "../company-actions";
+import { Nation, Nations } from "../flag";
 import Link from "../link";
 import { Abroad, Level, price } from "../lists";
 import { Gallery } from "../media";
@@ -16,7 +17,6 @@ type P = { params: Promise<{ slug: string }> };
 export async function generateMetadata({ params }: P): Promise<Metadata> { const c = await need(`/companies/${encodeURIComponent((await params).slug)}`); return { title: c.name, description: c.tagline ?? `${c.name} on Afrivexis`, alternates: { canonical: `/companies/${c.slug}` } }; }
 export default async function Company({ params }: P) {
   const [c, m] = await Promise.all([need(`/companies/${encodeURIComponent((await params).slug)}`), meta()]);
-  const n = new Intl.DisplayNames(["en"], { type: "region" }), names = (l: string[]) => l.map((x) => n.of(x)).join(", ");
   const region = m.regions.find((r: Row) => r.id === c.region_id)?.name;
   const fields = m.sector_fields.filter((f: Row) => c.sector_details[f.key] !== undefined), show = (f: Row) => { const v = c.sector_details[f.key]; return typeof v === "boolean" ? v ? "Yes" : "No" : Array.isArray(v) ? v.join(", ") : `${v}${f.unit ? ` ${f.unit}` : ""}`; };
   return <article className="wrap py-8"><PageHead back={{ href: "/companies", label: "Companies" }} title={c.name} intro={c.tagline} />
@@ -38,7 +38,7 @@ export default async function Company({ params }: P) {
       <section><h2>What we checked</h2><p className="mt-1">{c.level.name}. {c.level.means}</p>{!!c.checks.length && <ul className="rows mt-2">{c.checks.map((x: Row, i: number) => <li key={i} className="py-2.5">{x.what_was_checked ?? words(x.check_type)} <span className="text-soft">{x.method && words(x.method)} {x.checked_at && day(x.checked_at)}</span></li>)}</ul>}<p className="mt-2 text-soft">{c.disclaimer}</p></section>
     </div>
     <aside className="space-y-5"><div className="box"><CompanyActions c={c} /></div>
-      <Facts items={[["Type", c.company_types.map((x: string) => COMPANY_TYPE[x as keyof typeof COMPANY_TYPE] ?? words(x)).join(", ")], ["Place", [c.city, region].filter(Boolean).join(", ")], ["Works in", names(c.operating_countries)], ["Exports to", names(c.export_markets)], ["Capacity", c.capacity], ["Smallest order", c.minimum_order], ["Export experience", c.export_experience], ["Size", c.size_range && `${c.size_range} people`], ["Since", c.founded_year], ["Languages", c.languages.join(", ")], ["Website", c.website && <Out key="w" href={c.website}>Visit website</Out>], ["Email", c.public_email && <a key="e" className="link" href={`mailto:${c.public_email}`}>{c.public_email}</a>], ["Phone", c.public_phone], ["Address", c.address], ["Registration", c.registration_number], ["Checks expire", c.verification_expires_on && day(c.verification_expires_on)]]} />
+      <Facts items={[["Type", c.company_types.map((x: string) => COMPANY_TYPE[x as keyof typeof COMPANY_TYPE] ?? words(x)).join(", ")], ["Place", <Nation key="p" code={c.country_code}>{[c.city, region, countryName(c.country_code)].filter(Boolean).join(", ")}</Nation>], ["Works in", !!c.operating_countries.length && <Nations key="o" codes={c.operating_countries} />], ["Exports to", !!c.export_markets.length && <Nations key="x" codes={c.export_markets} />], ["Capacity", c.capacity], ["Smallest order", c.minimum_order], ["Export experience", c.export_experience], ["Size", c.size_range && `${c.size_range} people`], ["Since", c.founded_year], ["Languages", c.languages.join(", ")], ["Website", c.website && <Out key="w" href={c.website}>Visit website</Out>], ["Email", c.public_email && <a key="e" className="link" href={`mailto:${c.public_email}`}>{c.public_email}</a>], ["Phone", c.public_phone], ["Address", c.address], ["Registration", c.registration_number], ["Checks expire", c.verification_expires_on && day(c.verification_expires_on)]]} />
       <div className="flex flex-wrap gap-x-5 gap-y-2"><Report type="company" id={c.id} /><Share title={c.name} /></div></aside></div>
     <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify({ "@context": "https://schema.org", "@type": "Organization", name: c.name, description: c.tagline, url: `${SITE}/companies/${c.slug}` }).replace(/</g, "\\u003c") }} />
   </article>;

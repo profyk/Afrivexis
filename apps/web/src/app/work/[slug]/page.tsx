@@ -1,6 +1,6 @@
 import type { Metadata } from "next";
 import Link from "@afrivexis/ui/link";
-import { day, moment, WORK_KIND, WORK_STAGE } from "@afrivexis/shared";
+import { countryName, day, moment, WORK_KIND, WORK_STAGE } from "@afrivexis/shared";
 import { Level } from "@afrivexis/ui/lists";
 import { Stages } from "@afrivexis/ui/media";
 import { Report, Share } from "@afrivexis/ui/report";
@@ -10,7 +10,7 @@ type P = { params: Promise<{ slug: string }> };
 const load = async (p: P["params"]) => need(`/showcases/${encodeURIComponent((await p).slug)}`);
 export async function generateMetadata({ params }: P): Promise<Metadata> { const s = await load(params), picture = s.media.find((m: { kind: string }) => m.kind === "picture"); return { title: s.title, description: s.summary.slice(0, 160), alternates: { canonical: `/work/${s.slug}` }, openGraph: picture ? { images: [picture.small] } : undefined }; }
 export default async function OneWork({ params }: P) {
-  const s = await load(params), place = [s.place, new Intl.DisplayNames(["en"], { type: "region" }).of(s.country_code)].filter(Boolean).join(", ");
+  const s = await load(params), place = [s.place, countryName(s.country_code)].filter(Boolean).join(", ");
   return <article className="wrap py-8"><PageHead back={{ href: "/work", label: "Sites and finished work" }} title={s.title} intro={place} />
     <div className="mb-6 flex flex-wrap items-center gap-2"><Badge tone="info">{WORK_KIND[s.kind as keyof typeof WORK_KIND]}</Badge><Badge>{WORK_STAGE[s.stage as keyof typeof WORK_STAGE]}</Badge></div>
     {s.caution && <div className="mb-6"><Note tone="bad" title="Be careful with this business">{s.caution}</Note></div>}

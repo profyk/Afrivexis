@@ -15,7 +15,7 @@ from ..errors import ApiError, conflict, invalid, not_found
 from ..jobs import delete_account
 from ..notify import ALWAYS, CATEGORIES, notify, security_mail, tell_owner
 from ..publishing import legal_to_accept
-from .common import In, Long, Page, Reason, Short, Size
+from .common import In, Long, Page, Reason, Short, Size, region_ok
 
 router = APIRouter(prefix="/me", tags=["me"])
 
@@ -129,6 +129,15 @@ async def edit(body: ProfileIn, ctx: User):
             vals.pop(k)
     if "ui_language" in vals and not await ctx.db.val("select 1 from ui_languages where code = %(c)s and status <> 'off'", c=vals["ui_language"]):
         raise invalid("ui_language", "This language is not available.")
+    if "country_code" in vals or "region_id" in vals:
+        old = await ctx.db.one("select country_code, region_id from user_profiles where user_id = %(u)s", u=ctx.uid)
+        assert old
+        country = vals.get("country_code", old["country_code"])
+        if country and not await ctx.db.val("select 1 from country_config where code = %(c)s", c=country):
+            raise invalid("country_code", "Choose a country from the list.")
+        if country != old["country_code"]:
+            vals.setdefault("region_id", None)  # a new country leaves the old province behind
+        await region_ok(ctx.db, country, vals.get("region_id"))
     if vals:
         await ctx.db.update("user_profiles", {"user_id": ctx.uid}, vals)
     if body.display_name:

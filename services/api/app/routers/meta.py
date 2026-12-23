@@ -3,6 +3,7 @@ from typing import Annotated, Literal
 
 from fastapi import APIRouter, Query
 
+from ..africa import REGION_OF
 from ..config import settings
 from ..context import Public
 from ..notify import CATEGORIES
@@ -15,7 +16,7 @@ async def meta(ctx: Public):
     db = ctx.db
     s = settings()
     return {
-        "countries": await db.all("select code, name, currency, timezone, languages, authorities, status, coverage_note from country_config where continent = 'Africa' order by status = 'active' desc, name"),
+        "countries": [{**c, "region": REGION_OF.get(c["code"])} for c in await db.all("select code, name, currency, timezone, languages, authorities, status, coverage_note from country_config where continent = 'Africa' order by name")],
         "seller_countries": await db.all("select code, name, continent from country_config where may_sell order by name") if await ctx.on("international_sellers") else [],
         "regions": await db.all("select id, country_code, code, name from country_regions order by name"),
         "sectors": await db.all("select id, code, name, parent_id, featured, intro from sectors where status = 'active' order by parent_id nulls first, sort"),

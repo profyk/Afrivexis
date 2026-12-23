@@ -37,7 +37,8 @@ async def update() -> int:
             return 0
         if await db.val("select max(retrieved_at) > now() - interval '7 days' from country_indicators"):
             return 0
-        codes = [r["code"] for r in await db.all("select code from country_config where continent = 'Africa' order by code")]
+        # The World Bank has no Sahrawi Republic, and refuses the whole question when one code is unknown to it.
+        codes = [r["code"] for r in await db.all("select code from country_config where continent = 'Africa' and code <> 'EH' order by code")]
     n = 0
     async with httpx.AsyncClient(timeout=90) as client:
         for code, (name, unit) in INDICATORS.items():

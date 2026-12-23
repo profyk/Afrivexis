@@ -1,5 +1,5 @@
 import type { Metadata } from "next";
-import { CARRIED_BY, CARRY_BY, count, day, HOW_OFTEN, money, type Row } from "@afrivexis/shared";
+import { countryNames, CARRIED_BY, CARRY_BY, count, day, HOW_OFTEN, money, type Row } from "@afrivexis/shared";
 import { CompanyActions } from "../company-actions";
 import Link from "../link";
 import { price } from "../lists";
@@ -12,14 +12,14 @@ type P = { params: Promise<{ id: string }> };
 const load = async (p: P["params"]) => need(`/transport/${encodeURIComponent((await p).id)}`);
 export async function generateMetadata({ params }: P): Promise<Metadata> { const t = await load(params); return { title: `${t.title}, ${t.company}`, description: `${route(t)}. ${t.description.slice(0, 130)}`, alternates: { canonical: `/transport/${t.id}` } }; }
 export default async function TransportOne({ params }: P) {
-  const t = await load(params), n = new Intl.DisplayNames(["en"], { type: "region" });
+  const t = await load(params);
   return <article className="wrap py-8"><div className="mb-3"><CarrierIcon mode={t.mode} big /></div><PageHead back={{ href: "/transport", label: "Find a truck or train" }} title={t.title} intro={<>Offered by <Link className="link" href={`/companies/${t.slug}`}>{t.company}</Link></>} />
     <div className="mb-6 flex flex-wrap gap-2"><Badge tone="good">Papers confirmed</Badge><CompanyLevel level={t.verification_level} />{t.dangerous_goods && <Badge tone="warn">Dangerous goods</Badge>}{t.cross_border && <Badge tone="info">Crosses a border</Badge>}</div>
     <div className="grid gap-8 lg:grid-cols-[1fr_20rem]"><div className="min-w-0 space-y-8">
       {t.caution && <Note tone="bad" title="Be careful with this company">{t.caution.note}</Note>}
       {!!t.warnings?.length && <Note tone="warn" title="Watch out for these signs"><ul className="list-disc pl-5">{t.warnings.map((w: Row) => <li key={w.code}>{w.advice}</li>)}</ul></Note>}
       <p className="max-w-[42rem] whitespace-pre-line">{t.description}</p>
-      <section><h2 className="mb-3">Details</h2><Facts items={[["Route", route(t)], ["Passes through", t.through.map((c: string) => n.of(c)).join(", ")], ["Carried by", CARRY_BY[t.mode as keyof typeof CARRY_BY]], ["How often", HOW_OFTEN[t.frequency as keyof typeof HOW_OFTEN]], ["Carries", carries(t)], ["Equipment", t.vehicles], ["Heaviest load", t.max_load_tonnes && `${count(t.max_load_tonnes)} tonnes`], ["Who carries it", CARRIED_BY[t.carried_by as keyof typeof CARRIED_BY]], ["Follow the load", t.tracking && "Yes"], ["Insurance for the load", t.insured ? "Yes, ask to see the policy" : "Not stated. Arrange your own."], ["Last changed", day(t.updated_at)]]} /><p className="mt-3 text-soft">Stated by the company. We confirmed its papers, not the quality of its service.</p></section>
+      <section><h2 className="mb-3">Details</h2><Facts items={[["Route", route(t)], ["Passes through", countryNames(t.through)], ["Carried by", CARRY_BY[t.mode as keyof typeof CARRY_BY]], ["How often", HOW_OFTEN[t.frequency as keyof typeof HOW_OFTEN]], ["Carries", carries(t)], ["Equipment", t.vehicles], ["Heaviest load", t.max_load_tonnes && `${count(t.max_load_tonnes)} tonnes`], ["Who carries it", CARRIED_BY[t.carried_by as keyof typeof CARRIED_BY]], ["Follow the load", t.tracking && "Yes"], ["Insurance for the load", t.insured ? "Yes, ask to see the policy" : "Not stated. Arrange your own."], ["Last changed", day(t.updated_at)]]} /><p className="mt-3 text-soft">Stated by the company. We confirmed its papers, not the quality of its service.</p></section>
       <section><h2>Papers we confirmed</h2><Papers list={t.papers} /><NoSupport /><p className="mt-2"><Link className="link" href="/transport/rules">All rules for carriers</Link></p></section>
     </div>
     <aside className="space-y-5"><div className="box space-y-4"><p><strong className="font-head block text-[1.5rem] leading-tight">{t.price_from ? `From ${money(t.price_from, t.currency)}` : "Ask for a price"}</strong>{t.price_from && t.price_unit && <span className="text-soft">{price(t).split(money(t.price_from, t.currency))[1]}</span>}</p><CompanyActions c={{ id: t.organisation_id, slug: t.slug, name: t.company }} transport={{ id: t.id, name: t.title }} /><p className="text-[.95rem] text-soft">You agree on terms and pay the carrier directly. Afrivexis does not carry goods, is not part of the contract and never holds money.</p></div>

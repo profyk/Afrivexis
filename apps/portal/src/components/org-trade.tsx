@@ -2,7 +2,7 @@
 import Link from "@afrivexis/ui/link";
 import { useRouter } from "next/navigation";
 import { useState } from "react";
-import { day, money, moment, plural, rfqForm, words, type PageOf, type Row } from "@afrivexis/shared";
+import { homeOf, day, money, moment, plural, rfqForm, words, type PageOf, type Row } from "@afrivexis/shared";
 import { FormButton, Gate, Head } from "@afrivexis/ui/area";
 import { Act, useApp, useLoad, View } from "@afrivexis/ui/client";
 import { FilePick, OpenFile } from "@afrivexis/ui/files";
@@ -11,9 +11,9 @@ import { recordLine } from "@afrivexis/ui/work";
 import type { OrgProps } from "./org";
 import { Badge, Closing, Empty, Facts, Note, PageHead, Status } from "@afrivexis/ui/ui";
 
-export function Rfqs({ org, path }: OrgProps) {
-  const { api } = useApp(), router = useRouter(), l = useLoad<Row[]>(path[0] ? null : `/organisations/${org}/rfqs`), old = useLoad(path[0] && path[0] !== "new" ? `/rfqs/${path[0]}` : null);
-  const start = (r?: Row) => r ? { ...r, sectors: r.sectors.map((s: Row | string) => typeof s === "string" ? s : s.id) } : { country_code: "ZA", currency: "ZAR", visibility: "invited", delivery: "supplier_delivers", items: [{ unit: "each" }] };
+export function Rfqs({ org, o, path }: OrgProps) {
+  const { api, meta } = useApp(), router = useRouter(), l = useLoad<Row[]>(path[0] ? null : `/organisations/${org}/rfqs`), old = useLoad(path[0] && path[0] !== "new" ? `/rfqs/${path[0]}` : null);
+  const start = (r?: Row) => r ? { ...r, sectors: r.sectors.map((s: Row | string) => typeof s === "string" ? s : s.id) } : { ...homeOf(o, meta.countries), visibility: "invited", delivery: "supplier_delivers", items: [{ unit: "each" }] };
   if (path[0] === "new") return <><Head title="Ask for quotations" intro="Say exactly what you need. Clear requests get better prices. It stays a draft until you publish it." /><Form fields={rfqForm} start={start()} submit="Save draft" send={async (v) => { const r = await api(`/organisations/${org}/rfqs`, { method: "POST", body: v }); router.push(`/rfqs/${r.id}`); }} /></>;
   if (path[0]) return <><Head title="Edit the request" /><View from={old}>{(r) => <Form fields={rfqForm} start={start(r)} submit="Save" send={async (v) => { await api(`/rfqs/${r.id}`, { method: "PUT", body: v }); router.push(`/rfqs/${r.id}`); }} />}</View></>;
   return <><Head title="Requests for quotation"><Link className="btn btn-main" href={`/orgs/${org}/rfqs/new`}>New request</Link></Head><View from={l}>{(d) => d.length ? <div className="relative overflow-x-auto" tabIndex={0}><table className="table"><thead><tr><th scope="col">Request</th><th scope="col">Status</th><th scope="col">Closes</th><th scope="col">Quotations</th><th scope="col">Open questions</th></tr></thead><tbody>{d.map((r) => <tr key={r.id}><td><Link className="font-semibold hover:underline" href={`/rfqs/${r.id}`}>{r.title}</Link><p className="text-soft">{r.ref}, {r.visibility === "public" ? "any company" : `${plural(r.invited, "company", "companies")} invited`}</p></td><td><Status value={r.status} /></td><td>{r.closes_at ? <Closing at={r.closes_at} /> : "Not set"}</td><td className="tabular-nums">{r.quotations}</td><td className="tabular-nums">{r.questions}</td></tr>)}</tbody></table></div> : <Empty title="No requests yet"><p>Describe what you need once, and compare answers side by side.</p></Empty>}</View></>;

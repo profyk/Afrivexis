@@ -1,4 +1,4 @@
-export type Option = { value: string; label: string; text?: string };
+export type Option = { icon?: string; value: string; label: string; text?: string };
 export const opts = (o: Record<string, string>): Option[] => Object.entries(o).map(([value, label]) => ({ value, label }));
 
 export const CATEGORY: Record<string, string> = { procurement: "Tenders", funding: "Grants and funding", support_programme: "Training and support", trade: "Trade and buyers", work: "Paid work and learnerships", community_project: "Development projects" };
@@ -37,8 +37,27 @@ export const OWNERSHIP = { women_owned: "Women-owned", youth_owned: "Youth-owned
 export const PERSON = { entrepreneur: "Entrepreneur", youth_entrepreneur: "Young entrepreneur", student: "Student", professional: "Professional", job_seeker: "Looking for work", artisan: "Artisan", informal_business: "Informal business", sme: "Small business owner", supplier: "Supplier", buyer: "Buyer", exporter: "Exporter", farmer: "Farmer", investor: "Investor", mentor: "Mentor", researcher: "Researcher", ngo: "NGO worker", government: "Government official" };
 export const INSTITUTION = { government: "Government body", ngo: "NGO", chamber: "Business chamber", funder: "Funder", university: "University or college", support_organisation: "Business support organisation", bank: "Bank", insurer: "Insurer", telecom: "Telecoms company", corporate: "Large company" };
 export const ORG_KIND = { individual: "Individual", informal: "Informal business", registered: "Registered business", institution: "Institution or government body" };
-/** The countries of Africa. A company anywhere else is a seller from abroad, with its own steps. */
-export const AFRICA = "DZ AO BJ BW BF BI CV CM CF TD KM CG CD CI DJ EG GQ ER SZ ET GA GM GH GN GW KE LS LR LY MG MW ML MR MU MA MZ NA NE NG RW ST SN SC SL SO ZA SS SD TZ TG TN UG ZM ZW".split(" ");
+/** The 55 member states of the African Union. A company anywhere else is a seller from abroad, with its own steps. */
+export const AFRICA = "DZ AO BJ BW BF BI CV CM CF TD KM CG CD CI DJ EG EH GQ ER SZ ET GA GM GH GN GW KE LS LR LY MG MW ML MR MU MA MZ NA NE NG RW ST SN SC SL SO ZA SS SD TZ TG TN UG ZM ZW".split(" ");
+/** What staff decide for each African country. Nobody needs "active" to join. */
+export const COUNTRY: Record<"planned" | "preparing" | "active" | "paused", { label: string; tone: Tone }> = { planned: { label: "Open to join", tone: "info" }, preparing: { label: "Open to join, rules being read", tone: "warn" }, active: { label: "Full service", tone: "good" }, paused: { label: "Closed to new merchants", tone: "bad" } };
+/** Names that the browser writes in another way than Afrivexis does. */
+const NAMES: Record<string, string> = { CV: "Cabo Verde", CG: "Congo", CD: "DR Congo", ST: "São Tomé and Príncipe", EH: "Sahrawi Republic" };
+export const countryName = (code: string): string => { if (NAMES[code]) return NAMES[code]; try { return new Intl.DisplayNames(["en"], { type: "region" }).of(code) ?? code; } catch { return code; } };
+/** Two letters that phones draw as a flag. On the website use the picture, because Windows does not draw them. */
+export const flagEmoji = (code: string) => /^[A-Z]{2}$/.test(code) ? String.fromCodePoint(...[...code].map((c) => 0x1f1a5 + c.charCodeAt(0))) : "";
+export const countryNames = (codes: string[]) => codes.map(countryName).join(", ");
+export const byLabel = (a: Option, b: Option) => a.label.localeCompare(b.label);
+export const AFRICAN_COUNTRIES = (): Option[] => AFRICA.map((value) => ({ value, label: countryName(value) })).sort(byLabel);
+/** Other names people type for a country, in small letters without accents. */
+const ALSO: Record<string, string> = { AE: "uae emirates dubai", BF: "upper volta", CD: "drc democratic republic congo kinshasa zaire", CF: "car", CG: "republic congo brazzaville", CI: "ivory coast", CV: "cape verde", DZ: "algerie", EG: "misr", EH: "western sahara sadr", ET: "abyssinia", GB: "uk great britain england scotland wales", GM: "the gambia", GN: "conakry", GQ: "guinee equatoriale", GW: "bissau guine", KM: "comores", MA: "maroc", MG: "madagasikara", MR: "mauritanie", MU: "maurice", MZ: "mocambique", SC: "seychelles", ST: "sao tome principe", SZ: "swaziland", TD: "tchad", TN: "tunisie", TR: "turkey", TZ: "zanzibar", US: "usa america", ZA: "rsa mzansi suid-afrika", ZW: "zim" };
+const plain = (x: string) => x.normalize("NFD").replace(/[\u0300-\u036f]/g, "").replace(/[’'.]/g, "").toLowerCase().trim();
+/** Finds a country by the start of any word in its name or another name for it. A name that starts with the words comes first. */
+export function findCountry<O extends Option>(options: O[], typed: string): O[] {
+  const q = plain(typed); if (!q) return options;
+  const rank = (o: O) => plain(o.label) === q ? 0 : plain(o.label).startsWith(q) ? 1 : ` ${plain(o.label)}`.includes(` ${q}`) || plain(o.label).includes(`-${q}`) ? 2 : ` ${ALSO[o.value] ?? ""}`.includes(` ${q}`) ? 3 : 9;
+  return options.map((o) => [rank(o), o] as const).filter(([r]) => r < 9).sort(([a], [b]) => a - b).map(([, o]) => o);
+}
 export const abroad = (country?: string | null) => !!country && !AFRICA.includes(country);
 export const CONDITION = { new: "New", refurbished: "Refurbished", used: "Used" };
 /** Incoterms 2020, in plain words. */
@@ -62,5 +81,7 @@ export const CARRY_BY = { road: "Truck", rail: "Train" };
 export const LOAD = { general: "General goods", refrigerated: "Cold or frozen", bulk: "Loose goods, such as grain or coal", containers: "Containers", vehicles: "Vehicles", livestock: "Live animals", oversize: "Very large or heavy loads" };
 export const HOW_OFTEN = { daily: "Every day", weekly: "Every week", monthly: "Every month", on_request: "When you ask" };
 export const CARRIED_BY = { own: "Its own vehicles or trains", partners: "Partners it hires" };
-export const CURRENCIES = ["ZAR", "USD", "EUR", "GBP", "KES", "NGN", "GHS", "BWP", "NAD", "ZMW", "TZS", "UGX", "RWF", "XOF", "XAF", "EGP", "MAD", "ETB", "CNY", "INR", "JPY", "AED", "TRY", "BRL"].map((c) => ({ value: c, label: c }));
+export const CURRENCIES = ["ZAR", "USD", "EUR", "GBP", "KES", "NGN", "GHS", "BWP", "NAD", "ZMW", "TZS", "UGX", "RWF", "XOF", "XAF", "EGP", "MAD", "ETB", "CNY", "INR", "JPY", "AED", "TRY", "BRL", "AOA", "BIF", "CDF", "CVE", "DJF", "DZD", "ERN", "GMD", "GNF", "KMF", "LRD", "LSL", "LYD", "MGA", "MRU", "MUR", "MWK", "MZN", "SCR", "SDG", "SLE", "SOS", "SSP", "STN", "SZL", "TND", "ZWG"].map((c) => ({ value: c, label: c }));
+/** Where a merchant's own forms start: its country, and the money used there. */
+export const homeOf = (o: { country_code?: string; international?: boolean } | undefined, countries: { code: string; currency: string }[]) => { const code = o?.international ? undefined : o?.country_code; return { country_code: code, currency: countries.find((c) => c.code === code)?.currency ?? "USD" }; };
 export const READY: Record<string, { label: string; tone: Tone }> = { ready: { label: "Ready", tone: "good" }, expiring: { label: "Ready, expires soon", tone: "warn" }, check_date: { label: "Add an expiry date", tone: "warn" }, expires_first: { label: "Expires before closing", tone: "bad" }, expired: { label: "Expired", tone: "bad" }, missing: { label: "Missing", tone: "bad" }, each_bid: { label: "Do for each bid", tone: "info" } };

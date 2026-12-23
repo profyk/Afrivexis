@@ -3,6 +3,7 @@ from typing import Any
 
 from fastapi import APIRouter
 
+from ..africa import REGION_OF
 from ..context import Ctx, Public
 from ..errors import not_found
 from ..kept import keep
@@ -23,7 +24,7 @@ async def country(code: str, ctx: Public):
         s["points"].append({"year": r["year"], "value": float(r["value"])})
     async with ctx.db.system() as db:  # counts of public records only
         listed = await db.all("select category, count(*) as open from opportunities where country_code = %(c)s and status in ('verified_active','unverified_lead','upcoming') and coalesce(closes_at, 'infinity'::timestamptz) > now() group by category", c=c["code"])
-    return {**c, "figures": list(series.values()), "open_opportunities": listed}
+    return {**c, "region": REGION_OF.get(c["code"]), "figures": list(series.values()), "open_opportunities": listed}
 
 
 @router.get("/growth/compare")

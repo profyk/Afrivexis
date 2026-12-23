@@ -2,7 +2,7 @@ import type { Metadata } from "next";
 import Link from "../link";
 import { categoryLook, GROUPS, opts, query, TYPES, type PageOf, type Row } from "@afrivexis/shared";
 import { Icon } from "../icon";
-import { Filters, Pick } from "../filters";
+import { Filters, Pick, PickCountry } from "../filters";
 import { CATEGORY, Found, OppRow } from "../lists";
 import { SaveSearch } from "../save-search";
 import { Empty, PageHead, Pager } from "../ui";
@@ -24,7 +24,7 @@ export default async function Opportunities({ searchParams }: P) {
     <nav aria-label="Kinds" className="-mx-4 mb-5 overflow-x-auto px-4"><ul className="flex gap-2 whitespace-nowrap lg:flex-wrap">{[["", "All"], ...Object.entries(CATEGORY)].map(([k, l]) => <li key={k}><Link href={tab(k || undefined)} aria-current={(p.category ?? "") === k ? "page" : undefined} className="flex items-center gap-2 rounded-full border border-line px-3.5 py-2 font-medium hover:bg-sky aria-[current=page]:border-navy aria-[current=page]:bg-navy aria-[current=page]:text-white">{k && <Icon name={categoryLook(k).icon} className="size-5" />}{l}</Link></li>)}</ul></nav>
     <div className="finder"><Filters action="/opportunities" keep={{ category: p.category }} search={{ value: p.q, label: t("home.search") }} active={KEYS.slice(2).some((k) => p[k])}>
       {p.category && <Pick name="type" label="Type" value={p.type} options={opts(TYPES[p.category] ?? {})} />}
-      <Pick name="country" label="Country" value={p.country} options={m.countries.map((c: Row) => ({ value: c.code, label: c.name }))} />
+      <PickCountry name="country" label="Country" value={p.country} />
       <Pick name="region_id" label="Province or region" value={p.region_id} options={m.regions.map((r: Row) => ({ value: r.id, label: r.name }))} />
       <Pick name="sector_id" label="Sector" value={p.sector_id} options={m.sectors.map((s: Row) => ({ value: s.id, label: s.name })).sort((a: Row, b: Row) => a.label.localeCompare(b.label))} />
       {(!p.category || p.category === "procurement") && <Pick name="procurement_class" label="Goods, works or services" value={p.procurement_class} options={opts({ goods: "Goods", works: "Works", services: "Services" })} />}

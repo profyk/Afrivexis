@@ -2,11 +2,12 @@
 import dynamic from "next/dynamic";
 import Link from "@afrivexis/ui/link";
 import { useRouter, useSearchParams } from "next/navigation";
-import { useEffect, useState, type ComponentType } from "react";
-import { abroad, clean, COMPANY_TYPE, day, INSTITUTION, ORG_KIND, organisationForm, plural, words, type Field, type Row } from "@afrivexis/shared";
+import { useEffect, useState, type ComponentType, type ReactNode } from "react";
+import { AFRICA, countryName, abroad, clean, COMPANY_TYPE, day, INSTITUTION, ORG_KIND, organisationForm, plural, words, type Field, type Row } from "@afrivexis/shared";
 import { CATEGORIES } from "@/lib/merchants";
 import { Area, FormButton, Gate, Head, type NavItem } from "@afrivexis/ui/area";
 import { Act, Loading, useApp, useLoad, View } from "@afrivexis/ui/client";
+import { Nation } from "@afrivexis/ui/flag";
 import { Form } from "@afrivexis/ui/form";
 import { MERCHANT_STEPS, Steps } from "@afrivexis/ui/steps";
 import { Badge, Closing, Empty, Facts, Note, Out, PageHead } from "@afrivexis/ui/ui";
@@ -84,7 +85,7 @@ export function OrgList() {
 }
 const KIND_TEXT: Record<string, string> = { individual: "Just you, in your own name", informal: "You trade, but you are not registered", registered: "A company with a registration number", institution: "Government, bank, NGO, chamber, university" };
 /** The questions of `organisationForm`, over three pages. */
-const PARTS = [["kind", "name", "country_code"], ["company_types", "institution_type", "supplies", "buys"], ["official_url", "registration_number"]];
+const PARTS = [["kind", "name", "country_code", "region_id", "city"], ["company_types", "institution_type", "supplies", "buys"], ["official_url", "registration_number"]];
 const part = (i: number) => PARTS[i].flatMap((n) => organisationForm.filter((f) => f.name === n)).map((f): Field => f.name === "kind" ? { ...f, kind: "choice", options: f.options!.map((o) => ({ ...o, text: KIND_TEXT[o.value] })) } : f);
 /** Keeps unfinished answers on this device only, so someone can close the page and go on later. */
 function Kept({ at, step, v }: { at: string; step: number; v: Row }) { useEffect(() => { try { localStorage.setItem(at, JSON.stringify({ step, v })); } catch { /* storage can be switched off */ } }, [at, step, v]); return null; }
@@ -94,7 +95,7 @@ function Opening({ me }: { me: Row }) {
   const { api, meta, reloadMe } = useApp(), router = useRouter(), params = useSearchParams(), asked = params.get("as"), far = params.get("from") === "abroad", at = `opening-${me.id}`, [similar, setSimilar] = useState<{ list: Row[]; body: Row } | null>(null);
   const [{ step, v, back }, set] = useState<{ step: number; v: Row; back?: boolean }>(() => {
     try { const kept = JSON.parse(localStorage.getItem(at) ?? "null"); if (kept?.v?.name && PARTS[kept.step]) return { ...kept, back: true }; } catch { /* start afresh */ }
-    const as = CATEGORIES.find((c) => c.key === asked); return { step: 0, v: { country_code: far ? meta.seller_countries?.find((c: Row) => c.code === me.profile?.country_code)?.code : "ZA", supplies: as?.key !== "investor", buys: ["maker", "trader", "builder"].includes(as?.key ?? ""), company_types: as?.types.length === 1 ? as.types : [] } };
+    const as = CATEGORIES.find((c) => c.key === asked); return { step: 0, v: { country_code: far ? meta.seller_countries?.find((c: Row) => c.code === me.profile?.country_code)?.code : AFRICA.includes(me.profile?.country_code) ? me.profile.country_code : null, supplies: as?.key !== "investor", buys: ["maker", "trader", "builder"].includes(as?.key ?? ""), company_types: as?.types.length === 1 ? as.types : [] } };
   });
   const turn = (to: number, x: Row) => { set({ step: to, v: x }); setSimilar(null); scrollTo(0, 0); }, fields = part(step), last = step === PARTS.length - 1;
   const create = async (x: Row) => { const body = abroad(x.country_code) ? { ...x, kind: "registered", supplies: true } : x, r = await api("/organisations", { method: "POST", body }); try { localStorage.removeItem(at); } catch { /* nothing was kept */ } await reloadMe(); router.push(r.international ? `/orgs/${r.id}/selling` : `/portal?org=${r.id}`); };
@@ -102,9 +103,10 @@ function Opening({ me }: { me: Row }) {
   const kinds = [...(v.company_types ?? []).map((t: string) => COMPANY_TYPE[t as keyof typeof COMPANY_TYPE] ?? t), ...(v.kind === "institution" && v.institution_type ? [INSTITUTION[v.institution_type as keyof typeof INSTITUTION]] : [])];
   return <div className="wrap max-w-3xl py-8"><PageHead title={["Tell us about your business", "What do you do?", "Check and open"][step]} intro={step ? undefined : far ? "For a registered company outside Africa that sells to African buyers. We check the company before anything is public." : "Free, and it takes about two minutes. You need this to post. To search, save or learn, you do not."} back={{ href: "/portal", label: "Merchant portal" }} />
     <Steps names={MERCHANT_STEPS} at={step + 2} />
-    {back && <div className="mb-6"><Note title="Welcome back">Your answers are still here, so you can go on where you stopped. <button type="button" className="link" onClick={() => { try { localStorage.removeItem(at); } catch { /* nothing was kept */ } turn(0, { country_code: "ZA", supplies: true, company_types: [] }); }}>Start again</button></Note></div>}
+    {back && <div className="mb-6"><Note title="Welcome back">Your answers are still here, so you can go on where you stopped. <button type="button" className="link" onClick={() => { try { localStorage.removeItem(at); } catch { /* nothing was kept */ } turn(0, { country_code: me.profile?.country_code, supplies: true, company_types: [] }); }}>Start again</button></Note></div>}
+    {step === 1 && !abroad(v.country_code) && meta.countries.find((c: Row) => c.code === v.country_code)?.status !== "active" && <div className="mb-6"><Note title={`What is open in ${countryName(v.country_code)}`}>You can open your page, show products and services, and answer opportunities. Some adverts, such as transport, need legal papers. We open those one country at a time, after we have read its rules.</Note></div>}
     {similar && <div className="mb-6"><Note tone="warn" title="Is it one of these?"><ul className="rows mt-2">{similar.list.map((s) => <li key={s.id} className="flex flex-wrap items-center justify-between gap-3 py-2.5"><span className="font-semibold">{s.name}</span><FormButton label="Ask to join" fields={[{ name: "message", label: "Say who you are", kind: "long" }]} submit="Ask to join" done="We told the owners. They will answer you." send={(x) => api(`/organisations/${s.id}/join-requests`, { method: "POST", body: x })} /></li>)}</ul><Act className="btn btn-main btn-small mt-3" run={() => create(similar.body)}>None of these. Create mine</Act></Note></div>}
-    {last && <dl className="mb-6 grid gap-x-8 gap-y-4 rounded-[12px] bg-mist p-5 sm:grid-cols-2">{([["Name", v.name, 0], ["Kind", abroad(v.country_code) ? "Company outside Africa" : ORG_KIND[v.kind as keyof typeof ORG_KIND], 0], ["What you do", kinds.join(", "), 1]] as [string, string, number][]).filter(([, x]) => x).map(([k, x, to]) => <div key={k}><dt className="text-[.95rem] text-soft">{k}</dt><dd className="font-semibold">{x} <button type="button" className="link ml-1 font-normal" onClick={() => turn(to, v)}>Change<span className="sr-only"> {k.toLowerCase()}</span></button></dd></div>)}</dl>}
+    {last && <dl className="mb-6 grid gap-x-8 gap-y-4 rounded-[12px] bg-mist p-5 sm:grid-cols-2">{([["Name", v.name, 0], ["Kind", abroad(v.country_code) ? "Company outside Africa" : ORG_KIND[v.kind as keyof typeof ORG_KIND], 0], ["Where", <Nation key="w" code={v.country_code}>{[v.city, meta.regions.find((r: Row) => r.id === v.region_id)?.name, countryName(v.country_code)].filter(Boolean).join(", ")}</Nation>, 0], ["What you do", kinds.join(", "), 1]] as [string, ReactNode, number][]).filter(([, x]) => x).map(([k, x, to]) => <div key={k}><dt className="text-[.95rem] text-soft">{k}</dt><dd className="font-semibold">{x} <button type="button" className="link ml-1 font-normal" onClick={() => turn(to, v)}>Change<span className="sr-only"> {k.toLowerCase()}</span></button></dd></div>)}</dl>}
     <Form key={step} fields={fields} start={v} submit={last ? "Open the account" : "Next"} extra={step > 0 && <button type="button" className="btn btn-line" onClick={() => turn(step - 1, v)}>Back</button>} send={async (x, all) => last ? open({ ...answers(v), ...x }) : turn(step + 1, { ...v, ...all })}>{(now) => <Kept at={at} step={step} v={now} />}</Form>
     <p className="mt-6 text-[.95rem] text-soft">{last ? "After this you can ask our team to check who you are, for free. A checked account shows a badge." : "Your answers are kept on this device, so you can close the page and finish later."}</p></div>;
 }

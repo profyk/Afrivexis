@@ -2,7 +2,7 @@
 import dynamic from "next/dynamic";
 import Link from "@afrivexis/ui/link";
 import { useEffect, useState, type ComponentType, type ReactNode } from "react";
-import { count, day, type Field, opts, plural, words, type PageOf, type Row } from "@afrivexis/shared";
+import { count, countryName, day, type Field, opts, plural, words, type PageOf, type Row } from "@afrivexis/shared";
 import { Area, FormButton, Gate, Head, type NavItem } from "@afrivexis/ui/area";
 import { Act, Loading, Modal, useApp, useLoad, View } from "@afrivexis/ui/client";
 import { supabase } from "@afrivexis/ui/lib/supabase";
@@ -13,8 +13,7 @@ export const reason: Field = { name: "note", label: "Reason", kind: "long", requ
 export const pick = (name: string, label: string, o: Record<string, string>, extra: Partial<Field> = {}): Field => ({ name, label, kind: "select", options: opts(o), required: true, ...extra });
 /** Choices written as plain words: ["to_review", …] becomes labelled options. */
 export const say = (...x: string[]) => Object.fromEntries(x.map((k) => [k, words(k)]));
-const REGION = new Intl.DisplayNames(["en"], { type: "region" });
-export const country = (code: string) => REGION.of(code) ?? code;
+export const country = countryName;
 export const Pages = ({ d, go }: { d: PageOf; go: (p: number) => void }) => <div className="mt-5 flex items-center gap-3">{d.page > 1 && <button type="button" className="btn btn-line btn-small" onClick={() => go(d.page - 1)}>Back</button>}<span className="text-soft">{count(d.total)} in total</span>{d.page * d.size < d.total && <button type="button" className="btn btn-line btn-small" onClick={() => go(d.page + 1)}>More</button>}</div>;
 /** A row of choices above a list. */
 export const Tabs = ({ value, set, items, label }: { value: string; set: (v: string) => void; items: Record<string, string>; label: string }) => <div role="group" aria-label={label} className="mb-5 flex flex-wrap gap-2">{Object.entries(items).map(([k, l]) => <button key={k} type="button" aria-pressed={value === k} className="btn btn-line btn-small aria-pressed:bg-navy aria-pressed:text-white" onClick={() => set(k)}>{l}</button>)}</div>;

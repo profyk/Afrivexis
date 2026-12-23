@@ -263,7 +263,6 @@ async def test_a_region_is_set_up_with_one_press():
     north = next(r for r in (await boss.get("/admin/regions"))["regions"] if r["region"] == "North Africa")
     assert len(north["countries"]) == 7 and north["office"]["status"] == "planned" and not any(c["covered"] for c in north["countries"])
     await sql("delete from offices where region = 'North Africa' returning id")
-    await sql("delete from country_config where code in ('DZ','EG','LY','MR','MA','EH','TN') returning code")
 
 
 async def test_all_55_member_states_are_listed():

@@ -18,3 +18,4 @@ AFRICA: dict[str, dict[str, tuple[str, str, str]]] = {  # region -> code -> (nam
         "DZ": ("Algeria", "DZD", "Africa/Algiers"), "EG": ("Egypt", "EGP", "Africa/Cairo"), "LY": ("Libya", "LYD", "Africa/Tripoli"), "MR": ("Mauritania", "MRU", "Africa/Nouakchott"), "MA": ("Morocco", "MAD", "Africa/Casablanca"),
         "EH": ("Sahrawi Republic", "MAD", "Africa/El_Aaiun"), "TN": ("Tunisia", "TND", "Africa/Tunis")},
 }
+REGION_OF = {code: region for region, countries in AFRICA.items() for code in countries}
