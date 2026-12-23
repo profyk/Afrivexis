@@ -25,6 +25,8 @@
 | The job rules are a draft | Bans and public records of unfinished work carry legal risk | A lawyer checks them before launch |
 | The phone app has no product search | It labels sellers from outside Africa and opens products on the website | On the [roadmap](ROADMAP.md) |
 | Trade rules cover SACU, SADC and AfCFTA only | EAC, COMESA and ECOWAS are named as a hint. A buyer there may miss a lower duty | Add them before those countries open |
+| The phone app opens gaps and money skills on the website | A person leaves the app to read them | On the [roadmap](ROADMAP.md) when people use them |
+| Trade figures count what is declared at the border, in US dollars | They say how much is bought, not how much one business can sell | The pages say so. Staff add local figures when an official source has them |
 | No duty rate is shown | A buyer looks it up in the official tariff book | Needs a reliable official data source for each country |
 | Import advice is general, with details for South Africa only | A buyer elsewhere is told to ask their own customs office | A researcher adds each country before it opens |
 | Sanctions lists are checked by hand | A listed company could be missed between yearly checks | Agree with a lawyer which lists apply, then choose a checking service |

@@ -1,7 +1,7 @@
 import { readdirSync, readFileSync } from "node:fs";
 import { join } from "node:path";
 import { describe, expect, it } from "vitest";
-import { blocks, BUILT_IN, clean, daysLeft, device, en, LOOK, LOOK_DARK, missing, money, nextSteps, parseCsv, plural, translator, type Field } from "../src";
+import { big, blocks, BUILT_IN, clean, daysLeft, device, en, LOOK, LOOK_DARK, missing, money, nextSteps, parseCsv, plural, salesNeeded, sides, translator, typed, type Field } from "../src";
 
 describe("writing format", () => {
   it("keeps the text that follows a heading without an empty line", () => expect(blocks("## One\nFirst line\nsecond line\n\nNext")).toEqual([{ kind: "heading", text: "One" }, { kind: "text", text: "First line second line" }, { kind: "text", text: "Next" }]));
@@ -49,5 +49,19 @@ describe("next steps", () => {
   it("keeps every icon readable on its background (WCAG AA)", () => {
     const l = (h: string) => { const [r, g, b] = [1, 3, 5].map((i) => parseInt(h.slice(i, i + 2), 16) / 255).map((c) => c <= 0.03928 ? c / 12.92 : ((c + 0.055) / 1.055) ** 2.4); return 0.2126 * r + 0.7152 * g + 0.0722 * b; };
     for (const [ink, paper] of [...Object.values(LOOK), ...Object.values(LOOK_DARK)]) expect((Math.max(l(ink), l(paper)) + 0.05) / (Math.min(l(ink), l(paper)) + 0.05)).toBeGreaterThan(4.5);
+  });
+});
+
+describe("gaps and sums", () => {
+  it("says large numbers the way people do", () => expect([2_104_000_000, 984_900_000, 999_900_000, 2_500_000, 867_597, 4].map((n) => big(n).replace(/\s/g, " "))).toEqual(["2.1 billion", "985 million", "1 billion", "2.5 million", "868 000", "4"]));
+  it("compares two figures only when they count the same thing in the same year", () => {
+    const f = (side: string | null, year = 2025, unit = "usd") => ({ side, year, unit });
+    expect(sides([f("buys"), f("sells"), f(null)])).toEqual({ pairs: [[f("buys"), f("sells")]], single: [f(null)] });
+    expect(sides([f("buys"), f("sells", 2024)]).pairs).toEqual([]); expect(sides([f("raw"), f("made", 2025, "tonnes")]).pairs).toEqual([]); expect(sides([f("sells"), f("buys")]).pairs).toEqual([]);
+  });
+  it("reads amounts with a space, a comma or a point", () => expect(["1 200", "R1,200.50", "12,50", "1,200", "", "abc", "-5"].map(typed)).toEqual([1200, 1200.5, 12.5, 1200, 0, 0, 0]));
+  it("works out the sales a month needs, and says when a price can never pay", () => {
+    expect(salesNeeded({ price: 140, cost: 90, fixed: 3000, pay: 4000 })).toEqual({ left: 50, month: 140, day: 6 });
+    expect(salesNeeded({ price: 90, cost: 90, fixed: 1, pay: 1 }).month).toBeNull(); expect(salesNeeded({ price: 80, cost: 90, fixed: 1, pay: 1 })).toMatchObject({ left: -10, month: null });
   });
 });

@@ -15,7 +15,7 @@ A person sees only the desks their role opens. A page or an address outside the 
 | Money | Money overview, plans and prices, sponsored places |
 | Offices and team | Africa by region, offices, workforce, tasks, announcements |
 | Admin access | Invitations and access, roles, sign-in security |
-| Website and email | Pages, minerals guide, wording, notices, languages, email design |
+| Website and email | Pages, minerals guide, gaps to fill, wording, notices, languages, email design |
 | Law and control | Trade rules, legal and compliance, audit record |
 | Set-up | Features, sectors, countries, readiness items, system health |
 

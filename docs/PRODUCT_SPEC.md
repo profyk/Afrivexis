@@ -33,6 +33,7 @@
 | A guide to Africa's minerals: how each looks, where it is found, what it is used for, and what to do when you find one | `minerals` | On. 36 minerals in 27 countries, each place with its source |
 | People who find or invent something get a dated proof, an answer from staff and, if they want, public credit | `credit` | On. No promise of money, a patent or a right to a mineral |
 | African trade rules on products, and a page to check two countries | `trade_rules` | On. Staff check each rule again before its date |
+| Gaps entrepreneurs can fill, with figures, first steps and a sum to test an idea | `gaps` | On. Staff check each figure again before its date |
 | Industry pages in six groups, each with its own questions for companies | `sector_pages` | On |
 | Needs, laws, frauds and links between industries, each fact with a source and a date | `industry_guides` | On. Laws cover South Africa. Staff read each fact again before its date |
 | Health and finance offers | `companies` | On. Staff look at each offer first, and medicine is refused |

@@ -1,6 +1,6 @@
 # Database tables
 
-Made by `scripts/reference.py`. 178 tables in the private schema `app`. Row-level security is on for every one.
+Made by `scripts/reference.py`. 180 tables in the private schema `app`. Row-level security is on for every one.
 
 ## access_areas
 
@@ -361,6 +361,18 @@ Rules: files_extractives (select), files_farming (select), files_read (select), 
 `user_id` uuid required → users, `organisation_id` uuid required → organisations, `created_at` timestamp with time zone required
 
 Rules: own (all). Indexes: follows_pkey.
+
+## gap_facts
+
+`id` uuid required, `gap_id` uuid required → gaps, `kind` text required, `side` text, `label` text required, `amount` numeric, `unit` text, `year` integer, `estimate` boolean required, `detail` text, `source_name` text required, `source_url` text required, `checked_on` date required, `check_again_on` date required, `sort` integer required, `updated_by` uuid → users, `updated_at` timestamp with time zone required
+
+Rules: everyone_reads (select). Indexes: gap_facts_gap, gap_facts_pkey.
+
+## gaps
+
+`id` uuid required, `slug` text required, `sector_id` uuid required → sectors, `country_code` character(2) → country_config, `kind` text required, `title` text required, `summary` text required, `make` text[] required, `jobs` text[] required, `steps` text[] required, `watch_out` text required, `status` text required, `sort` integer required, `updated_by` uuid → users, `created_at` timestamp with time zone required, `updated_at` timestamp with time zone required
+
+Rules: everyone_reads (select). Indexes: gaps_pkey, gaps_sector, gaps_slug_key.
 
 ## group_members
 
