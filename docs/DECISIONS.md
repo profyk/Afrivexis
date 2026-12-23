@@ -18,6 +18,7 @@
 | Uploading videos is only for merchants on a paid plan. Pictures and video links are free | Profy | Storing and playing videos costs money |
 | Mux stores and plays uploaded videos, starting on its free plan | Profy | Links to YouTube and Vimeo work beside it |
 | A person looks at every tutorial, news item, picture and video before it is public | Build, **not confirmed by Profy** | Scams, copyright and pictures of children |
+| Pictures and videos get free automatic checks only, and the team looks at every item | Profy, 23 December 2026 | No cost, and no pictures sent to an outside service. Claude and Google SafeSearch were offered |
 | Governments and investors are merchants that keep their stricter checks | Build | Official notices still link to the official source, and investors are still checked |
 | One private schema with row-level security behind one API | Build | Two layers that both have to fail before data leaks |
 | Work queues in Postgres instead of a queue service | Build | One less service, and a crash loses nothing |

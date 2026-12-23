@@ -1,6 +1,6 @@
 # API endpoints
 
-Made by `scripts/reference.py`. 379 endpoints.
+Made by `scripts/reference.py`. 380 endpoints.
 
 ## Admin
 
@@ -511,6 +511,7 @@ Made by `scripts/reference.py`. 379 endpoints.
 | POST | `/api/v1/organisations/{org}/media/video` | Add Video |
 | POST | `/api/v1/organisations/{org}/media/upload` | Makes room for one video and answers with the address where the browser sends the file. |
 | DELETE | `/api/v1/organisations/{org}/media/{mid}` | Drop Media |
+| POST | `/api/v1/organisations/{org}/media/{mid}/again` | For a broken video link that the merchant repaired. It then waits for our team once more. |
 | POST | `/api/v1/media/{mid}/played` | Adds one to the merchant's total. We do not keep who watched, and one visitor counts once an hour for each video. |
 | GET | `/api/v1/desk/stories` | Queue |
 | POST | `/api/v1/desk/stories/{sid}` | Review |

@@ -1,6 +1,6 @@
 # Database tables
 
-Made by `scripts/reference.py`. 136 tables in the private schema `app`. Row-level security is on for every one.
+Made by `scripts/reference.py`. 137 tables in the private schema `app`. Row-level security is on for every one.
 
 ## admin_cases
 
@@ -370,9 +370,9 @@ Rules: r (select). Indexes: legal_documents_pkey.
 
 ## media
 
-`id` uuid required, `organisation_id` uuid required → organisations, `story_id` uuid → stories, `opportunity_id` uuid → opportunities, `offering_id` uuid → company_offerings, `kind` text required, `about` text required, `path` text, `width` integer, `height` integer, `size_bytes` integer, `small_bytes` integer, `provider` text, `video_id` text, `upload_id` text, `asset_id` text, `seconds` integer, `status` text required, `reviewed_by` uuid → users, `reviewed_at` timestamp with time zone, `plays` integer required, `enquiries` integer required, `sort` integer required, `created_by` uuid required → users, `created_at` timestamp with time zone required
+`id` uuid required, `organisation_id` uuid required → organisations, `story_id` uuid → stories, `opportunity_id` uuid → opportunities, `offering_id` uuid → company_offerings, `kind` text required, `about` text required, `path` text, `width` integer, `height` integer, `size_bytes` integer, `small_bytes` integer, `provider` text, `video_id` text, `upload_id` text, `asset_id` text, `seconds` integer, `status` text required, `reviewed_by` uuid → users, `reviewed_at` timestamp with time zone, `plays` integer required, `enquiries` integer required, `sort` integer required, `created_by` uuid required → users, `created_at` timestamp with time zone required, `check_status` text required, `warnings` text[] required, `checked_at` timestamp with time zone, `check_tries` integer required, `check_next` timestamp with time zone required, `look` bit(64)
 
-Rules: r (select). Indexes: media_offering, media_opportunity, media_org, media_pkey, media_story, media_upload_id_key, media_waiting.
+Rules: r (select). Indexes: media_checks_due, media_offering, media_opportunity, media_org, media_pkey, media_same_video, media_story, media_upload_id_key, media_waiting.
 
 ## member_roles
 
@@ -529,6 +529,12 @@ Rules: quote_edit (update), quote_make (insert), quote_read (select). Indexes: q
 `id` uuid required, `country_code` character(2) required → country_config, `kind` text required, `title` text required, `guidance` text required, `official_url` text, `needed` text required, `sector_id` uuid → sectors, `per_bid` boolean required, `active` boolean required, `sort` integer required, `checked_by` uuid → users, `checked_on` date
 
 Rules: r (select), w (all). Indexes: readiness_items_pkey.
+
+## refused_media
+
+`id` bigint required, `organisation_id` uuid → organisations, `look` bit(64), `provider` text, `video_id` text, `created_at` timestamp with time zone required
+
+Rules: none, so only the system can reach it. Indexes: refused_media_org, refused_media_pkey.
 
 ## results
 
