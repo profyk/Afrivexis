@@ -1,4 +1,4 @@
-import { abroad, CATEGORY, COMPANY_TYPE, CONDITION, CURRENCIES, DELIVERY_TERMS, GROUPS, INSTITUTION, ORG_KIND, OWNERSHIP, PAPER, PAY, RESULT, STAGE, STORY, TOPIC, TYPES, INVESTOR, opts, type Option } from "./labels";
+import { JOB_KIND, MEDIA_STAGE, WORK_KIND, WORK_STAGE, abroad, CATEGORY, COMPANY_TYPE, CONDITION, CURRENCIES, DELIVERY_TERMS, GROUPS, INSTITUTION, ORG_KIND, OWNERSHIP, PAPER, PAY, RESULT, STAGE, STORY, TOPIC, TYPES, INVESTOR, opts, type Option } from "./labels";
 import type { Row } from "./api";
 
 /** One description of a form, drawn by the website and the phone app. */
@@ -95,6 +95,21 @@ export const storyForm: Field[] = [
   { name: "promotes", label: "This promotes something we sell", kind: "check", when: (v) => v.kind === "update", help: "It then carries the label “Advertisement”." },
 ];
 /** What people say about a picture or video before they add it. */
+/** A site, or work under way or done. `job` is set when it shows a job that was followed here. */
+export const showcaseForm = (job?: boolean): Field[] => [
+  { name: "title", label: "Title", required: true, max: 200, help: "For example: Access road for a clinic, 4 km." }, s("kind", "What is it?", WORK_KIND, { required: true }), s("stage", "What do the pictures show?", WORK_STAGE, { required: true }),
+  { name: "summary", label: "Describe it", kind: "long", required: true, max: 3000, help: "What you built, made or delivered, how big it is and what was special about it." },
+  { name: "country_code", label: "Country", kind: "country", required: true }, { name: "place", label: "Place", help: "A town or area is enough." },
+  { name: "started_on", label: "Started", kind: "date" }, { name: "finished_on", label: "Finished", kind: "date", required: true, when: (v) => v.stage === "completed" },
+  { name: "client_name", label: "Client", help: job ? "Only when the client agreed to be named." : "Leave this empty unless the client agreed in writing to be named." }, { name: "client_agreed", label: "The client agreed to be named", kind: "check", when: (v) => !!v.client_name },
+];
+export const stageField: Field = s("stage", "When was it taken?", MEDIA_STAGE, { required: true });
+export const jobForm: Field[] = [
+  s("side", "What happened?", { contractor: "We won this work", client: "We gave this work to a business" }, { required: true }), { name: "title", label: "What is the job?", required: true, max: 200 }, s("kind", "Kind of work", JOB_KIND, { required: true }),
+  { name: "client_name", label: "Who is the client?", required: true, when: (v) => v.side === "contractor" && !v.other_org, help: "The name on the contract or the award. If the client is on Afrivexis, find it below instead." },
+  { name: "place", label: "Where is the work?" }, { name: "description", label: "What was agreed?", kind: "long", help: "Both sides read this. Leave out private details." },
+  { name: "value", label: "Contract value", kind: "money", help: "Only the two sides see it. Our team does not." }, { ...currency, required: true, when: (v) => !!v.value },
+];
 export const mediaForm: Field[] = [
   { name: "about", label: "What does it show?", required: true, max: 300, help: "This text is read aloud to people who cannot see it." },
   { name: "rights", label: "I may use this, and the people in it agree", kind: "check", help: "Leave out children, and anything that belongs to somebody else." },

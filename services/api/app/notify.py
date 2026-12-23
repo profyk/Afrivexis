@@ -12,6 +12,7 @@ CATEGORIES = {
     "deadlines": "Closing dates and expiring documents",
     "opportunity_changes": "Changes to opportunities you saved",
     "rfqs": "Requests for quotation and quotations",
+    "projects": "Jobs you won or gave",
     "connections": "Connection and introduction requests",
     "messages": "Messages",
     "verification": "Verification updates",
