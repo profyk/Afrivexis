@@ -12,7 +12,7 @@ export const CATEGORY_LOOK: Record<string, { icon: string; look: Look }> = {
 export const categoryLook = (c?: string | null) => CATEGORY_LOOK[c ?? ""] ?? { icon: "pricetag-outline", look: "navy" as Look };
 export const SECTOR_ICON: Record<string, string> = {
   agriculture: "leaf-outline", construction: "hammer-outline", manufacturing: "cog-outline", energy: "flash-outline", ict: "hardware-chip-outline", logistics: "boat-outline", health: "medkit-outline",
-  education: "school-outline", professional: "briefcase-outline", mining: "diamond-outline", retail: "storefront-outline", tourism: "bed-outline", property: "business-outline", finance_services: "cash-outline",
+  education: "school-outline", professional: "briefcase-outline", mining: "diamond-outline", retail: "storefront-outline", tourism: "bed-outline", property: "business-outline", finance_services: "cash-outline", oil_gas: "flame-outline",
 };
 export const sectorIcon = (code?: string | null) => SECTOR_ICON[code ?? ""] ?? "grid-outline";
 /** Up to two letters that stand for a name where there is no picture. */

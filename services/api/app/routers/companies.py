@@ -22,6 +22,7 @@ from .media import shown
 from .products import check_product
 from .sectors import clean, filters
 from .showcases import gallery
+from .extractives import extractor
 from .transport import carrier
 
 router = APIRouter(tags=["companies"])
@@ -89,6 +90,7 @@ async def company(slug: str, ctx: Public):
         c["record"] = await record(db, o) if await ctx.on("projects") else None
         c["checks"] = await _public_checks(db, o)
         c["transport"] = await carrier(ctx, db, o, "logistics" in c["company_types"])
+        c["extractives"] = await extractor(ctx, db, o, c["company_types"])
         c["level"] = LEVELS[c["verification_level"]]
         c["disclaimer"] = DISCLAIMER
         c["caution"] = await caution(db, o)
@@ -116,7 +118,7 @@ async def unfollow(org: UUID, ctx: User):
 
 # ---------- Editing your own page ----------
 FIELDS = Literal["website", "size_range", "registration_number", "public_email", "public_phone", "address", "ownership_labels"]
-TYPES = Literal["manufacturer", "wholesaler", "distributor", "retailer", "importer", "exporter", "producer", "cooperative", "contractor", "professional_services", "logistics", "technology", "consultant", "support_organisation", "investor", "training_provider"]
+TYPES = Literal["manufacturer", "wholesaler", "distributor", "retailer", "importer", "exporter", "producer", "cooperative", "contractor", "professional_services", "logistics", "technology", "consultant", "support_organisation", "investor", "training_provider", "mining", "oil_gas"]
 
 
 class CompanyIn(In):
