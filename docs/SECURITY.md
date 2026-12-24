@@ -69,6 +69,8 @@ The whole system was read again: website, portal, admin panel, phone app, API, d
 
 ## The database address is powerful
 
+The feed worker switches to its own role, `feed_worker`, for all of its work. That role can't read names, emails, phone numbers or messages.
+
 `DATABASE_URL` can read everything, because the API needs it to switch roles. Keep it only in Railway and in the protected GitHub environment. Change it at once if anyone sees it.
 
 ## Reporting a weakness

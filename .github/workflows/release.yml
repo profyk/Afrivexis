@@ -44,12 +44,13 @@ jobs:
       # 1. The database first. Migrations only add, so the version that is still running keeps working.
       - name: Update the database
         run: pnpm exec supabase db push --db-url "$DATABASE_URL" --include-all --yes
-      # 2. The backend and its worker. Railway keeps the old copy until the new one answers /readyz.
+      # 2. The backend, its worker and the feed worker. Railway keeps the old copy until the new one answers /readyz.
       - name: Backend
         working-directory: services/api
         run: |
           npx --yes @railway/cli@5.91.2 up --ci --service api
           npx --yes @railway/cli@5.91.2 up --ci --service worker
+          (cd ../feed && npx --yes @railway/cli@5.91.2 up --ci --service feed)
           curl --fail --retry 20 --retry-delay 5 --retry-all-errors "$API_URL/readyz"
       # 3. The website, admin panel and merchant portal last, because they may use new backend addresses.
       - name: Website, admin panel and merchant portal

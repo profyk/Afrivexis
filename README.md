@@ -13,6 +13,7 @@ It does not replace official channels. Every official notice links to the origin
 | Merchant portal (`apps/portal`) | Next.js | Vercel |
 | Phone app for Android and iPhone | Expo and React Native | Google Play and App Store |
 | Backend and background worker | Python and FastAPI | Railway |
+| Feed worker (`services/feed`), which puts the news feed in order for each person | Python | Railway |
 | Sign-in, database and private files | Supabase | Supabase |
 | Email | Resend | Resend |
 
@@ -30,6 +31,7 @@ cd services/api && uv sync
 uv run python -m scripts.demo                   # made-up records, each one named "Demo"
 uv run uvicorn app.main:app --reload            # http://localhost:8000/api/docs
 uv run python -m app.worker                     # in a second window: email, alerts and closing dates
+cd ../feed && uv run python -m feed_worker.worker   # in a third window: the personal news feed. The rest works without it
 
 pnpm web                                        # http://localhost:3000
 pnpm admin                                      # http://admin.localhost:3001

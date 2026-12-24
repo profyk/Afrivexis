@@ -134,7 +134,7 @@ async def test_for_you_keeps_to_your_country_and_industries_and_whom_you_follow(
     await me.put(f"/companies/{org}/follow")
     r = await me.get("/feed?view=for_you")
     followed = next(i for i in r["items"] if i["key"] == f"story:{far}")
-    assert followed["why"] == ["You follow Far Away Farm"] and followed["merchant"]["following"] and r["you"] == {"country_code": "ZA", "sectors": False, "follows": 1}
+    assert followed["why"] == ["You follow Far Away Farm"] and followed["merchant"]["following"] and r["you"] == {"country_code": "ZA", "sectors": False, "follows": 1, "personalise": True, "topics": False}
     assert next(i for i in r["items"] if i["key"] == f"opportunity:{here}")["why"] == ["In your country"]
     await sql("insert into user_sectors (user_id, sector_id) select %(u)s, id from sectors where code = 'mining' returning user_id", u=me.id)
     assert await keys(me, "view=for_you") == [f"story:{far}"]  # a tender for chairs is not mining

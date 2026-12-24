@@ -14,6 +14,7 @@ CATEGORIES = {
     "rfqs": "Requests for quotation and quotations",
     "projects": "Jobs you won or gave",
     "following": "New posts from merchants you follow, once a day at most",
+    "for_you": "New posts that fit you very well, once a day at most",
     "connections": "Connection and introduction requests",
     "messages": "Messages",
     "verification": "Verification updates",
@@ -24,13 +25,14 @@ CATEGORIES = {
     "account": "Security and account notices",
 }
 ALWAYS = {"account"}
+NO_EMAIL = {"for_you"}  # nobody asked for these, so they come by email only when a person ticks it
 
 
 async def notify(db: Db, user_id: UUID, category: str, title: str, body: str = "", link: str | None = None, dedupe: str | None = None, email: bool = True) -> None:
     async with db.system():
         pref = await db.one("select in_app, email, whatsapp, push from notification_preferences where user_id = %(u)s and category = %(c)s", u=user_id, c=category)
         in_app = pref["in_app"] if pref and category not in ALWAYS else True
-        by_email = email and (pref["email"] if pref and category not in ALWAYS else True)
+        by_email = email and (pref["email"] if pref and category not in ALWAYS else category not in NO_EMAIL)
         new = None
         if dedupe or in_app:
             new = await db.val(

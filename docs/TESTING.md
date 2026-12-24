@@ -2,15 +2,16 @@
 
 | Command | Where | What it covers |
 |---|---|---|
-| `uv run pytest` | `services/api` | API, permissions, row-level security, closing dates, matching, webhooks, limits, workers. 1,159 tests, about two minutes. Run them in a terminal without the settings of a running system |
-| `pnpm --filter @afrivexis/shared test` | anywhere | Forms, languages, CSV, text reader, next steps, sums, countries, the news feed. 45 tests |
-| `pnpm e2e` | anywhere, with the local system running | The main journeys and every main page, in all three apps. 83 tests, about 8 minutes |
+| `uv run pytest` | `services/api` | API, permissions, row-level security, closing dates, matching, webhooks, limits, workers. 1,190 tests, about two minutes. Run them in a terminal without the settings of a running system |
+| `uv run pytest` | `services/feed` | The feed worker: reading posts, points, learning, forgetting, groups, what its database role may see. 63 tests, about ten seconds |
+| `pnpm --filter @afrivexis/shared test` | anywhere | Forms, languages, CSV, text reader, next steps, sums, countries, the news feed. 49 tests |
+| `pnpm e2e` | anywhere, with the local system running | The main journeys and every main page, in all three apps. 85 tests, about 8 minutes |
 | `E2E_OFFLINE_URL=… playwright test offline.spec.ts --no-deps` | `e2e`, with a website built without the `NEXT_PUBLIC_` settings | Every link opens a real page without the backend |
 | `pnpm --filter @afrivexis/web lint` and `types` | anywhere | Also for `@afrivexis/admin`, `@afrivexis/portal` and `@afrivexis/mobile` |
 
-Backend tests need the local Supabase. They erase what they find, so they only run against a database on your own computer. Set `TEST_DATABASE_URL` to a second local database to keep your demo records.
+Backend tests need the local Supabase. Stop the feed worker first, because two tests check what happens without it. They erase what they find, so they only run against a database on your own computer. Set `TEST_DATABASE_URL` to a second local database to keep your demo records.
 
-Start the backend for the browser tests with `REQUESTS_PER_SESSION=1200`, and with the stand-in for Paystack: `uv run uvicorn scripts.stand_in_paystack:app --port 8020`, and the three `PAYSTACK_` settings from the top of that file. One signed-in tester opens every admin page faster than the normal limit allows.
+Start the feed worker for the browser tests (`uv run python -m feed_worker.worker` in `services/feed`), and the backend with `REQUESTS_PER_SESSION=1200`, and with the stand-in for Paystack: `uv run uvicorn scripts.stand_in_paystack:app --port 8020`, and the three `PAYSTACK_` settings from the top of that file. One signed-in tester opens every admin page faster than the normal limit allows.
 
 ## The test version of the app
 
@@ -27,6 +28,7 @@ It shows whether the screens are clear and work on a phone or tablet, in light a
 - `test_staff_matrix.py` tries every staff role on every desk, and `e2e/admin.spec.ts` tries it in a browser, with joining by invitation, recovery codes and the help chat.
 - `test_invoices.py` checks VAT sums, numbers without gaps, that a sent invoice can't change, and who may open one. `e2e/invoices.spec.ts` sends, pays and downloads one in a browser.
 - `test_feed.py` checks the mix of the news feed, that no post comes twice, that hidden or suspended things leave it, and who may publish a headline. `e2e/feed.spec.ts` reads, saves, hides and follows in a browser, also without scripts.
+- `test_feed_personal.py` checks that For you works with and without the worker, that people see, erase and switch off what was learned, and that no rule beats their own topics. `services/feed/tests` checks the points themselves, that five people are needed before a group counts, and that the worker can't read names or messages.
 - `test_payments.py` checks paying, renewals, refused cards, refunds, disputes, false messages and double payments. `e2e/payments.spec.ts` buys, stops and refunds a plan and pays an invoice in a browser, against the stand-in.
 - `test_sales.py` does the same for invoices from merchants to clients: own numbers, own bank details, limits on emails, and no access for our staff.
 - `test_push.py` checks that a phone gets nothing after signing out, nothing of the person who used it before, and nothing at night.

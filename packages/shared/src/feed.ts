@@ -1,6 +1,6 @@
 import type { Row } from "./api";
 import { count, day, daysLeft, money, moment } from "./format";
-import { EVENT_KIND } from "./forms";
+import { EVENT_KIND, type Field } from "./forms";
 import { CARRIERS, CATEGORY, CONDITION, countryName, EXTRACTIVE_WORK, STORY, type Tone, TOPIC, UNIT, WORK_STAGE } from "./labels";
 import { categoryLook, type Look } from "./looks";
 
@@ -65,3 +65,30 @@ export const feedSave = (c: Row): [path: string, method: string, body?: Row] => 
 /** The words and link for WhatsApp. News from outside keeps the address of whoever wrote it. */
 export const feedShare = (c: Row, site: string) => `${c.title}\n${isOutside(c) ? c.link : site + c.link}`;
 export const feedQuery = (p: { view?: string; show?: string; country?: string; cursor?: string | null; size?: number }) => ({ view: p.view === "all" ? undefined : p.view, show: p.show, country: p.country, cursor: p.cursor ?? undefined, size: p.size });
+
+// ---------- A feed for one person ----------
+/** What someone can choose, in three questions. The topics themselves come from the server, because our team can add more. */
+export const FEED_AREA: Record<string, [label: string, help: string]> = { find: ["What do you want to find?", "New posts about these come first."], learn: ["What do you want to learn about?", "Lessons, news and tutorials."], care: ["What do you care about?", ""] };
+export const topicFields = (topics: Row[]): Field[] => Object.entries(FEED_AREA).map(([area, [label, help]]): Field => ({ name: area, label, help: help || undefined, kind: "many", options: topics.filter((t) => t.area === area).map((t) => ({ value: t.code, label: t.name })) })).filter((f) => f.options?.length);
+export const topicsChosen = (topics: Row[]): Row => Object.fromEntries(Object.keys(FEED_AREA).map((a) => [a, topics.filter((t) => t.area === a && t.chosen).map((t) => t.code)]));
+export const topicsFrom = (v: Row): string[] => Object.keys(FEED_AREA).flatMap((a) => v[a] ?? []);
+export const FEED_LEARNED = { 1: "You looked at this once or twice", 2: "You often look at this", 3: "You look at this very often" };
+/** What the feed learned, as a sentence that someone can agree or disagree with. */
+export const learnedText = (x: Row): string => x.likes ? FEED_LEARNED[x.strength as 1 | 2 | 3] : "You hid posts like this";
+export const FEED_PROMISES = ["Nobody can pay for a higher place. Adverts say that they are adverts.", "It never learns from posts about health, belief or where someone comes from.", "The topics you choose always count more than what it learned.", "Some posts are different on purpose, so that you don’t miss a chance.", "Other people and merchants never see what you open or save."];
+/** Tells the server that someone opened or shared a post. It never stops the person: when it fails, nothing happens. */
+export const feedSignal = (c: Row, what: "opened" | "shared"): [path: string, body: Row] => ["/feed/signals", { kind: c.kind, item_id: c.id, what }];
+export const WHY_NEW = "It is new. Without your own choices, the newest posts come first.";
+
+// ---------- For our team: how the feed chooses ----------
+export const FEED_WEIGHT: Record<string, [label: string, help: string]> = {
+  topic: ["Chosen topics", "The post is about a topic the person chose."], follow: ["Followed merchants", "The person follows the merchant."], fresh: ["New posts", "Full points on the first day, then fewer each day."], industry: ["Industries", "The post is in an industry the person chose."],
+  learned: ["Learned from use", "Like posts the person opened, saved or shared."], country: ["Same country", "The post is for the person’s country."], region: ["Same province or region", "The post is close to the person."], crowd: ["People like them", "Saved by at least five people with the same region or industry."],
+  closing: ["Closing soon", "The closing date is near, but there is still time to act."], variety: ["Variety", "Points taken off when posts of the same kind or merchant follow each other."], explore: ["Something different", "Every how many posts something outside the usual choice comes. 0 switches it off."],
+};
+/** Why a post got its points, for our team. */
+export const pointsText = (parts: Row[]): string => parts.filter((p) => p.points || p.reason === "different").map((p) => `${{ different: "Something different", label: "What they told us about themselves", reaches: "Also for their country" }[p.reason as string] ?? FEED_WEIGHT[p.reason]?.[0] ?? p.reason}${p.name ? ` (${p.name})` : ""}${p.points ? ` ${p.points}` : ""}`).join(", ");
+export const weightFields = (all: boolean): Field[] => Object.entries(FEED_WEIGHT).map(([name, [label, help]]) => ({ name, label, help, kind: "number", required: all }));
+/** Only the numbers that were filled in. A country keeps the general number for the rest. */
+export const weightsFrom = (v: Row): Record<string, number> => Object.fromEntries(Object.keys(FEED_WEIGHT).filter((k) => v[k] !== undefined && v[k] !== null && v[k] !== "").map((k) => [k, Number(v[k])]));
+export const topicWords = (text: string): string[] => [...new Set((text ?? "").split(/[\n,]/).map((x) => x.trim().toLowerCase()).filter(Boolean))];

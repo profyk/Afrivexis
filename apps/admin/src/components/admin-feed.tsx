@@ -2,6 +2,7 @@
 import { useState } from "react";
 import { countryName, day, feedFrom, feedLabel, moment, plural, type Field, type PageOf, type Row } from "@afrivexis/shared";
 import { Pages, reason, Tabs, useSend, type AdminProps } from "./admin";
+import { FeedRules } from "./admin-feed-rules";
 import { FormButton, Head } from "@afrivexis/ui/area";
 import { useApp, useLoad, View } from "@afrivexis/ui/client";
 import { FeedCard } from "@afrivexis/ui/feed";
@@ -14,9 +15,9 @@ const fields: Field[] = [
 ];
 /** News from outside, and what everybody sees in the feed now. */
 export function NewsFeed({ can }: AdminProps) {
-  const [tab, set] = useState("news"), publish = can("content.publish");
+  const { meta } = useApp(), [tab, set] = useState("news"), publish = can("content.publish");
   return <><Head title="News feed" intro="The feed fills itself with tenders, offers, finished work and lessons. Here you add news from outside, and take out what does not belong." />
-    {publish && <Tabs label="Show" value={tab} set={set} items={{ news: "News from outside", now: "In the feed now", removed: "Taken out" }} />}{tab === "now" ? <Now /> : tab === "removed" ? <Removed /> : <Headlines publish={publish} />}</>;
+    {publish && <Tabs label="Show" value={tab} set={set} items={{ news: "News from outside", now: "In the feed now", removed: "Taken out", ...(meta.features.feed_personal && { rules: "How it chooses" }) }} />}{tab === "rules" ? <FeedRules /> : tab === "now" ? <Now /> : tab === "removed" ? <Removed /> : <Headlines publish={publish} />}</>;
 }
 function Headlines({ publish }: { publish: boolean }) {
   const { meta } = useApp(), [page, setPage] = useState(1), l = useLoad<PageOf>(`/desk/feed/headlines?page=${page}`), send = useSend(l.reload), start = (h: Row) => Object.fromEntries(fields.map((f) => [f.name, h[f.name]]));

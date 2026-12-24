@@ -32,6 +32,7 @@ Use an uptime service on `/readyz` for the API and on the home page. Alert two p
 | Everyone gets "too many requests" | `WEB_SERVER_KEY` differs between Vercel and Railway | Make them the same |
 | No emails | Worker stopped, or Resend refused | System health, worker log, Resend dashboard |
 | Members paid, but their plan did not start | Worker stopped, or the Paystack key or message secret is wrong | Payments, open one, "Ask Paystack again". The worker also asks by itself |
+| The feed shows the newest posts first for everybody | Feed worker stopped, or `feed_personal` is off | News feed, How it chooses, then the log of the service `feed`. Nobody sees an error, so it can wait until morning |
 | No alerts | Worker stopped | Restart the worker. It continues where it stopped |
 | Closed notices still listed as open | Can't happen by design | Check the server clock and report it |
 | Tender import fails | The source changed or is down | Turn off the import, add notices by hand, tell visitors on the source page |

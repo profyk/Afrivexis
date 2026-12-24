@@ -38,6 +38,8 @@ Country growth and investment figures come from the World Bank, each with its ye
 |---|---|
 | Sent emails | 90 days |
 | What someone saved, hid or follows | Until they remove it or delete the account |
+| Topics someone chose | Until they change them or delete the account |
+| What the feed learned | Fades by half every 30 days. Erased at once on request, when personalising is switched off, and with the account |
 | Notifications and assistant questions | 12 months |
 | Closed invitations | 90 days |
 | Sign-ups that never confirmed an email | 30 days |

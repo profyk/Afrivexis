@@ -16,8 +16,8 @@ const moved = Math.max(0, Math.floor((Date.now() - Date.parse(file.captured)) / 
 const fresh = <T,>(x: T): T => JSON.parse(JSON.stringify(x), (k, v) => typeof v === "string" && moved && /^(closes_at|starts_at|ends_at|created_at|last_used|last_message_at|last_checked_at|captured_at|valid_until|at|happened_on)$/.test(k) ? new Date(Date.parse(v) + moved).toISOString().slice(0, v.length === 10 ? 10 : undefined) : v);
 const at = (path: string): Row => { const p = pages[path]; if (!p) throw new ApiError(404, "not_found", "This is not part of the test version."); return fresh(p); };
 
-const state = { user: null as User | null, wanted: null as User | null, saved: [] as string[], searches: [] as Row[], steps: {} as Record<string, Row>, lessons: [] as string[], follows: [] as string[], events: [] as string[], kept: [] as string[], hidden: [] as string[], read: [] as string[], sent: {} as Record<string, Row[]>, prefs: {} as Record<string, Row>, marketing: false, profile: {} as Row, sectors: null as string[] | null, deletion: null as Row | null, factor: null as { id: string; created_at: string; status: string } | null };
-function reset() { Object.assign(state, { saved: [], searches: [], steps: {}, lessons: [], follows: [], events: [], kept: [], hidden: [], read: [], sent: {}, prefs: {}, marketing: false, profile: {}, sectors: null, deletion: null, factor: null }); }
+const state = { user: null as User | null, wanted: null as User | null, saved: [] as string[], searches: [] as Row[], steps: {} as Record<string, Row>, lessons: [] as string[], follows: [] as string[], events: [] as string[], kept: [] as string[], hidden: [] as string[], topics: [] as string[], liked: {} as Record<string, number>, feedOff: false, read: [] as string[], sent: {} as Record<string, Row[]>, prefs: {} as Record<string, Row>, marketing: false, profile: {} as Row, sectors: null as string[] | null, deletion: null as Row | null, factor: null as { id: string; created_at: string; status: string } | null };
+function reset() { Object.assign(state, { saved: [], searches: [], steps: {}, lessons: [], follows: [], events: [], kept: [], hidden: [], topics: [], liked: {}, feedOff: false, read: [], sent: {}, prefs: {}, marketing: false, profile: {}, sectors: null, deletion: null, factor: null }); }
 
 const all = () => at("/opportunities?size=50").items as Row[], companies = () => at("/companies?size=50").items as Row[], meta = pages["/meta"];
 const has = (q: string, ...texts: unknown[]) => q.toLowerCase().split(/\s+/).filter((w) => w.length > 1).every((w) => texts.join(" ").toLowerCase().includes(w));
@@ -38,6 +38,14 @@ function journey(): Row {
 }
 function conversation(id: string) { const c = at(`/conversations/${id}`); return { ...c, messages: [...c.messages, ...(state.sent[id] ?? [])] }; }
 
+/** A few of the real topics (app.feed_topics), with a plain form of the real matching in services/feed. */
+const TOPICS: Row[] = [
+  { code: "tenders", area: "find", name: "Tenders", is: /^procurement$/ }, { code: "funding", area: "find", name: "Grants and funding", is: /^funding$|\b(grant|loan)s?\b/i }, { code: "training", area: "find", name: "Training and bursaries", is: /^support_programme$|\b(bursar|learnership|training)/i }, { code: "jobs", area: "find", name: "Jobs and paid work", is: /^work$|\b(vacanc|recruiting)/i },
+  { code: "start", area: "learn", name: "Starting a business", is: /\b(start a|starting a|business plan|register)/i }, { code: "money", area: "learn", name: "Money skills", is: /\b(money|cash|saving|budget|debt)/i }, { code: "win_tenders", area: "learn", name: "How to win tenders", is: /\b(tender document|bid|read a tender|tax clearance)/i },
+  { code: "youth", area: "care", name: "Chances for young people", is: /\b(youth|young)/i }, { code: "green", area: "care", name: "Clean energy and nature", is: /\b(solar|energy|recycling|climate)/i }, { code: "rural", area: "care", name: "Township and rural business", is: /\b(township|rural|village|farmer)/i },
+];
+const topicsOf = (c: Row) => TOPICS.filter((t) => t.is.test(c.detail ?? "") || t.is.test(`${c.title} ${c.text ?? ""}`));
+const learned = (): Row[] => TOPICS.filter((t) => state.liked[t.code] > 1).map((t) => ({ tag: `t:${t.code}`, name: t.name, likes: true, strength: Math.min(3, state.liked[t.code] - 1) }));
 /** Tenders, offers and lessons take turns, a plain form of the real mix in services/api/app/feed.py. */
 function feed(q: URLSearchParams): Row {
   const SHOW: Record<string, string> = { procurement: "tenders", funding: "funding", support_programme: "funding", work: "jobs", trade: "trade", community_project: "trade", story: "news", headline: "news", showcase: "work", event: "events", lesson: "learn", campaign: "learn" };
@@ -45,20 +53,23 @@ function feed(q: URLSearchParams): Row {
   const lessons: Row[] = at("/content?kind=lesson").items.map((x: Row) => ({ kind: "lesson", id: x.id, detail: x.topic, title: x.title, text: x.summary, link: `/learn/${x.slug}`, minutes: x.minutes })), posts: Row[] = at("/feed").items, mixed: Row[] = [];
   for (let i = 0; i < Math.max(listed.length, posts.length, lessons.length); i++) mixed.push(...[posts[i], listed[i], lessons[i]].filter(Boolean));
   const view = q.get("view"), show = q.get("show"), country = q.get("country"), size = Number(q.get("size") ?? 12), from = Number(q.get("cursor") ?? 0);
-  const items = mixed.map((c): Row => { const following = !!c.merchant && state.follows.includes(c.merchant.id); return { ...c, key: `${c.kind}:${c.id}`, saved: c.saved ?? state.kept.includes(c.id), merchant: c.merchant ? { ...c.merchant, following } : null, picture: null, more: 0, why: following ? [`You follow ${c.merchant.name}`] : [] }; })
+  const items = mixed.map((c): Row => { const following = !!c.merchant && state.follows.includes(c.merchant.id); return { ...c, key: `${c.kind}:${c.id}`, saved: c.saved ?? state.kept.includes(c.id), merchant: c.merchant ? { ...c.merchant, following } : null, picture: null, more: 0, why: [...(following ? [`You follow ${c.merchant.name}`] : []), ...topicsOf(c).filter((t) => state.topics.includes(t.code)).map((t) => `You chose ${t.name}`), ...(state.feedOff ? [] : topicsOf(c).filter((t) => state.liked[t.code] > 1 && !state.topics.includes(t.code)).map((t) => `You often look at ${t.name}`))] }; })
     .filter((c) => !state.hidden.includes(c.id) && !state.hidden.includes(c.merchant?.id) && (!show || (SHOW[c.kind === "opportunity" ? c.detail : c.kind] ?? "offers") === show) && (!country || !c.country_code || c.country_code === country) && (view !== "following" || c.merchant?.following));
-  return { items: items.slice(from, from + size), next: from + size < items.length ? String(from + size) : null, sponsor: null, you: state.user && { country_code: "ZA", sectors: true, follows: state.follows.length } };
+  // The posts that fit come first, but every fourth place stays for something different.
+  if (view === "for_you" && !state.feedOff) { const fits = items.filter((c) => c.why.length), rest = items.filter((c) => !c.why.length); items.length = 0; while (fits.length || rest.length) items.push(...((items.length % 4 === 3 && rest.length) || !fits.length ? rest.splice(0, 1) : fits.splice(0, 1))); }
+  return { items: items.slice(from, from + size), next: from + size < items.length ? String(from + size) : null, sponsor: null, you: state.user && { country_code: "ZA", sectors: true, topics: state.topics.length > 0, personalise: !state.feedOff, follows: state.follows.length } };
 }
 
 function read(path: string, q: URLSearchParams): unknown {
   const [, a, b, c] = path.split("/");
   if (path === "/me") return me();
-  if (path === "/meta") { const m = at(path); return { ...m, features: { ...m.features, push: true, feed: true } }; }
+  if (path === "/meta") { const m = at(path); return { ...m, features: { ...m.features, push: true, feed: true, feed_personal: true } }; }
   if (path === "/opportunities") {
     const text = q.get("q") ?? "", s = sector(q.get("sector_id"));
     return paged(all().filter((o) => has(text, o.title, o.buyer_name, o.excerpt, o.location) && (!q.get("category") || o.category === q.get("category")) && (!s || o.sectors.includes(s)) && (!q.get("country") || o.country_code === q.get("country")) && (!q.get("region_id") || o.region_id === q.get("region_id")) && (!q.get("verified") || o.status === "verified_active")), q);
   }
   if (path === "/feed") return feed(q);
+  if (path === "/feed/settings") return { available: true, personalise: !state.feedOff, country_code: "ZA", topics: TOPICS.map((t) => ({ ...t, chosen: state.topics.includes(t.code) })), sectors: me().sectors ?? [], learned: state.feedOff ? [] : learned() };
   if (path === "/feed/saved") return { items: feed(new URLSearchParams()).items.filter((c: Row) => c.kind !== "opportunity" && c.saved), gone: 0 };
   if (path === "/companies") {
     const s = sector(q.get("sector_id"));
@@ -96,6 +107,9 @@ function write(method: string, path: string, body: Row): unknown {
   if (path === "/opportunities/searches") { const s = { ...body, id: newId() }; state.searches.push(s); return s; }
   if (a === "opportunities" && b === "searches") { state.searches = on ? state.searches.map((x) => x.id === c ? { ...x, ...body } : x) : state.searches.filter((x) => x.id !== c); return { ok: true }; }
   if (a === "opportunities" && c === "save") return put(state.saved, b);
+  if (path === "/feed/settings") { if (body.topics) state.topics = body.topics; if (body.sectors) state.profile.sectors = body.sectors; if ("personalise" in body) { state.feedOff = !body.personalise; if (state.feedOff) state.liked = {}; } return { ok: true }; }
+  if (path === "/feed/learned") { state.liked = {}; return { ok: true }; }
+  if (path === "/feed/signals") { const c = feed(new URLSearchParams("size=500")).items.find((x: Row) => x.id === body.item_id); for (const t of c ? topicsOf(c) : []) state.liked[t.code] = (state.liked[t.code] ?? 0) + 1; return { ok: true }; }
   if (path === "/feed/marks") return put(body.mark === "saved" ? state.kept : state.hidden, body.item_id);
   if (a === "feed" && b === "marks") return put(c === "saved" ? state.kept : state.hidden, path.split("/")[5]);
   if (a === "companies" && c === "follow") return put(state.follows, b);

@@ -8,7 +8,7 @@ Base address: `/api/v1`. The full list is in [reference/API_ENDPOINTS.md](refere
 |---|---|
 | Sign-in | `Authorization: Bearer` with the Supabase access token |
 | Lists | `page` and `size`. The answer has `items`, `total`, `page` and `size`. `more: true` means there are more than `total` |
-| The news feed | `/feed` has no pages or total. Send `next` back as `cursor` for older posts. It keeps its place even when new posts arrive |
+| The news feed | `/feed` has no pages or total. Send `next` back as `cursor` for older posts. It keeps its place even when new posts arrive. `view=for_you` answers `order`: `personal`, or `newest` when the feed worker is off or the person switched personalising off |
 | Times | ISO 8601 with a time zone |
 | Money | Decimal text with a currency code. Plan prices are whole cents |
 | Errors | `{"error": {"code", "message", "fields", "request_id"}}`. The message is written for people |
