@@ -10,12 +10,12 @@ A person sees only the desks their role opens. A page or an address outside the 
 |---|---|
 | Help desk | Questions and chats, contact messages |
 | Research | Opportunities, sources and imports, reported problems |
-| Checks | Transport papers, farm papers, mining, oil and gas papers and adverts, jobs and cases, sites and finished work, company verification, due diligence, safety reports, mentors, campaigns |
+| Checks | Finds and inventions, transport papers, farm papers, mining, oil and gas papers and adverts, jobs and cases, sites and finished work, company verification, due diligence, safety reports, mentors, campaigns |
 | Members | People, organisations, cases and appeals, official bodies, partnerships |
 | Money | Money overview, plans and prices, sponsored places |
 | Offices and team | Africa by region, offices, workforce, tasks, announcements |
 | Admin access | Invitations and access, roles, sign-in security |
-| Website and email | Pages, gaps to fill, wording, notices, languages, email design |
+| Website and email | Pages, minerals guide, gaps to fill, wording, notices, languages, email design |
 | Law and control | Trade rules, legal and compliance, audit record |
 | Set-up | Features, sectors, countries, readiness items, system health |
 

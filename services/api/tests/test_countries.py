@@ -75,12 +75,12 @@ async def test_rules_of_one_country_do_not_open_in_another():
     assert start["currency"] == "KES" and start["vat_rate"] is None  # never South Africa's VAT
 
 
-async def test_the_world_bank_is_not_asked_for_a_country_it_does_not_have(monkeypatch):
+async def test_the_world_bank_is_asked_for_every_country_and_ours_are_kept(monkeypatch):
     asked = []
 
     class Answer:
         def raise_for_status(self): ...
-        def json(self): return [{}, []]
+        def json(self): return [{}, [{"country": {"id": c}, "indicator": {"id": "SP.POP.TOTL"}, "date": "2025", "value": 5} for c in ("KE", "TD", "FR", "1W")]]
 
     async def get(client, url, params):
         asked.append(url)
@@ -90,5 +90,5 @@ async def test_the_world_bank_is_not_asked_for_a_country_it_does_not_have(monkey
     await sql("update feature_flags set enabled = true where key = 'country_figures' returning key")
     await sql("delete from country_indicators returning code")
     await country_figures.update()
-    codes = asked[0].split("/country/")[1].split("/")[0].split(";")
-    assert len(codes) == 54 and "EH" not in codes and "KE" in codes
+    assert all("/country/all/" in u for u in asked)  # a long list of codes is refused
+    assert {r["country_code"] for r in await sql("select distinct country_code from country_indicators")} == {"KE", "TD"}

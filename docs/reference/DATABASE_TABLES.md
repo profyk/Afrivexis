@@ -1,6 +1,6 @@
 # Database tables
 
-Made by `scripts/reference.py`. 174 tables in the private schema `app`. Row-level security is on for every one.
+Made by `scripts/reference.py`. 180 tables in the private schema `app`. Row-level security is on for every one.
 
 ## access_areas
 
@@ -223,6 +223,30 @@ Rules: r (select). Indexes: country_indicators_pkey.
 `id` uuid required, `country_code` character(2) required → country_config, `code` text required, `name` text required
 
 Rules: read_all (select). Indexes: country_regions_country_code_code_key, country_regions_pkey.
+
+## credit_entries
+
+`id` bigint required, `report_id` uuid required → credit_reports, `step` integer required, `kind` text required, `body` text required, `by_staff` boolean required, `author_id` uuid → users, `made_at` timestamp with time zone required, `record` text required, `digest` text required
+
+Rules: r (select). Indexes: credit_entries_digest, credit_entries_pkey, credit_entries_report_id_step_key.
+
+## credit_honours
+
+`id` uuid required, `report_id` uuid required → credit_reports, `slug` text required, `name` text required, `title` text required, `story` text required, `country_code` character(2) required, `kind` text required, `adult` boolean required, `understands` boolean required, `status` text required, `checked` text, `note` text, `reviewed_by` uuid → users, `reviewed_at` timestamp with time zone, `shown_at` timestamp with time zone, `updated_at` timestamp with time zone required
+
+Rules: r (select). Indexes: credit_honours_pkey, credit_honours_report_id_key, credit_honours_shown, credit_honours_slug_key.
+
+## credit_pictures
+
+`id` uuid required, `report_id` uuid required → credit_reports, `about` text required, `path` text required, `sha256` text required, `size_bytes` integer required, `entry_step` integer, `created_at` timestamp with time zone required
+
+Rules: r (select). Indexes: credit_pictures_pkey, credit_pictures_report.
+
+## credit_reports
+
+`id` uuid required, `user_id` uuid required → users, `ref` text required, `kind` text required, `title` text required, `story` text required, `country_code` character(2) required, `mineral` text → minerals, `happened_on` date, `others` text, `place` text, `share_place` boolean required, `protection` text, `told_officials` boolean required, `status` text required, `sent_at` timestamp with time zone, `created_at` timestamp with time zone required, `updated_at` timestamp with time zone required
+
+Rules: r (select). Indexes: credit_reports_owner, credit_reports_pkey, credit_reports_queue, credit_reports_ref_key.
 
 ## data_requests
 
@@ -493,6 +517,18 @@ Rules: read_all (select). Indexes: metric_definitions_pkey.
 `id` uuid required, `metric_code` text required → metric_definitions, `period_start` date required, `period_end` date required, `value` numeric required, `basis` text required, `evidence` text required, `organisation_id` uuid → organisations, `recorded_by` uuid required → users, `verified_by` uuid → users, `verified_at` timestamp with time zone, `created_at` timestamp with time zone required
 
 Rules: mo_read (select), mo_verify (update), mo_write (insert). Indexes: metric_observations_pkey.
+
+## mineral_places
+
+`id` uuid required, `mineral` text required → minerals, `country_code` character(2) required, `place` text required, `note` text required, `source_url` text required, `sort` integer required
+
+Rules: r (select). Indexes: mineral_places_country, mineral_places_mineral_country_code_key, mineral_places_pkey.
+
+## minerals
+
+`slug` text required, `name` text required, `also` text required, `kind` text required, `find` text required, `looks` text required, `tell` text required, `uses` text[] required, `mined` text required, `careful` text required, `pictures` jsonb required, `sources` jsonb required, `checked_on` date required, `sort` integer required, `active` boolean required, `updated_by` uuid → users, `updated_at` timestamp with time zone required
+
+Rules: r (select). Indexes: minerals_pkey.
 
 ## notification_preferences
 

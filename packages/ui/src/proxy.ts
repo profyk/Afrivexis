@@ -3,9 +3,9 @@ import { NextResponse, type NextRequest } from "next/server";
 import { API, CONNECTED, SUPABASE_KEY, SUPABASE_URL } from "./lib/env";
 import { BASE, owner, START, type Place } from "./lib/places";
 
-const PRIVATE = /^\/(account|orgs|messages|admin|saved|notifications|welcome|rfqs\/|impact\/(journey|ideas|skills|results)|investment\/mine|people)/;
-/** Pages that only work with the backend but would otherwise open with a form that cannot be sent. */
-const NEEDS_BACKEND = /^\/(sign-in|sign-up|reset-password|delete-account|invitations|join|recover|support|auth|assistant|contact|learn|money|gaps|groups|legal|impact)(\/|$)/;
+const PRIVATE = /^\/(account|orgs|messages|admin|saved|notifications|welcome|rfqs\/|impact\/(journey|ideas|skills|results)|investment\/mine|people|credit\/(new|mine))/;
+/** Pages that only work with the backend. Everything else opens from the saved answers. */
+const NEEDS_BACKEND = /^\/(reset-password|delete-account|invitations|join|recover|support|auth|assistant|groups\/.+|impact\/mentors|results)(\/|$)/;
 const redirects: { at: number; map: Record<string, string> } = { at: 0, map: {} };
 
 /** Redirects that staff add in the admin panel, refreshed each minute. */
@@ -32,7 +32,7 @@ export const makeProxy = (place: Place) => async function proxy(request: NextReq
   }
   // The pages to sign in and join can already be seen, with their form switched off.
   if (!CONNECTED && place !== "site" && PRIVATE.test(START[place]) && pathname === START[place]) return NextResponse.redirect(new URL("/sign-in", here));
-  if (!CONNECTED && !/^\/sign-(in|up)$/.test(pathname) && (PRIVATE.test(pathname) || NEEDS_BACKEND.test(pathname))) return NextResponse.redirect(new URL("/soon", here));
+  if (!CONNECTED && !/^\/sign-(in|up)$/.test(pathname) && (PRIVATE.test(pathname) || NEEDS_BACKEND.test(pathname))) return NextResponse.redirect(new URL(`/soon?for=${pathname.split("/")[1]}`, here));
   const to = place === "site" && await redirectFor(pathname);
   if (to) return NextResponse.redirect(new URL(to, here), 308);
 
@@ -40,7 +40,7 @@ export const makeProxy = (place: Place) => async function proxy(request: NextReq
   const nonce = btoa(crypto.randomUUID()), dev = process.env.NODE_ENV === "development";
   const origin = (u: string) => new URL(u).origin;
   const csp = [`default-src 'self'`, `script-src 'self' 'nonce-${nonce}' 'strict-dynamic'${dev ? " 'unsafe-eval'" : ""}`, `style-src 'self' 'unsafe-inline'`, `img-src 'self' data: blob: ${origin(SUPABASE_URL)}`, `media-src 'self' blob:`, `frame-src https://www.youtube-nocookie.com https://player.vimeo.com https://player.mux.com`, `font-src 'self'`,
-    `connect-src 'self' ${origin(API)} ${origin(SUPABASE_URL)}${place === "portal" ? " https://*.mux.com" : ""}${dev ? " ws:" : ""}`, `object-src 'none'`, `base-uri 'none'`, `form-action 'self'`, `frame-ancestors 'none'`, `worker-src 'self'`, `manifest-src 'self'`].join("; ");
+    `connect-src 'self' ${API && origin(API)} ${origin(SUPABASE_URL)}${place === "portal" ? " https://*.mux.com" : ""}${dev ? " ws:" : ""}`, `object-src 'none'`, `base-uri 'none'`, `form-action 'self'`, `frame-ancestors 'none'`, `worker-src 'self'`, `manifest-src 'self'`].join("; ");
   const headers = new Headers(request.headers);
   headers.set("x-nonce", nonce); headers.set("content-security-policy", csp);
   let response = NextResponse.next({ request: { headers } });

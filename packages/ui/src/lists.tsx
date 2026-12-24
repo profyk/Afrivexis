@@ -10,7 +10,7 @@ export function OppRow({ o, regions = [], children }: { o: Row; regions?: Row[];
   return <li className="card card-link flex gap-4"><span className="max-sm:hidden"><Tile {...categoryLook(o.category)} /></span><div className="min-w-0 grow"><div className="flex flex-wrap items-center gap-2 text-[.925rem]"><span className="font-semibold text-bronze">{TYPES[o.category]?.[o.type] ?? words(o.type)}</span>{o.official ? <Badge tone="good">Official publisher</Badge> : <Status value={o.status} />}{o.status !== "closed" && o.status !== "cancelled" && <Closing at={o.closes_at} />}</div>
     <h3 className="mt-1.5 text-[1.1rem]"><Link href={`/opportunities/${o.id}`} className="cover hover:underline">{o.title}</Link></h3>
     <p className="mt-0.5 text-soft"><Flag code={o.country_code} className="mr-1.5 inline-block align-[-.2em]" />{[o.buyer_name, place, value(o)].filter(Boolean).join(" · ")}</p>
-    {o.excerpt && <p className="skip-low mt-1 line-clamp-2 max-w-3xl">{o.excerpt}</p>}{children}</div></li>;
+    {o.excerpt && o.excerpt.trim() !== o.title.trim() && <p className="skip-low mt-1 line-clamp-2 max-w-3xl">{o.excerpt}</p>}{children}</div></li>;
 }
 export const Level = ({ level }: { level: number }) => level > 0 ? <Badge tone="gold">Verified, level {level}</Badge> : <Badge>Not verified</Badge>;
 /** Says plainly that a seller is outside Africa. It is a fact about the place, not a mark of quality. */

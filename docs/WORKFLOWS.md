@@ -133,7 +133,7 @@ Switch: `extractives`. South Africa only, until a person has read the law of ano
 
 The page **Rules for mining, oil and gas** holds the papers, the law, how to become a supplier to a mine, and the common frauds. The words live in the trade rules with the topics `extractives`, `extractives_help` and `extractives_fraud`. A rule past its check date is hidden until a person reads it again.
 
-Goods that nobody may offer are in `app/forbidden.py`. To protect another form, call `refuse(field, *texts)` there.
+Goods that nobody may offer are in `app/forbidden.py`. To protect another form, call `refuse(field, *texts)` there. Transport adverts use `refuse_unless_carried`: a carrier may say that it moves gold or explosives with its permit, but may not sell them.
 
 ## African trade rules
 
@@ -267,3 +267,23 @@ The merchant is the seller. The invoice carries its own name, VAT and bank detai
 ## Deleting an account
 
 "Delete now" or "in 30 days". The worker removes personal data and keeps only what the law or safety needs, without the name. A sole Owner first appoints another Owner or closes the organisation.
+
+## Minerals guide
+
+Switch: `minerals`. The first version lives in `supabase/content/minerals.json`, and `scripts/content_to_sql.py` turns it into the first records. Without the backend, the guide opens from the saved pages like every other public page. After launch, staff change the words and places under **Minerals guide**. The law for finders, small miners and inventors is under Trade rules, with the topics `minerals_find`, `minerals_start` and `invention`. The three lessons are under Pages.
+
+The photos are from the Smithsonian National Museum of Natural History, released for everybody to use (CC0). Each one links to its record in the museum. A new photo needs a licence that we can show.
+
+## Credit for finds and inventions
+
+Switch: `credit`. Permission for staff: `credit.handle`, limited to their countries.
+
+1. A person writes what they found, invented or know, with photos. It is a draft that only they can see.
+2. They send it. The words can't change after that. The API writes the first dated step and works out a SHA-256 fingerprint over the exact text and the photos. The database refuses any change to a step. The fingerprint also goes out by email.
+3. Everything added later is a new step that holds the fingerprint of the step before.
+4. Staff see a list without content. Opening a report is written in the audit record, and the person sees the day. The exact place stays hidden from staff unless the person allows it.
+5. Staff answer with the office, museum or adviser that can help. They never promise money, a patent, a right to a mineral or that the person was the first. When a report shows danger or a crime, they ask the compliance officer first.
+6. The person can ask for public credit with a separate text. For an invention without a patent application they first confirm that telling the world can end their chance of one. For old knowledge they confirm that the community agrees. Everybody who is named is 18 or older.
+7. Staff approve it and write what they checked. The person can take it down at once, or remove the whole report with its proof.
+
+Anybody who has the reference and the fingerprint can check them under **Check a proof**. The answer is a date, never the content.

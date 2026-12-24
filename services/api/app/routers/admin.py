@@ -50,6 +50,7 @@ QUEUES = {
     "transport": ("verify.decide", "select count(*) from transport_papers p join organisations o on o.id = p.organisation_id and o.status = 'active' where p.status = 'waiting' and {c:o.country_code}"),
     "extractives": ("verify.decide", "select (select count(*) from extractives_papers p join organisations o on o.id = p.organisation_id and o.status = 'active' where p.status = 'waiting' and {c:o.country_code} ) + (select count(*) from extractives_adverts a join organisations o on o.id = a.organisation_id and o.status = 'active' where a.review_status = 'waiting' and a.is_public and {c:o.country_code} )"),
     "farming": ("verify.decide", "select count(*) from farm_papers p join organisations o on o.id = p.organisation_id and o.status = 'active' where p.status = 'waiting' and {c:o.country_code}"),
+    "credit": ("credit.handle", "select count(*) from credit_reports r left join credit_honours h on h.report_id = r.id where (r.status in ('sent','reading') or h.status = 'waiting') and {c:r.country_code}"),
     "mentors": ("content.publish", "select count(*) from mentor_profiles where status = 'pending'"),
     "tickets": ("tickets.handle|tickets.billing|compliance.manage", "select count(*) from support_tickets where status = 'open' and app.staff_ticket(category, country_code, office_id)"),
     "tickets_late": ("tickets.handle|tickets.billing|compliance.manage", "select count(*) from support_tickets where status = 'open' and first_replied_at is null and first_reply_due < now() and app.staff_ticket(category, country_code, office_id)"),
