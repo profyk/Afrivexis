@@ -9,7 +9,7 @@
 | Failed imports, emails and jobs | System health | Any failure |
 | Messages to us | Inbox | Past the due date |
 
-Each week: stale notices, expiring verifications, the audit record and the budget of WhatsApp and AI. Each month: restore a backup into a test project and time it. Each quarter: review staff roles.
+Each week: stale notices, expiring verifications, the audit record and the budget of WhatsApp and AI. Each month: restore a backup into a test project and time it. Each quarter: review staff roles, and call every support number in the lesson "When life is heavy" and in Website wording, Shape your future. A wrong number there can cost a life.
 
 ## Watch from outside
 

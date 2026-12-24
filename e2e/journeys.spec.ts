@@ -356,6 +356,16 @@ test("a visitor finds an industry and what it needs, and staff look at a health 
   await admin.getByRole("button", { name: "What the law asks" }).click(); await expect(admin.getByRole("listitem").filter({ hasText: title })).toContainText("Hidden");
 });
 
+test("someone lays a brick, comes back later and finds the wall", async ({ page }) => {
+  await page.clock.setFixedTime(new Date("2027-01-04T10:00:00")); await page.goto("/future");
+  await expect(page.getByRole("img", { name: "A castle of 365 bricks. None are laid yet." })).toBeVisible();
+  await page.getByLabel("What is your brick?").fill("Read two pages"); await page.getByRole("button", { name: "Start my wall" }).click();
+  await page.getByRole("button", { name: "Lay today’s brick" }).click(); await expect(page.getByText("1 brick laid. 364 to go.")).toBeVisible(); await expect(page.getByRole("button", { name: "Lay today’s brick" })).toHaveCount(0);
+  await page.clock.setFixedTime(new Date("2027-01-08T10:00:00")); await page.reload(); await expect(page.getByText("A missed day doesn’t break a wall.")).toBeVisible();
+  await page.getByRole("button", { name: "Lay today’s brick" }).click(); await expect(page.getByText("2 bricks laid. 363 to go.")).toBeVisible();
+  await expect(page.locator("#support ~ div a[href='tel:0800567567']")).toBeVisible(); await page.getByRole("link", { name: "What helps on a hard day" }).click(); await expect(page.locator("a[href='tel:0800567567']")).toBeVisible();
+});
+
 test("a mining company cannot offer gold, staff read its ore advert first, and a visitor then finds it with checks to do before paying", async ({ browser, page }) => {
   const title = `Demo manganese ${unique()}`, miner = await as(browser, "buyer"), staff = await as(browser, "review");
   await miner.goto(`${PORTAL}/orgs`); const base = PORTAL + (await miner.getByRole("main").getByRole("link", { name: "Demo Ridge Minerals" }).getAttribute("href"));

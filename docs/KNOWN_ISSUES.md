@@ -69,3 +69,5 @@
 | The app icon holds the full name | Hard to read when small | Ask a designer for the symbol alone |
 | No outside security test | Unknown faults may remain | Before launch |
 | Google and Apple sign-in were tried only with stand-ins | Something may differ with real accounts, above all in the phone app | Follow [Integrations](INTEGRATIONS.md), then try both on the website, the portal and a phone |
+| No health worker has read the lessons on body, mind and hard days | They follow the World Health Organization, but wording for people in crisis matters | Ask a registered counsellor to read them before launch |
+| Support numbers in the lessons are for South Africa only | People elsewhere get a link to a directory | Add checked numbers for each country when it opens |

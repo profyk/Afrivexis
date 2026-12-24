@@ -15,7 +15,7 @@ def q(v: object) -> str:
 
 
 # One migration for each set of files. A new set gets a new migration, because a database never runs an old one again.
-SETS = (("20261222000014_content.sql", "2026-12-22", ("lessons", "help", "legal", "guides")), ("20261223000191_money_lessons.sql", "2026-12-23", ("money",)), ("20261223000202_minerals_guides.sql", "2026-12-23", ("minerals",)))
+SETS = (("20261222000014_content.sql", "2026-12-22", ("lessons", "help", "legal", "guides")), ("20261223000191_money_lessons.sql", "2026-12-23", ("money",)), ("20261223000220_future_lessons.sql", "2026-12-23", ("future",)), ("20261223000252_minerals_guides.sql", "2026-12-23", ("minerals",)))
 for target, opened, files in SETS:
     out = ["-- Made by scripts/content_to_sql.py from supabase/content. Edit the text there, not here.", "set search_path = app, extensions;"]
     for f in files:
@@ -52,4 +52,4 @@ for n, m in enumerate(guide["minerals"]):
 for r in guide["rules"]:
     cols = ("code", "topic", "country_code", "title", "body", "source_url", "check_again_on", "sort")
     out.append(f"insert into app.trade_rules (audience, checked_on, {', '.join(cols)}) values ('both', {q(guide['checked_on'])}, {', '.join(q(r[c]) for c in cols)});")
-(ROOT / "migrations" / "20261223000201_minerals_content.sql").write_text("\n".join(out) + "\n")
+(ROOT / "migrations" / "20261223000251_minerals_content.sql").write_text("\n".join(out) + "\n")
