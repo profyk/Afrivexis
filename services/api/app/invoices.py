@@ -13,6 +13,7 @@ from uuid import UUID
 from zoneinfo import ZoneInfo
 
 from . import mail
+from .batch import Faults, each
 from .config import settings
 from .db import Db, transaction
 from .errors import conflict
@@ -295,24 +296,27 @@ async def bill_plans() -> int:
         free = int(await db.val("select value ->> 'yearly_months_free' from system_settings where key = 'pricing'") or 0)
         plans = await db.all(PLANS + " where s.status = 'active' and s.origin = 'payment' and s.starts_at <= now() and (s.ends_at is null or s.ends_at > now()) and coalesce(s.locked_price_minor, p.price_minor, 1) > 0 and coalesce(o.status, 'active') = 'active'")
         done = {(r["subscription_id"], r["period_start"]) for r in await db.all("select subscription_id, period_start from invoices where kind = 'invoice' and subscription_id = any(%(s)s)", s=[p["id"] for p in plans])}
-    n = 0
-    for s in plans:
+    n, faults = 0, Faults()
+
+    async def bill(db: Db, s: dict[str, Any]) -> None:
+        nonlocal n
         line, first, end = plan_line(s, free, today())
         if (s["id"], first) in done:
-            continue
-        async with transaction() as db:
-            inv = await db.insert("invoices", "*", source="automatic", subscription_id=s["id"], user_id=s["user_id"], organisation_id=s["organisation_id"], currency=s["currency"], lines=lines_json([line]), period_start=first, period_end=end)
-            details, vat = await rules(db)
-            stop = blockers(inv, details, vat, await buyer(db, inv))
-            if s["price_from"] or s["price_minor"] is None or s["plan_interval"] == "custom":
-                stop.insert(0, "This plan has a price by agreement. Check the amount.")
-            if vat in ("included", "excluded") and s["country_code"] != "ZA":
-                stop.insert(0, "The member is outside South Africa. Ask the accountant how to treat VAT.")
-            if stop:
-                await db.run("update invoices set hold = %(h)s where id = %(i)s", h=" ".join(dict.fromkeys(stop)), i=inv["id"])
-            else:
-                before = await db.val("select max(received_minor) from payments where subscription_id = %(s)s and status = 'paid'", s=s["id"])
-                total = amounts(inv["lines"], vat, details["vat_rate"], inv["vat_mode"])["total_minor"]
-                await issue(db, inv["id"], None, quiet=settings().payments_ready and s["auto_renew"] and bool(s["card_id"]) and total <= (before or 0))
-            n += 1
+            return
+        inv = await db.insert("invoices", "*", source="automatic", subscription_id=s["id"], user_id=s["user_id"], organisation_id=s["organisation_id"], currency=s["currency"], lines=lines_json([line]), period_start=first, period_end=end)
+        details, vat = await rules(db)
+        stop = blockers(inv, details, vat, await buyer(db, inv))
+        if s["price_from"] or s["price_minor"] is None or s["plan_interval"] == "custom":
+            stop.insert(0, "This plan has a price by agreement. Check the amount.")
+        if vat in ("included", "excluded") and s["country_code"] != "ZA":
+            stop.insert(0, "The member is outside South Africa. Ask the accountant how to treat VAT.")
+        if stop:
+            await db.run("update invoices set hold = %(h)s where id = %(i)s", h=" ".join(dict.fromkeys(stop)), i=inv["id"])
+        else:
+            before = await db.val("select max(received_minor) from payments where subscription_id = %(s)s and status = 'paid'", s=s["id"])
+            total = amounts(inv["lines"], vat, details["vat_rate"], inv["vat_mode"])["total_minor"]
+            await issue(db, inv["id"], None, quiet=settings().payments_ready and s["auto_renew"] and bool(s["card_id"]) and total <= (before or 0))
+        n += 1
+    await each(faults, "plan", plans, bill)
+    faults.report()
     return n

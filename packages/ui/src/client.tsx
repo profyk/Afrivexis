@@ -37,7 +37,10 @@ export function AppProvider({ children, place, meta, lang, fixes, low }: { child
       setMe(m);
       if (m.staff) setMeta(await api("/meta")); // staff can try features before the public sees them
     } catch (e) {
-      if (e instanceof ApiError && e.code === "finish_sign_up" && location.pathname !== "/welcome") location.assign(place === "admin" ? `${BASE.site}/welcome` : "/welcome");
+      const code = e instanceof ApiError ? e.code : "", at = location.pathname;
+      if (code === "finish_sign_up" && at !== "/welcome") location.assign(place === "admin" ? `${BASE.site}/welcome` : "/welcome");
+      if (code === "two_step_required" && !/^\/(sign-in|recover|reset-password|auth)(\/|$)/.test(at)) location.assign(`/sign-in?next=${encodeURIComponent(at + location.search)}`);
+      if (code === "sign_in_required") await supabase().auth.signOut({ scope: "local" }); // ended from another device
       setMe(null);
     }
   }, [api, place]);

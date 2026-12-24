@@ -228,7 +228,8 @@ async def add_picture(org: UUID, ctx: User, file: UploadFile, about: Annotated[A
     data = await file.read(settings().max_upload_mb * 1024 * 1024 + 1)
     if len(data) > settings().max_upload_mb * 1024 * 1024:
         raise invalid("file", f"Pictures can be up to {settings().max_upload_mb} MB.")
-    saved, poor = await pictures.save(data, org)
+    async with ctx.db.away():
+        saved, poor = await pictures.save(data, org)
     async with ctx.db.system() as db:
         row = await db.insert("media", organisation_id=org, kind="picture", about=about, created_by=ctx.uid, **where, **saved)
         await checks.store(db, {"id": row["id"], "organisation_id": org, "about": about, "look": saved["look"], "provider": None, "video_id": None}, more=poor)
@@ -256,7 +257,8 @@ async def add_video(org: UUID, body: VideoIn, ctx: User):
         raise ApiError(402, "plan_limit", f"Your plan has room for {links['allowed']} video link{'' if links['allowed'] == 1 else 's'}. Remove one first, or choose a larger plan.")
     await ctx.limit("video", 60, 3600)
     try:
-        why, words = await checks.ask_site(provider, key, seconds=6)
+        async with ctx.db.away():
+            why, words = await checks.ask_site(provider, key, seconds=6)
     except checks.TryLater:  # the worker asks again
         why, words = None, None
     if why:
@@ -277,6 +279,15 @@ class UploadIn(In):
     stage: STAGE | None = None
 
 
+async def _mux_room(ctx: Ctx, org: UUID) -> None:
+    allowed, used = await _allowance(ctx, org, "video_uploads")
+    if used >= allowed:
+        raise conflict("full", f"Your plan has room for {allowed} uploaded videos. Remove one first, or add a YouTube or Vimeo link.")
+    async with ctx.db.system() as db:
+        if await db.val("select count(*) from media where provider = 'mux'") >= settings().mux_max_videos:
+            raise conflict("full", "There is no room for more uploaded videos right now. Add a YouTube or Vimeo link.")
+
+
 @router.post("/organisations/{org}/media/upload", status_code=201)
 async def upload_video(org: UUID, body: UploadIn, ctx: User):
     """Makes room for one video and answers with the address where the browser sends the file."""
@@ -291,14 +302,12 @@ async def upload_video(org: UUID, body: UploadIn, ctx: User):
     await ctx.limit("upload", 10, 86400)
     origin = ctx.request.headers.get("origin", "")
     mid = uuid4()
+    await _mux_room(ctx, org)
+    async with ctx.db.away():
+        upload, url = await mux.new_upload(mid, origin if origin in s.cors_origins.split(",") else s.web_url)
     async with ctx.db.system() as db:
         await db.run("select pg_advisory_xact_lock(hashtext('mux_room'))")  # two people cannot take the last place
-        allowed, used = await _allowance(ctx, org, "video_uploads")
-        if used >= allowed:
-            raise conflict("full", f"Your plan has room for {allowed} uploaded videos. Remove one first, or add a YouTube or Vimeo link.")
-        if await db.val("select count(*) from media where provider = 'mux'") >= s.mux_max_videos:
-            raise conflict("full", "There is no room for more uploaded videos right now. Add a YouTube or Vimeo link.")
-        upload, url = await mux.new_upload(mid, origin if origin in s.cors_origins.split(",") else s.web_url)
+        await _mux_room(ctx, org)  # an upload address that is refused here is never used, and closes by itself after a day
         await db.insert("media", id=mid, organisation_id=org, kind="video", about=body.about, provider="mux", upload_id=upload, status="processing", created_by=ctx.uid, **where)
     await ctx.audit("media.added", org=org, target=("media", mid), changes={"place": body.place, "uploaded": True})
     return {"id": mid, "url": url}
@@ -327,7 +336,8 @@ async def check_again(org: UUID, mid: UUID, ctx: User):
         raise not_found("This video")
     await ctx.limit("video", 60, 3600)
     try:
-        why, _ = await checks.ask_site(m["provider"], m["video_id"], seconds=6)
+        async with ctx.db.away():
+            why, _ = await checks.ask_site(m["provider"], m["video_id"], seconds=6)
     except checks.TryLater as e:
         raise ApiError(503, "video_site_silent", "The video’s site does not answer right now. Please try again later.") from e
     if why:

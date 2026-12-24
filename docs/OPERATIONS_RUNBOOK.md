@@ -27,6 +27,8 @@ Use an uptime service on `/readyz` for the API and on the home page. Alert two p
 | Sign | Likely cause | First step |
 |---|---|---|
 | `/readyz` fails | Database down or too many connections | Supabase status page, then lower `DB_POOL_MAX` or the number of copies |
+| Many people get "busy, try again" | All database connections are in use, or one question is slow | Database processor and slow queries in Supabase, then the API log for the request number |
+| Everyone is asked to sign in again and again | The API can't read `auth.sessions`, or uses another Supabase project than the website | Compare `SUPABASE_URL` in Railway and Vercel |
 | Everyone gets "too many requests" | `WEB_SERVER_KEY` differs between Vercel and Railway | Make them the same |
 | No emails | Worker stopped, or Resend refused | System health, worker log, Resend dashboard |
 | Members paid, but their plan did not start | Worker stopped, or the Paystack key or message secret is wrong | Payments, open one, "Ask Paystack again". The worker also asks by itself |

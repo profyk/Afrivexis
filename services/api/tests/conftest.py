@@ -63,11 +63,12 @@ def fresh_limits():
 class Person:
     def __init__(self, uid: str | None = None, email: str = "", aal: str = "aal1", signed_in_ago: int = 0):
         self.id, self.email, self.aal, self.ago = uid, email, aal, signed_in_ago
+        self.session = str(uuid.uuid5(uuid.NAMESPACE_URL, uid)) if uid else ""  # the device made by sign_up
         self.http = httpx.AsyncClient(transport=httpx.ASGITransport(app=app, raise_app_exceptions=False), base_url="http://test")
 
     def token(self, **extra) -> str:
         now = int(time.time())
-        return jwt.encode({"sub": self.id, "aud": "authenticated", "iss": f"{settings().supabase_url}/auth/v1", "exp": now + 3600, "aal": self.aal, "session_id": str(uuid.uuid4()),
+        return jwt.encode({"sub": self.id, "aud": "authenticated", "iss": f"{settings().supabase_url}/auth/v1", "exp": now + 3600, "aal": self.aal, "session_id": self.session,
                            "amr": [{"method": "password", "timestamp": now - self.ago}], **extra}, settings().supabase_jwt_secret, algorithm="HS256")
 
     async def call(self, method: str, path: str, body=None, ok: int | None = None, **kw):
@@ -102,7 +103,14 @@ async def sign_up(name: str = "Test Person", *, confirmed: bool = True, meta: di
     async with transaction() as db:
         await db.run("insert into auth.users (id, instance_id, aud, role, email, email_confirmed_at, raw_user_meta_data, created_at, updated_at) values (%(i)s, '00000000-0000-0000-0000-000000000000', 'authenticated', 'authenticated', %(e)s, %(c)s, %(m)s, now(), now())",
                      i=uid, e=email, c=datetime.now(UTC) if confirmed else None, m=data)
-    return Person(uid, email, **kw)
+    return await signed_in(Person(uid, email, **kw))
+
+
+async def signed_in(p: Person) -> Person:
+    """Supabase keeps a record of each device, and a token only works while that record exists."""
+    async with transaction() as db:
+        await db.run("insert into auth.sessions (id, user_id, created_at, updated_at) values (%(s)s, %(u)s, now(), now())", s=p.session, u=p.id)
+    return p
 
 
 async def legal(slug: str) -> str:

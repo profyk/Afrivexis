@@ -9,6 +9,7 @@ from typing import Any
 
 import httpx
 
+from .batch import Faults
 from .context import write_audit
 from .db import Db, transaction
 from .notify import notify_org
@@ -97,8 +98,9 @@ async def due() -> int:
     """Checks what could not be checked when it was added, such as a link whose site did not answer."""
     async with transaction() as db:
         rows = await db.all(TAKE + "status = 'waiting' and check_status = 'due' and check_next <= now() order by check_next limit 50")
-    done = 0
-    for m in rows:
+    faults = Faults()
+
+    async def look(m: dict[str, Any]) -> None:
         why, words, more = None, "", []
         if m["provider"] in SITES:
             try:
@@ -108,14 +110,15 @@ async def due() -> int:
                 if m["check_tries"] + 1 < TRIES:
                     async with transaction() as db:
                         await db.run("update media set check_tries = check_tries + 1, check_next = now() + make_interval(mins => %(w)s) where id = %(m)s", w=5 * 2 ** m["check_tries"], m=m["id"])
-                    continue
+                    return
                 more = ["not_checked"]
         async with transaction() as db:
             if why:
                 await broken(db, m, why)
             else:
                 await store(db, m, words, more)
-        done += 1
+    done = await faults.guard("media", rows, look)
+    faults.report()
     return done
 
 
@@ -123,16 +126,20 @@ async def links() -> int:
     """Once a week for each public video: does its link still play? One that does not is taken down, and the merchant is told."""
     async with transaction() as db:
         rows = await db.all(TAKE + "status = 'shown' and provider in ('youtube','vimeo') and coalesce(checked_at, created_at) < now() - interval '7 days' order by coalesce(checked_at, created_at) limit 100")
-    down = 0
-    for m in rows:
+    down, faults = 0, Faults()
+
+    async def look(m: dict[str, Any]) -> None:
+        nonlocal down
         try:
             why, _ = await ask_site(m["provider"], m["video_id"])
         except TryLater:
-            continue
+            return
         async with transaction() as db:
             if why:
                 await broken(db, m, why)
                 down += 1
             else:
                 await db.run("update media set checked_at = now() where id = %(m)s", m=m["id"])
+    await faults.guard("video", rows, look)
+    faults.report()
     return down

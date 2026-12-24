@@ -3,7 +3,6 @@
 A report is private. Sending it dates the words and the pictures with a fingerprint, so the person can later show what Afrivexis received and when.
 That is proof of a date. It is not a patent, a licence or a right to a mineral, and no answer here may promise one.
 Public credit is a second, separate step that the person asks for and can take back."""
-import asyncio
 import hashlib
 import json
 import re
@@ -170,24 +169,29 @@ async def add_picture(rid: UUID, ctx: User, file: UploadFile, about: Annotated[s
     data = await file.read(settings().max_upload_mb * 1024 * 1024 + 1)
     if len(data) > settings().max_upload_mb * 1024 * 1024:
         raise invalid("file", f"Pictures can be up to {settings().max_upload_mb} MB.")
-    async with pictures._two:
-        clean = (await asyncio.to_thread(pictures.draw, data))[0]
-    path, digest = await files.store(clean, "image/webp", f"credit/{rid}")
+    async with ctx.db.away():
+        clean = (await pictures.redraw(data))[0]
+        path, digest = await files.store(clean, "image/webp", f"credit/{rid}")
     async with ctx.db.system() as db:
         return await db.insert("credit_pictures", report_id=rid, about=about.strip(), path=path, sha256=digest, size_bytes=len(clean))
 
 
-async def _link(db: Db, rid: UUID, pid: UUID) -> dict[str, str]:
+async def _picture(db: Db, rid: UUID, pid: UUID) -> dict[str, str]:
     p = await db.one("select path from credit_pictures where id = %(p)s and report_id = %(r)s", p=pid, r=rid)
     if not p:
         raise not_found("This picture")
-    return {"url": await files.link({"path": p["path"], "filename": "picture.webp"}, 300)}
+    return p
+
+
+async def _open_picture(ctx: Ctx, path: str) -> dict[str, str]:
+    async with ctx.db.away():
+        return {"url": await files.link({"path": path, "filename": "picture.webp"}, 300)}
 
 
 @router.get("/mine/{rid}/pictures/{pid}")
 async def picture(rid: UUID, pid: UUID, ctx: User):
     await _own(ctx, rid)
-    return await _link(ctx.db, rid, pid)
+    return await _open_picture(ctx, (await _picture(ctx.db, rid, pid))["path"])
 
 
 @router.delete("/mine/{rid}/pictures/{pid}")
@@ -359,7 +363,8 @@ async def open_(rid: UUID, ctx: User):
 async def staff_picture(rid: UUID, pid: UUID, ctx: User):
     async with ctx.db.system() as db:
         await _read(ctx, db, rid)
-        return await _link(db, rid, pid)
+        p = await _picture(db, rid, pid)
+    return await _open_picture(ctx, p["path"])
 
 
 class AnswerIn(In):

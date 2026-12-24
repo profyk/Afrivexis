@@ -10,6 +10,7 @@ class Settings(BaseSettings):
     environment: str = "local"  # local | test | staging | production
     database_url: str = "postgresql://postgres:postgres@127.0.0.1:54322/postgres"
     db_pool_max: int = 10
+    statement_seconds: int = 20  # the longest one question to the database may take during a request
     web_url: str = "http://localhost:3000"
     api_url: str = "http://localhost:8000"
     admin_url: str = ""  # when set, staff tools answer browsers only from this address

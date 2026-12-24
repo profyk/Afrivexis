@@ -11,7 +11,8 @@ from .config import settings
 from .db import close_pool, open_pool, pool
 from .jobs import JOBS
 
-SLOW = {"payments", "imports", "country_figures", "media_checks", "video_links", "push", "push_receipts"}  # these wait on outside services, so they must not hold up emails
+# These wait on outside services or have much to do, so they run beside the others and must not hold up emails.
+SLOW = {"payments", "imports", "country_figures", "media_checks", "video_links", "push", "push_receipts", "whatsapp", "webhooks", "alerts", "reminders", "projects", "privacy", "storage_trash"}
 log = logging.getLogger("afrivexis.worker")
 
 
@@ -50,6 +51,12 @@ async def main(once: bool) -> None:
     for sig in (signal.SIGTERM, signal.SIGINT):
         asyncio.get_running_loop().add_signal_handler(sig, stop.set)
     due = dict.fromkeys(JOBS, 0.0)
+    # Each running job holds one connection for its lock and uses one more. Without a limit they could all wait for each other.
+    room = asyncio.Semaphore(max(1, (settings().db_pool_max - 2) // 2))
+
+    async def run_beside(name: str) -> None:
+        async with room:
+            await run_job(name)
     beside: dict[str, asyncio.Task[None]] = {}
     while not stop.is_set():
         for name, (every, _) in JOBS.items():
@@ -57,7 +64,7 @@ async def main(once: bool) -> None:
                 if name in SLOW and not once:
                     if name in beside and not beside[name].done():
                         continue
-                    beside[name] = asyncio.create_task(run_job(name))
+                    beside[name] = asyncio.create_task(run_beside(name))
                 else:
                     await run_job(name)
                 due[name] = time.monotonic() + every

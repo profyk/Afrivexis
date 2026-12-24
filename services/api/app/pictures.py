@@ -61,6 +61,12 @@ def draw(data: bytes) -> tuple[bytes, bytes, int, int, str | None, list[str]]:
     return out[0], out[1], *sizes[0], *judge(img)
 
 
+async def redraw(data: bytes) -> tuple[Any, ...]:
+    """Two at a time, because drawing takes much memory."""
+    async with _two:
+        return await asyncio.to_thread(draw, data)
+
+
 async def put(name: str, body: bytes) -> None:
     async with httpx.AsyncClient(timeout=60) as c:
         r = await c.post(f"{settings().supabase_url}/storage/v1/object/{settings().media_bucket}/{name}", content=body, headers={**storage_headers(), "content-type": "image/webp", "cache-control": "max-age=31536000"})
@@ -72,8 +78,7 @@ async def save(data: bytes, org: Any) -> tuple[dict[str, Any], list[str]]:
     """The columns for the record, and what is poor about the picture."""
     if not settings().pictures_enabled:
         raise ApiError(503, "pictures_off", "Pictures cannot be saved yet.")
-    async with _two:
-        large, small, width, height, look, poor = await asyncio.to_thread(draw, data)
+    large, small, width, height, look, poor = await redraw(data)
     path = f"{org}/{uuid.uuid4().hex}"
     await put(f"{path}.webp", large)
     await put(f"{path}-small.webp", small)

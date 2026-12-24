@@ -1,9 +1,10 @@
 """Connections, introductions, messages, groups and events."""
 from datetime import datetime
-from typing import Any, Literal
+from typing import Annotated, Any, Literal
 from uuid import UUID
 
 from fastapi import APIRouter
+from pydantic import Field
 
 from ..context import Ctx, Public, User
 from ..errors import conflict, forbidden, invalid, not_found
@@ -419,7 +420,7 @@ async def org_events(org: UUID, ctx: User):
 @router.put("/events/{eid}/registration")
 async def register(eid: UUID, ctx: User):
     async with ctx.db.system() as db:
-        e = await db.one("select * from events where id = %(e)s and status = 'published' and ends_at > now() for update", e=eid)
+        e = await db.one("select * from events where id = %(e)s and status = 'published' and ends_at > now() and app.org_active(organisation_id) for update", e=eid)
         if not e:
             raise not_found("This event")
         used = await db.val("select count(*) from event_registrations where event_id = %(e)s and status = 'registered' and user_id <> %(u)s", e=eid, u=ctx.uid)
@@ -448,7 +449,7 @@ async def attendees(eid: UUID, ctx: User):
 
 
 class AttendIn(In):
-    attended: list[UUID]
+    attended: Annotated[list[UUID], Field(max_length=2000)]
     follow_up: str | None = None
 
 
@@ -461,6 +462,8 @@ async def attendance(eid: UUID, body: AttendIn, ctx: User):
         async with ctx.db.system() as db:
             await db.run("update events set follow_up = %(f)s where id = %(e)s", f=body.follow_up[:5000], e=eid)
             title = await db.val("select title from events where id = %(e)s", e=eid)
-        for u in body.attended:
+            # Only people who were there. Otherwise a host could write to anyone on Afrivexis.
+            there = [r["user_id"] for r in await db.all("select user_id from event_registrations where event_id = %(e)s and user_id = any(%(u)s) and status = 'attended'", e=eid, u=body.attended)]
+        for u in there:
             await notify(ctx.db, u, "events", f"Follow-up: {title}", body.follow_up[:2000], f"/events/{eid}", f"follow:{eid}")
     return {"ok": True}

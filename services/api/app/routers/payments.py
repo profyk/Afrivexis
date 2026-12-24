@@ -138,7 +138,8 @@ async def came_back(reference: Reference, ctx: User):
     if p["status"] == "started" and settings().payments_ready:
         await ctx.limit("payment_look", 60, 300)
         try:
-            tx = await paystack.verify(reference)
+            async with ctx.db.away():
+                tx = await paystack.verify(reference)
         except paystack.Unsure:
             tx = None
         if tx:
@@ -236,7 +237,9 @@ async def look(pid: UUID, ctx: User):
     if not ref:
         raise not_found("This payment")
     try:
-        p = await payments.settle(ctx.db, ref, await paystack.verify(ref))
+        async with ctx.db.away():
+            tx = await paystack.verify(ref)
+        p = await payments.settle(ctx.db, ref, tx)
     except paystack.Unsure as e:
         raise payments.UNAVAILABLE from e
     return {"status": p and p["status"]}

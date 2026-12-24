@@ -4,6 +4,7 @@ from __future__ import annotations
 from datetime import UTC, date, datetime
 from typing import Any
 
+from .batch import Faults, each
 from .context import write_audit
 from .db import Db, transaction
 
@@ -43,17 +44,22 @@ async def announce_legal(db: Db, a: dict[str, Any], on: date) -> None:
 
 async def scheduled() -> int:
     """Worker job: anything approved whose time has come."""
-    n = 0
-    async with transaction() as db:
-        for c in await db.all("select * from site_changes where status = 'scheduled' and publish_at <= now() order by publish_at for update skip locked"):
+    async def change(db: Db, x: dict[str, Any]) -> None:
+        if c := await db.one("select * from site_changes where id = %(i)s and status = 'scheduled' and publish_at <= now() for update skip locked", i=x["id"]):
             await put_live(db, c)
             await write_audit(db, None, None, "site.published", target=("site_field", c["key"]), changes={"change": c["id"]})
-            n += 1
-        for a in await db.all("select * from articles where status = 'scheduled' and publish_at <= now() order by publish_at for update skip locked"):
+
+    async def article(db: Db, x: dict[str, Any]) -> None:
+        if a := await db.one("select * from articles where id = %(i)s and status = 'scheduled' and publish_at <= now() for update skip locked", i=x["id"]):
             await publish_article(db, a)
             await write_audit(db, None, None, "content.published", target=("article", a["id"]), changes={"slug": a["slug"], "version": a["version"]})
-            n += 1
+    async with transaction() as db:
+        changes = await db.all("select id from site_changes where status = 'scheduled' and publish_at <= now() order by publish_at")
+        articles = await db.all("select id from articles where status = 'scheduled' and publish_at <= now() order by publish_at")
         await db.run("update site_notices set status = 'ended' where status = 'live' and ends_at < now()")
+    faults = Faults()
+    n = await each(faults, "text", changes, change) + await each(faults, "article", articles, article)
+    faults.report()
     return n
 
 

@@ -67,14 +67,14 @@ async def remember(ctx: Ctx, key: str | None, response: dict[str, Any]) -> dict[
 
 
 async def _rfq(ctx: Ctx, rid: UUID, buyer: bool = False, lock: bool = False) -> dict[str, Any]:
+    if lock:  # before reading, so that two people who act at the same moment both see what the other did
+        async with ctx.db.system() as db:
+            await db.val("select 1 from rfqs where id = %(r)s for update", r=rid)
     r = await ctx.db.one("select *, status as stored_status, case when status = 'open' and closes_at <= now() then 'closed' else status end as status from rfqs where id = %(r)s", r=rid)
     if not r:
         raise not_found("This request for quotation")
     if buyer and not await ctx.can(r["organisation_id"], "rfq.manage"):
         raise not_found("This request for quotation")
-    if lock:
-        async with ctx.db.system() as db:
-            await db.val("select 1 from rfqs where id = %(r)s for update", r=rid)
     return r
 
 

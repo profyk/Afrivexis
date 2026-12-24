@@ -5,6 +5,7 @@ from datetime import UTC, datetime, timedelta
 from typing import Any
 from uuid import UUID
 
+from .batch import Faults, each
 from .db import Db, transaction
 from .notify import notify_org
 
@@ -122,12 +123,16 @@ async def follow_up() -> int:
         r, now = await rules(db), datetime.now(UTC)
         if not await db.val("select enabled from feature_flags where key = 'projects'"):
             return 0
-        ids = [x["id"] for x in await db.all("select id from projects where status in ('agreeing','planned','in_progress','checking') order by id")]
-    for pid in ids:  # one at a time, so one job that fails cannot hold up the others for long
-        async with transaction() as db:
-            p = await db.one("select * from projects where id = %(i)s and status in ('agreeing','planned','in_progress','checking') and exists (select 1 from organisations o where o.id = contractor_org and o.status = 'active') for update skip locked", i=pid)
-            if p and not await db.val(f"select 1 from project_cases where project_id = %(p)s and {WAITING}", p=pid):  # noqa: S608
-                n += await _follow(db, p, r, now)
+        ids = await db.all("select id from projects where status in ('agreeing','planned','in_progress','checking') order by id")
+    faults = Faults()
+
+    async def look(db: Db, x: dict[str, Any]) -> None:
+        nonlocal n
+        p = await db.one("select * from projects where id = %(i)s and status in ('agreeing','planned','in_progress','checking') and exists (select 1 from organisations o where o.id = contractor_org and o.status = 'active') for update skip locked", i=x["id"])
+        if p and not await db.val(f"select 1 from project_cases where project_id = %(p)s and {WAITING}", p=p["id"]):  # noqa: S608
+            n += await _follow(db, p, r, now)
+    await each(faults, "job", ids, look)
+    faults.report()
     return n
 
 

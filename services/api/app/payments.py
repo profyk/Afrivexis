@@ -11,6 +11,7 @@ from typing import Any
 from uuid import UUID, uuid4
 
 from . import invoices, mail, paystack
+from .batch import Faults, each
 from .config import settings
 from .context import write_audit
 from .db import Db, transaction
@@ -72,17 +73,26 @@ async def quote(db: Db, plan: str, interval: str, org: UUID | None, user: UUID |
 async def _open(db: Db, payer: dict[str, Any], keep_card: bool, cancel: str, same: str, **row: Any) -> str:
     """The address of the payment page. Pressing the button twice opens the same payment, so nobody pays twice."""
     who = {"organisation_id": row["organisation_id"], "user_id": row["user_id"]}
-    old = await db.one(f"select checkout_url from payments where status = 'started' and origin = 'member' and checkout_url is not null and created_at > now() - interval '30 minutes' and amount_minor = %(amount_minor)s and keep_card = %(k)s and {same} order by created_at desc limit 1", k=keep_card, **row)  # noqa: S608 - `same` is one of two fixed texts
-    if old:
-        return old["checkout_url"]
+
+    async def open_page() -> str | None:
+        return await db.val(f"select checkout_url from payments where status = 'started' and origin = 'member' and checkout_url is not null and created_at > now() - interval '30 minutes' and amount_minor = %(amount_minor)s and keep_card = %(k)s and {same} order by created_at desc limit 1", k=keep_card, **row)  # noqa: S608 - `same` is one of two fixed texts
+
+    async with db.system():
+        if old := await open_page():
+            return old
     ref = f"afx-{uuid4().hex}"
     back = path(who, "plan/done")
     try:
-        url = await paystack.start(ref, row["amount_minor"], "ZAR", payer["email"], f"{settings().web_url}{back}", f"{settings().web_url}{cancel}", keep_card)
+        async with db.away():
+            url = await paystack.start(ref, row["amount_minor"], "ZAR", payer["email"], f"{settings().web_url}{back}", f"{settings().web_url}{cancel}", keep_card)
     except (paystack.Refused, paystack.Unsure) as e:
         log.warning("payment page refused: %s", e)
         raise UNAVAILABLE from e
-    await db.insert("payments", reference=ref, test=settings().payments_test, started_by=payer["id"], keep_card=keep_card, checkout_url=url, **row)
+    async with db.system():
+        await db.run("select pg_advisory_xact_lock(hashtext(%(w)s))", w=f"pay:{row['organisation_id'] or row['user_id']}")
+        if old := await open_page():  # the second press of two at the same moment. Its own new page is never shown, so it can't be paid.
+            return old
+        await db.insert("payments", reference=ref, test=settings().payments_test, started_by=payer["id"], keep_card=keep_card, checkout_url=url, **row)
     return url
 
 
@@ -98,8 +108,8 @@ async def buy(db: Db, payer: dict[str, Any], org: UUID | None, plan: str, interv
         q = await quote(db, plan, interval, org, user)
         if q["total_minor"] != seen:
             raise conflict("price_changed", "The price changed while this page was open. Load it again to see the new price.")
-        return await _open(db, payer, renew, path({"organisation_id": org}, "plan"), "purpose = 'plan' and plan_code = %(plan_code)s and billing_interval = %(billing_interval)s and (organisation_id = %(organisation_id)s or user_id = %(user_id)s)",
-                           purpose="plan", organisation_id=org, user_id=user, plan_code=plan, billing_interval=interval, price_minor=q["price_minor"], line=q["line"], period_start=q["period_start"], period_end=q["period_end"], amount_minor=q["total_minor"])
+    return await _open(db, payer, renew, path({"organisation_id": org}, "plan"), "purpose = 'plan' and plan_code = %(plan_code)s and billing_interval = %(billing_interval)s and (organisation_id = %(organisation_id)s or user_id = %(user_id)s)",
+                       purpose="plan", organisation_id=org, user_id=user, plan_code=plan, billing_interval=interval, price_minor=q["price_minor"], line=q["line"], period_start=q["period_start"], period_end=q["period_end"], amount_minor=q["total_minor"])
 
 
 def payable(inv: dict[str, Any]) -> bool:
@@ -115,8 +125,8 @@ async def pay_invoice(db: Db, payer: dict[str, Any], iid: UUID, keep_card: bool)
         if await db.val("select 1 from payments where invoice_id = %(i)s and status = 'started' and origin = 'renewal'", i=iid):
             raise conflict("being_paid", "We are taking this payment from your card right now. Look again in a few minutes.")
         keep_card = keep_card and bool(await db.val("select 1 from subscriptions where id = %(s)s and status = 'active'", s=inv["subscription_id"]))
-        return await _open(db, payer, keep_card, f"{path(inv, 'invoices')}/{iid}", "invoice_id = %(invoice_id)s",
-                           purpose="invoice", organisation_id=inv["organisation_id"], user_id=inv["user_id"], invoice_id=iid, subscription_id=inv["subscription_id"], amount_minor=inv["total_minor"] - inv["credited_minor"])
+    return await _open(db, payer, keep_card, f"{path(inv, 'invoices')}/{iid}", "invoice_id = %(invoice_id)s",
+                       purpose="invoice", organisation_id=inv["organisation_id"], user_id=inv["user_id"], invoice_id=iid, subscription_id=inv["subscription_id"], amount_minor=inv["total_minor"] - inv["credited_minor"])
 
 
 # ---------- What came of it ----------
@@ -544,30 +554,35 @@ async def late() -> int:
             where i.kind = 'invoice' and i.status = 'issued' and i.source = 'automatic' and i.due_on < %(d)s and s.status = 'active' and s.origin = 'payment' and {LIVE_HOLDER}
               and not exists (select 1 from payments p where p.invoice_id = i.id and p.status in ('started','paid')) limit 500""", d=invoices.today())  # noqa: S608
         soon = [s for s in await db.all(invoices.PLANS + f" where s.status = 'active' and s.origin = 'payment' and s.billing_interval = 'year' and s.auto_renew and s.card_id is not null and s.ends_at is null and {LIVE_HOLDER}")]  # noqa: S608
-    n = 0
-    for i in unpaid:
-        async with transaction() as db:
-            inv = await invoices.lock(db, i["id"])
-            if not inv or inv["status"] != "issued":
-                continue
-            if invoices.today() > last_chance(inv):
-                await end_now(db, i["sub"], "The plan ended because this period was not paid. Nothing is owed.")
-                plan = await db.val("select name from subscription_plans where code = %(c)s", c=i["plan_code"])
-                await invoices.tell(db, inv, "plan_ended", f"Your {plan} plan has ended", {"plan": plan}, attach=False, link=path(inv))
-                n += 1
-            elif not i["told"]:
-                await invoices.tell(db, inv, "payment_reminder", f"Invoice {inv['number']} is not paid yet", {"total": invoices.cash(inv["total_minor"] - inv["credited_minor"], inv["currency"]), "due": invoices.nice(inv["due_on"]), "until": invoices.nice(last_chance(inv))})
-                n += 1
-    for s in soon:
-        async with transaction() as db:
-            on = await next_day(db, s)
-            if not on - timedelta(days=14) <= invoices.today() or s["renewal_notice_for"] == on:
-                continue
-            await db.run("update subscriptions set renewal_notice_for = %(d)s where id = %(s)s", d=on, s=s["id"])
-            total = invoices.cash(await renewal_total(db, s, on), "ZAR")
-            card = await db.val("select last4 from payment_cards where id = %(c)s", c=s["card_id"])
-            await invoices.tell(db, {**s, "number": ""}, "plan_renews", f"Your {s['plan']} plan renews on {invoices.nice(on)}", {"plan": s["plan"], "date": invoices.nice(on), "total": total, "card": card or "····"}, attach=False, link=path(s))
+    n, faults = 0, Faults()
+
+    async def unpaid_plan(db: Db, i: dict[str, Any]) -> None:
+        nonlocal n
+        inv = await invoices.lock(db, i["id"])
+        if not inv or inv["status"] != "issued":
+            return
+        if invoices.today() > last_chance(inv):
+            await end_now(db, i["sub"], "The plan ended because this period was not paid. Nothing is owed.")
+            plan = await db.val("select name from subscription_plans where code = %(c)s", c=i["plan_code"])
+            await invoices.tell(db, inv, "plan_ended", f"Your {plan} plan has ended", {"plan": plan}, attach=False, link=path(inv))
             n += 1
+        elif not i["told"]:
+            await invoices.tell(db, inv, "payment_reminder", f"Invoice {inv['number']} is not paid yet", {"total": invoices.cash(inv["total_minor"] - inv["credited_minor"], inv["currency"]), "due": invoices.nice(inv["due_on"]), "until": invoices.nice(last_chance(inv))})
+            n += 1
+
+    async def renews_soon(db: Db, s: dict[str, Any]) -> None:
+        nonlocal n
+        on = await next_day(db, s)
+        if not on - timedelta(days=14) <= invoices.today() or s["renewal_notice_for"] == on:
+            return
+        await db.run("update subscriptions set renewal_notice_for = %(d)s where id = %(s)s", d=on, s=s["id"])
+        total = invoices.cash(await renewal_total(db, s, on), "ZAR")
+        card = await db.val("select last4 from payment_cards where id = %(c)s", c=s["card_id"])
+        await invoices.tell(db, {**s, "number": ""}, "plan_renews", f"Your {s['plan']} plan renews on {invoices.nice(on)}", {"plan": s["plan"], "date": invoices.nice(on), "total": total, "card": card or "····"}, attach=False, link=path(s))
+        n += 1
+    await each(faults, "unpaid invoice", unpaid, unpaid_plan)
+    await each(faults, "yearly plan", soon, renews_soon)
+    faults.report()
     return n
 
 

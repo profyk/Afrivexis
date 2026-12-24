@@ -95,7 +95,8 @@ async def ask(body: AskIn, ctx: User):
     result: dict[str, Any] = {"outcome": "no_evidence" if not docs else "sources_only", "parts": [], "model": None, "usage": None}
     if docs and settings().anthropic_api_key:
         try:
-            result = await write_answer(body.question, docs, about)
+            async with ctx.db.away():  # an answer can take a minute and a half
+                result = await write_answer(body.question, docs, about)
         except anthropic.APIStatusError as e:
             log.warning("assistant provider error %s", e.status_code)
         except anthropic.APIConnectionError:

@@ -6,8 +6,8 @@ actions that write other people's rows (notifications, memberships), and only af
 """
 from __future__ import annotations
 
-from collections.abc import AsyncIterator
-from contextlib import asynccontextmanager
+from collections.abc import AsyncIterator, Awaitable, Callable
+from contextlib import AsyncExitStack, asynccontextmanager
 from typing import Any
 
 from psycopg import AsyncConnection
@@ -27,6 +27,7 @@ async def open_pool() -> None:
             settings().database_url,
             min_size=1,
             max_size=settings().db_pool_max,
+            timeout=10,  # a person who waits longer than this gets "busy, try again" instead of a page that hangs
             open=False,
             # prepare_threshold=None keeps this safe behind Supabase's transaction pooler
             kwargs={"row_factory": dict_row, "prepare_threshold": None},
@@ -52,10 +53,40 @@ def _adapt(params: dict[str, Any] | None) -> dict[str, Any] | None:
 
 
 class Db:
-    def __init__(self, conn: AsyncConnection):
-        self.conn = conn
+    conn: AsyncConnection
+
+    def __init__(self) -> None:
+        self._held: AsyncExitStack | None = None
         self._system_depth = 0
-        self._as_user = False
+        self._as_user: tuple[str, str] | None = None
+        self.after_error: list[Callable[[Db], Awaitable[None]]] = []  # what must be kept although the work is undone, such as the record of a refusal
+
+    async def open(self) -> None:
+        held = AsyncExitStack()
+        self.conn = await held.enter_async_context(pool().connection())
+        self._held = held
+        await held.enter_async_context(self.conn.transaction())
+        await self.conn.execute("set local search_path = app, public, extensions")
+
+    async def close(self, e: BaseException | None = None) -> None:
+        """Saves the work, or drops it after an error, and gives the connection back."""
+        if held := self._held:
+            self._held = None
+            await held.__aexit__(type(e) if e else None, e, e.__traceback__ if e else None)
+
+    @asynccontextmanager
+    async def away(self) -> AsyncIterator[None]:
+        """For waiting on another service during a request. Saves the work so far and lends the connection to someone else,
+        because a handful of slow answers would otherwise stop the whole API. Check again afterwards whatever may have changed."""
+        if self._system_depth:
+            raise RuntimeError("Leave system() before away()")
+        await self.close()
+        try:
+            yield
+        finally:
+            await self.open()
+            if self._as_user:
+                await self._become()
 
     async def all(self, sql: str, **params: Any) -> list[dict[str, Any]]:
         cur = await self.conn.execute(sql, _adapt(params))  # type: ignore[arg-type]
@@ -100,11 +131,12 @@ class Db:
         )
 
     async def become_user(self, user_id: str | None, staff: bool) -> None:
-        await self.conn.execute(
-            "select set_config('app.user_id', %s, true), set_config('app.staff', %s, true)", (user_id or "", "on" if staff else "off")
-        )
-        await self.conn.execute("set local role app_user")
-        self._as_user = True
+        self._as_user = (user_id or "", "on" if staff else "off")
+        await self._become()
+
+    async def _become(self) -> None:
+        """One request can never hold the database for long. Workers have no such limit."""
+        await self.conn.execute("select set_config('app.user_id', %s, true), set_config('app.staff', %s, true), set_config('statement_timeout', %s, true), set_config('role', 'app_user', true)", (*(self._as_user or ("", "off")), f"{settings().statement_seconds}s"))
 
     @asynccontextmanager
     async def system(self) -> AsyncIterator[Db]:
@@ -122,6 +154,15 @@ class Db:
 @asynccontextmanager
 async def transaction() -> AsyncIterator[Db]:
     """A system transaction, for workers and the start of each request."""
-    async with pool().connection() as conn, conn.transaction():
-        await conn.execute("set local search_path = app, public, extensions")
-        yield Db(conn)
+    db = Db()
+    try:
+        await db.open()
+        yield db
+    except BaseException as e:
+        await db.close(e)
+        if db.after_error:
+            async with transaction() as after:
+                for work in db.after_error:
+                    await work(after)
+        raise
+    await db.close()

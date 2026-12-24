@@ -14,6 +14,7 @@ from fastapi import APIRouter, FastAPI, Request
 from fastapi.exceptions import RequestValidationError
 from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import JSONResponse
+from psycopg_pool import PoolTimeout
 from starlette.exceptions import HTTPException
 from starlette.types import ASGIApp, Message, Receive, Scope, Send
 
@@ -137,6 +138,11 @@ async def db_error(request: Request, e: psycopg.Error) -> JSONResponse:
         return _error(request, 403, "not_allowed", "Your role does not allow this.")
     if isinstance(e, (psycopg.errors.ForeignKeyViolation, psycopg.errors.CheckViolation, psycopg.errors.DataError)):
         return _error(request, 422, "invalid", "One of the values is not allowed.")
+    if isinstance(e, (PoolTimeout, psycopg.errors.QueryCanceled)):
+        log.warning("%s %s", "no free connection" if isinstance(e, PoolTimeout) else "too slow", request.state.request_id)
+        response = _error(request, 503, "busy", "Afrivexis is very busy right now. Please try again in a moment.")
+        response.headers["retry-after"] = "10"
+        return response
     log.exception("database error %s", getattr(request.state, "request_id", ""))
     return _error(request, 500, "server_error", "Something went wrong on our side. Please try again.")
 
