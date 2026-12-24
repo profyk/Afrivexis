@@ -15,10 +15,12 @@ export const CARRIER_LOOK: Record<string, { icon: string; look: Look }> = {
   storage: { icon: "cube-outline", look: "clay" }, port: { icon: "boat-outline", look: "teal" }, airport: { icon: "airplane-outline", look: "gold" }, repair: { icon: "construct-outline", look: "clay" },
 };
 export const SECTOR_ICON: Record<string, string> = {
-  agriculture: "leaf-outline", construction: "hammer-outline", manufacturing: "cog-outline", energy: "flash-outline", ict: "hardware-chip-outline", logistics: "boat-outline", health: "medkit-outline",
-  education: "school-outline", professional: "briefcase-outline", mining: "diamond-outline", retail: "storefront-outline", tourism: "bed-outline", property: "business-outline", finance_services: "cash-outline", oil_gas: "flame-outline",
+  agriculture: "leaf-outline", construction: "hammer-outline", manufacturing: "cog-outline", energy: "flash-outline", ict: "hardware-chip-outline", logistics: "cube-outline", health: "medkit-outline",
+  education: "school-outline", professional: "briefcase-outline", mining: "diamond-outline", retail: "storefront-outline", tourism: "bed-outline", property: "business-outline", finance_services: "cash-outline",
+  water: "water-outline", waste: "trash-bin-outline", fishing: "fish-outline", forestry: "flower-outline", vehicles: "car-outline", media: "color-palette-outline", personal: "cut-outline", oil_gas: "flame-outline", aviation: "airplane-outline", maritime: "boat-outline",
 };
-export const sectorIcon = (code?: string | null) => SECTOR_ICON[code ?? ""] ?? "grid-outline";
+/** A part of an industry without a picture of its own takes the one of its parent. */
+export const sectorIcon = (code?: string | null, parent?: string | null) => SECTOR_ICON[code ?? ""] ?? SECTOR_ICON[parent ?? ""] ?? "grid-outline";
 /** Up to two letters that stand for a name where there is no picture. */
 export const initials = (name?: string | null) => (name ?? "").replace(/^Demo:? /, "").split(/\s+/).filter((w) => /^[\p{L}\p{N}]/u.test(w)).slice(0, 2).map((w) => w[0].toUpperCase()).join("");
 

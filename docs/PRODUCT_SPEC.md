@@ -31,7 +31,10 @@
 | Farmers sell harvests and animals, with papers checked for livestock, meat, dairy and prepared food | `farming` | On. South African farms only |
 | Mining, oil and gas companies advertise minerals, fuel, gas, equipment and services, after their licence is confirmed and staff read the advert | `extractives` | On. South African companies only. No gold, platinum, rough diamonds, explosives, mining rights or fuel allocations |
 | African trade rules on products, and a page to check two countries | `trade_rules` | On. Staff check each rule again before its date |
-| Sector pages, including manufacturing and logistics fields | `sector_pages` | On |
+| Gaps entrepreneurs can fill, with figures, first steps and a sum to test an idea | `gaps` | On. Staff check each figure again before its date |
+| Industry pages in six groups, each with its own questions for companies | `sector_pages` | On |
+| Needs, laws, frauds and links between industries, each fact with a source and a date | `industry_guides` | On. Laws cover South Africa. Staff read each fact again before its date |
+| Health and finance offers | `companies` | On. Staff look at each offer first, and medicine is refused |
 | Quotations | `rfqs` | On |
 | Bid workspace and document vault | `bids` | On. File upload waits for a virus scanner |
 | Tender readiness | `readiness` | On |

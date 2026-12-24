@@ -49,6 +49,8 @@ export const PAPER = { company_registration: "Company registration", tax_status:
 export const INVESTOR = { individual: "Individual investor", angel_group: "Angel group", fund: "Investment fund", corporate: "Company investor", development_finance: "Development finance", diaspora: "Diaspora group", incubator: "Incubator", accelerator: "Accelerator" };
 export const RESULT = { contract_won: "Contract won", sale: "Sale", export_deal: "Export deal", money_raised: "Money raised", jobs_created: "Jobs created", job_found: "Found work", business_registered: "Business registered" };
 export const TOPIC = { money: "Money basics", saving: "Saving", debt: "Debt", banking: "Banking", insurance: "Insurance", business: "Business", digital: "Digital skills", safety: "Staying safe" };
+/** The subjects of our own lessons, in the order of the page. */
+export const LESSON_TOPIC: Record<string, string> = { future: "Shape your future", career: "Start your career", character: "Character and integrity", wellbeing: "Body, mind and soul", living: "Everyday money and skills", start: "Finding and testing an idea", compliance: "Registering and papers", money: "Business money", invest: "Saving and investing", growth: "Growing", tenders: "Tenders" };
 export const STORY = { tutorial: "Tutorial", news: "News", update: "Business update" };
 export const WORK_KIND = { factory: "Factory or plant", warehouse: "Warehouse", road: "Road construction", building: "Building", bridge: "Bridge", water: "Water and sanitation", energy: "Energy and power", mining: "Mining", farm: "Farm", equipment: "Machines and equipment", delivery: "Delivered goods", other: "Other work" };
 export const WORK_STAGE = { site: "Industrial site", under_way: "Work under way", completed: "Completed work" };
@@ -74,6 +76,9 @@ export const UNIT: Record<string, [one: string, many: string]> = { kg: ["kg", "k
 export const QUALITY = { class_1: "Class 1", class_2: "Class 2", class_3: "Class 3", lowest: "Lowest class", unclassified: "Not classed", mixed: "Mixed" };
 export const HARVEST = { once: "Once", weekly: "Every week", monthly: "Every month" };
 export const HANDOVER = { collect: "The buyer collects", deliver: "The farmer delivers", both: "Collect or have it delivered" };
+/** Industries are grouped, so people find theirs. The order is the order on the page. */
+export const AREA: Record<string, string> = { land: "Land and sea", build: "Building and infrastructure", make: "Making and mining", move: "Moving and selling", people: "Health and learning", services: "Services, money and technology" };
+export const FACT = { need: "What Africa needs", trade: "How it trades", law: "What the law asks", fraud: "Frauds to watch for" };
 /** What a mining, oil or gas company does. The legal papers it needs depend on this. */
 export const MINING_WORK = { own_minerals: "Minerals from its own mine", traded_minerals: "Mineral trading", mining_services: "Services for mines", blasting: "Blasting", mine_equipment: "Equipment for mines", precious_work: "Refining, cutting and jewellery making" };
 export const OIL_GAS_WORK = { fuel_bulk: "Fuel in bulk", fuel_station: "Filling station", lpg: "Cooking and heating gas (LPG)", gas_installing: "Gas installation", fuel_storage: "Fuel storage and pipelines", oil_gas_services: "Services for depots, pipelines and rigs" };

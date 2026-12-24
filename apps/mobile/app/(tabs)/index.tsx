@@ -26,5 +26,5 @@ export default function Home() {
     <View style={{ gap: 10 }}><H2>Find</H2><Grid tablet={3} phone={2}>{Object.entries(CATEGORY).map(([k, l]) => <Card key={k} style={{ flexDirection: "column", flexGrow: 1 }} tile={<Tile {...categoryLook(k)} />} onPress={() => router.push({ pathname: "/opportunities", params: { category: k } })}><P bold>{l}</P></Card>)}</Grid></View>
     {!!fits.data?.length && <View style={{ gap: 10 }}><H2>For you</H2><Grid tablet={2}>{fits.data.slice(0, 6).map((o) => <OppRow key={o.id} o={o} why={o.why?.join(". ")} />)}</Grid></View>}
     <View style={{ gap: 10 }}><H2>Closing soon</H2><From from={latest}>{(d) => d.items.length ? <Grid tablet={2}>{d.items.map((o) => <OppRow key={o.id} o={o} />)}</Grid> : <P soft>Nothing is open right now.</P>}</From></View>
-    <Btn onPress={() => router.push("/opportunities")}>See all opportunities</Btn>{meta.features.companies && <Btn onPress={() => router.push("/companies")}>Find a company</Btn>}</Screen>;
+    <Btn onPress={() => router.push("/opportunities")}>See all opportunities</Btn>{meta.features.sector_pages && <Btn onPress={() => router.push("/industries")}>See every industry</Btn>}{meta.features.companies && <Btn onPress={() => router.push("/companies")}>Find a company</Btn>}</Screen>;
 }

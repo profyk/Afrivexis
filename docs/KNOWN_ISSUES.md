@@ -25,6 +25,8 @@
 | The job rules are a draft | Bans and public records of unfinished work carry legal risk | A lawyer checks them before launch |
 | The phone app has no product search | It labels sellers from outside Africa and opens products on the website | On the [roadmap](ROADMAP.md) |
 | Trade rules cover SACU, SADC and AfCFTA only | EAC, COMESA and ECOWAS are named as a hint. A buyer there may miss a lower duty | Add them before those countries open |
+| The phone app opens gaps and money skills on the website | A person leaves the app to read them | On the [roadmap](ROADMAP.md) when people use them |
+| Trade figures count what is declared at the border, in US dollars | They say how much is bought, not how much one business can sell | The pages say so. Staff add local figures when an official source has them |
 | No duty rate is shown | A buyer looks it up in the official tariff book | Needs a reliable official data source for each country |
 | Import advice is general, with details for South Africa only | A buyer elsewhere is told to ask their own customs office | A researcher adds each country before it opens |
 | Sanctions lists are checked by hand | A listed company could be missed between yearly checks | Agree with a lawyer which lists apply, then choose a checking service |
@@ -49,6 +51,8 @@
 | All legal documents are drafts | They say so on the page | Lawyer |
 | Two South African guides are hidden | They wait for a review | A researcher checks the sources and publishes |
 | No country figures yet | The country page says so | Run the worker once with access to `api.worldbank.org` |
+| Some industry facts rest on a news report or a public body quoting the office | The office may say it differently | The admin panel shows each source. Replace it with the law itself when a person reads it again |
+| The list of industries was compared with revision 4 of the United Nations list | Revision 5 may split some | Compare again once its full text can be read |
 | No analytics tool | You see members and queues, not visits | Choose one that respects privacy, then update the cookie notice |
 | Payment is not built | Nothing can be sold | Choose a provider after registering the company |
 | Invoices are paid by bank transfer, and staff mark them as paid | More work by hand, and a wrong mark is possible | Connect a payment provider, which can mark them by itself |
@@ -60,3 +64,5 @@
 | The app icon holds the full name | Hard to read when small | Ask a designer for the symbol alone |
 | No outside security test | Unknown faults may remain | Before launch |
 | Google and Apple sign-in were tried only with stand-ins | Something may differ with real accounts, above all in the phone app | Follow [Integrations](INTEGRATIONS.md), then try both on the website, the portal and a phone |
+| No health worker has read the lessons on body, mind and hard days | They follow the World Health Organization, but wording for people in crisis matters | Ask a registered counsellor to read them before launch |
+| Support numbers in the lessons are for South Africa only | People elsewhere get a link to a directory | Add checked numbers for each country when it opens |

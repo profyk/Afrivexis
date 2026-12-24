@@ -51,7 +51,8 @@ async def test_resend_events_are_signed_and_handled_once(anon, monkeypatch):
     assert (await send()).json() == {"ok": True}
     assert (await send()).json()["repeat"]
     assert await sql("select 1 from email_suppressions where email = 'gone@example.com'")
-    await sql("insert into email_outbox (to_email, category, subject, body_text) values ('gone@example.com', 'account', 's', 'b') returning id")
+    # First in the queue: one run sends 100 emails, and other tests may have left more than that.
+    await sql("insert into email_outbox (to_email, category, subject, body_text, next_attempt_at) values ('gone@example.com', 'account', 's', 'b', now() - interval '1 day') returning id")
     await jobs.emails()
     assert (await sql("select status from email_outbox where to_email = 'gone@example.com'"))[0]["status"] == "suppressed"
 
