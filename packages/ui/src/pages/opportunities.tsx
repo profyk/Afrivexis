@@ -1,11 +1,13 @@
 import type { Metadata } from "next";
 import Link from "../link";
-import { categoryLook, GROUPS, opts, query, TYPES, type PageOf, type Row } from "@afrivexis/shared";
+import { categoryLook, day, GROUPS, opts, query, TYPES, type PageOf, type Row } from "@afrivexis/shared";
 import { Icon } from "../icon";
 import { Filters, Pick } from "../filters";
 import { CATEGORY, Found, OppRow } from "../lists";
+import { OfficialPlaces } from "../official";
 import { SaveSearch } from "../save-search";
 import { Empty, PageHead, Pager } from "../ui";
+import { CONNECTED } from "../lib/env";
 import { maybe, meta, need, words } from "../lib/server";
 
 type P = { searchParams: Promise<Record<string, string | undefined>> };
@@ -19,6 +21,7 @@ export default async function Opportunities({ searchParams }: P) {
   const f = Object.fromEntries(KEYS.map((k) => [k, p[k]]).filter(([, v]) => v));
   const [m, { t }] = await Promise.all([meta(), words()]);
   const [list, stats] = await Promise.all([need<PageOf>(`/opportunities${query({ ...f, page: p.page })}`), maybe<Row>("/opportunities/stats", { sources: [] })]);
+  const searched = Object.keys(f).some((k) => k !== "category");
   const tab = (c?: string) => `/opportunities${query({ ...f, category: c, type: undefined, procurement_class: undefined, pay: undefined })}`;
   return <div className="wrap py-8"><PageHead title={CATEGORY[p.category ?? ""] ?? "Opportunities"} intro="Free to search. Every listing links to its original notice, and you always apply there." />
     <nav aria-label="Kinds" className="-mx-4 mb-5 overflow-x-auto px-4"><ul className="flex gap-2 whitespace-nowrap lg:flex-wrap">{[["", "All"], ...Object.entries(CATEGORY)].map(([k, l]) => <li key={k}><Link href={tab(k || undefined)} aria-current={(p.category ?? "") === k ? "page" : undefined} className="flex items-center gap-2 rounded-full border border-line px-3.5 py-2 font-medium hover:bg-sky aria-[current=page]:border-navy aria-[current=page]:bg-navy aria-[current=page]:text-white">{k && <Icon name={categoryLook(k).icon} className="size-5" />}{l}</Link></li>)}</ul></nav>
@@ -35,8 +38,8 @@ export default async function Opportunities({ searchParams }: P) {
       <Pick name="sort" label="Order" value={p.sort} options={opts({ newest: "Newest first", relevance: "Best match" })} any="Closing first" />
     </Filters><div className="min-w-0">
     <div className="mb-3 flex flex-wrap items-start justify-between gap-x-3"><Found n={list.total} more={list.more} what={["listing", "listings"]} /><SaveSearch filters={f} /></div>
-    {list.items.length ? <ul className="rows">{list.items.map((o) => <OppRow key={o.id} o={o} regions={m.regions} />)}</ul> : <Empty title={t("opp.none")}><p>You can save this search and we will tell you when something new appears.</p></Empty>}
+    {list.items.length ? <ul className="rows">{list.items.map((o) => <OppRow key={o.id} o={o} regions={m.regions} />)}</ul> : <><Empty title={searched ? t("opp.none") : "We have no listings of this kind yet"}><p>{CONNECTED ? "You can save this search and we will tell you when something new appears." : searched ? "Try fewer words, or choose another kind above." : "New ones appear here when they are published."}</p></Empty>{(!p.country || p.country === "ZA") && <OfficialPlaces kind={p.category ?? p.group ?? ""} />}</>}
     <Pager page={list.page} size={list.size} total={list.total} href={(x) => `/opportunities${query({ ...f, page: x })}`} /></div></div>
-    {!!stats.sources?.length && <section className="mt-12 border-t border-line pt-6"><h2>Where these come from</h2><ul className="mt-3 space-y-2">{stats.sources.map((s: Row) => <li key={s.name}><a href={s.url} className="link" rel="noopener noreferrer" target="_blank">{s.name}</a>{s.attribution && <span className="text-soft"> {s.attribution}</span>}{s.known_gaps && <span className="block text-soft">{s.known_gaps}</span>}</li>)}</ul></section>}
+    {!!stats.sources?.length && <section className="mt-12 border-t border-line pt-6"><h2>Where these come from</h2><ul className="mt-3 space-y-2">{stats.sources.map((s: Row) => <li key={s.name}><a href={s.url} className="link" rel="noopener noreferrer" target="_blank">{s.name}</a>{s.attribution && <span className="text-soft"> {s.attribution}</span>}{s.last_success_at && <span className="block text-soft">Last read on {day(s.last_success_at)}.</span>}{s.known_gaps && <span className="block text-soft">{s.known_gaps}</span>}</li>)}</ul></section>}
   </div>;
 }

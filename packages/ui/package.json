@@ -8,6 +8,7 @@
     "./lib/*": "./src/lib/*.ts",
     "./pages/*": "./src/pages/*.tsx",
     "./proxy": "./src/proxy.ts",
+    "./saved-api": "./src/saved-api.ts",
     "./*": "./src/*.tsx"
   },
   "scripts": {
