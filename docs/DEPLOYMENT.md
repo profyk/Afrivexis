@@ -8,7 +8,7 @@ Set up **staging** first, then **production**, each with its own Supabase projec
 2. Copy the settings of `supabase/config.jsonc`: 12-character passwords, email confirmation, authenticator apps on, the email texts in `supabase/templates`, the website, the admin address, the merchant portal address and `afrivexis://**` as allowed return addresses. The email texts are made from one design: change it in `services/api/scripts/emails.py`, run `uv run python -m scripts.emails`, then copy the files to Supabase again. The email texts use the address a person came from, so a missing return address sends them to the website instead. The website and the portal need `<address>/**`, because Google and Apple return to `/auth/callback`. The sign-up email holds a six-digit code and no link: keep `{{ .Token }}` in it, six digits long, valid for one hour.
 3. Set Resend as the SMTP service.
 4. Turn off the Data API, or leave only the empty `public` schema.
-5. Create two storage buckets: `private`, not public, and `media`, public, for WebP pictures up to 10 MB only. Add no storage policies. The API is the only one that writes.
+5. Create two storage buckets: `private`, not public, which takes PDF, PNG, JPEG, WebP, Word and Excel files, and `media`, public, for WebP pictures up to 10 MB only. Add no storage policies. The API is the only one that writes.
 
 ## 2. Railway
 

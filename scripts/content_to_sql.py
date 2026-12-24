@@ -1,8 +1,9 @@
-"""Turns supabase/content/*.md into the migrations that load the first version of each page.
+"""Turns supabase/content into the migrations that load the first version of each page.
 
 After launch, pages change in the admin panel. This file only sets the starting point.
 Run: python3 scripts/content_to_sql.py
 """
+import json
 import re
 from pathlib import Path
 
@@ -14,7 +15,7 @@ def q(v: object) -> str:
 
 
 # One migration for each set of files. A new set gets a new migration, because a database never runs an old one again.
-SETS = (("20261222000014_content.sql", "2026-12-22", ("lessons", "help", "legal", "guides")), ("20261223000191_money_lessons.sql", "2026-12-23", ("money",)), ("20261223000220_future_lessons.sql", "2026-12-23", ("future",)))
+SETS = (("20261222000014_content.sql", "2026-12-22", ("lessons", "help", "legal", "guides")), ("20261223000191_money_lessons.sql", "2026-12-23", ("money",)), ("20261223000220_future_lessons.sql", "2026-12-23", ("future",)), ("20261223000252_minerals_guides.sql", "2026-12-23", ("minerals",)))
 for target, opened, files in SETS:
     out = ["-- Made by scripts/content_to_sql.py from supabase/content. Edit the text there, not here.", "set search_path = app, extensions;"]
     for f in files:
@@ -33,3 +34,22 @@ for target, opened, files in SETS:
                 t, p, u = (x.strip() for x in s.split(" | "))
                 out.append(f"insert into app.article_sources (article_id, title, publisher, url, accessed_on, sort) select id, {q(t)}, {q(p)}, {q(u)}, {q(opened)}, {i} from app.articles where kind = {q(kind)} and slug = {q(slug)};")
     (ROOT / "migrations" / target).write_text("\n".join(out) + "\n")
+
+# The minerals guide.
+guide = json.loads((ROOT.parent / "supabase/content/minerals.json").read_text())
+
+
+def j(v: object) -> str:
+    return q(json.dumps(v, ensure_ascii=False)) + "::jsonb"
+
+
+out = ["-- Made by scripts/content_to_sql.py from supabase/content/minerals.json. Edit the text there, not here.", "set search_path = app, extensions;"]
+for n, m in enumerate(guide["minerals"]):
+    words = ", ".join(q(m[k]) for k in ("slug", "name", "also", "kind", "find", "looks", "tell"))
+    out.append(f"insert into app.minerals (slug, name, also, kind, find, looks, tell, uses, mined, careful, pictures, sources, checked_on, sort) values ({words}, array[{', '.join(q(u) for u in m['uses'])}], {q(m['mined'])}, {q(m['careful'])}, {j(m['pictures'])}, {j(m['sources'])}, {q(guide['checked_on'])}, {n * 10});")
+    for i, p in enumerate(m["places"]):
+        out.append(f"insert into app.mineral_places (mineral, country_code, place, note, source_url, sort) values ({', '.join(q(v) for v in (m['slug'], p['country_code'], p['place'], p['note'], p['source_url'], i * 10))});")
+for r in guide["rules"]:
+    cols = ("code", "topic", "country_code", "title", "body", "source_url", "check_again_on", "sort")
+    out.append(f"insert into app.trade_rules (audience, checked_on, {', '.join(cols)}) values ('both', {q(guide['checked_on'])}, {', '.join(q(r[c]) for c in cols)});")
+(ROOT / "migrations" / "20261223000251_minerals_content.sql").write_text("\n".join(out) + "\n")

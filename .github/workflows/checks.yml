@@ -85,7 +85,8 @@ jobs:
         working-directory: services/api
         run: |
           uv run python -m scripts.demo
-          nohup uv run uvicorn app.main:app --port 8000 > "$RUNNER_TEMP/api.log" 2>&1 &
+          # The page checks open every admin page in seconds with one sign-in. See docs/TESTING.md.
+          REQUESTS_PER_SESSION=1200 nohup uv run uvicorn app.main:app --port 8000 > "$RUNNER_TEMP/api.log" 2>&1 &
       - name: Production builds of the website, admin panel and merchant portal
         run: |
           for app in web admin portal; do

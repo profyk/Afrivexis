@@ -3,7 +3,7 @@ import { NextResponse, type NextRequest } from "next/server";
 import { API, CONNECTED, SUPABASE_KEY, SUPABASE_URL } from "./lib/env";
 import { BASE, owner, START, type Place } from "./lib/places";
 
-const PRIVATE = /^\/(account|orgs|messages|admin|saved|notifications|welcome|rfqs\/|impact\/(journey|ideas|skills|results)|investment\/mine|people)/;
+const PRIVATE = /^\/(account|orgs|messages|admin|saved|notifications|welcome|rfqs\/|impact\/(journey|ideas|skills|results)|investment\/mine|people|credit\/(new|mine))/;
 /** Pages that only work with the backend. Everything else opens from the saved answers. */
 const NEEDS_BACKEND = /^\/(reset-password|delete-account|invitations|join|recover|support|auth|assistant|groups\/.+|impact\/mentors|results)(\/|$)/;
 const redirects: { at: number; map: Record<string, string> } = { at: 0, map: {} };

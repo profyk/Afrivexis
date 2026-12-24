@@ -46,6 +46,11 @@
 | The block on gold, diamonds, explosives and mining rights reads words | Somebody can write around it, or an honest product can be refused | Staff read every mining, oil and gas advert. The words are in `app/forbidden.py`, with tests |
 | A company can still list coal or equipment as a plain product without papers | Its page then says that no licence is confirmed when it chose Mining or Oil and gas as its type | Fuel and cooking gas are refused as plain products. Only Mining, oil and gas promises confirmed papers |
 | The phone app has no mining, oil and gas search | People use the website, which works on a phone | On the roadmap |
+| No lawyer has read the minerals and credit pages | They could promise too much, or miss a duty to report a crime | Three questions are in the admin panel under Legal and compliance |
+| The fingerprint is kept by us | Somebody could say that we made it up later | The person gets it by email at once, and each step holds the fingerprint of the step before. An outside time stamp is on the roadmap |
+| The guide names the best-known places from yearbooks of 2017 to 2022 | A mine can have closed, and countries are missing | The page says so. Staff change places under Minerals guide, each with its source |
+| Chrome ore has no photo | The page shows an icon | We found no photo with a free licence that we could confirm |
+| Reports cannot be sent while the backend is offline | A finder has to wait | The page says what to do today |
 | WhatsApp message format is unconfirmed | Alerts could be refused by Meta | Try with Meta's test number before turning it on |
 | Four languages are drafts | Wording may be wrong | A fluent speaker checks each in the admin panel |
 | All legal documents are drafts | They say so on the page | Lawyer |
