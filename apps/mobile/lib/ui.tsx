@@ -26,6 +26,8 @@ export function go(path: string) {
   if (/^\/(opportunities|companies|learn|messages|journey)\/[^/]+$/.test(path)) return router.push(path as Href);
   if (/^\/sectors(\/[a-z0-9_]+)?$/.test(path)) return router.push(path.replace("/sectors", "/industries") as Href);
   if (path.startsWith("/impact") && !path.includes("mentors") && !path.includes("skills") && !path.includes("ideas")) return router.push("/journey");
+  if (/^\/feed(\?|$)/.test(path)) return router.push(path as Href);
+  if (path === "/companies") return router.push("/companies");
   if (path === "/messages") return router.push("/messages");
   if (path === "/account/saved") return router.push("/account/saved");
   if (path === "/account/security") return router.push("/account/security");
@@ -34,10 +36,10 @@ export function go(path: string) {
   void web(path);
 }
 type Kind = "main" | "line" | "bad" | "gold";
-export function Btn({ children, onPress, kind = "line", busy, small }: { children: ReactNode; onPress: () => void; kind?: Kind; busy?: boolean; small?: boolean }) {
+export function Btn({ children, onPress, kind = "line", busy, small, selected }: { children: ReactNode; onPress: () => void; kind?: Kind; busy?: boolean; small?: boolean; selected?: boolean }) {
   const { C } = useTheme();
   const [bg, fg, border] = { main: [C.main, C.white, C.main], gold: [C.gold, C.onGold, C.gold], line: [C.surface, C.head, C.edge], bad: [C.surface, C.bad, C.bad] }[kind];
-  return <Pressable accessibilityRole="button" accessibilityState={{ disabled: busy, busy }} disabled={busy} onPress={onPress} hitSlop={small ? 6 : 0} style={({ pressed }) => ({ backgroundColor: bg, borderColor: border, borderWidth: 1, borderRadius: 8, minHeight: small ? 38 : 48, paddingHorizontal: small ? 12 : 18, alignItems: "center", justifyContent: "center", alignSelf: small ? "flex-start" : "stretch", opacity: busy ? 0.6 : pressed ? 0.8 : 1 })}><Text style={{ color: fg, fontWeight: "600", fontSize: small ? 15 : 16, textAlign: "center" }}>{busy ? "Working…" : children}</Text></Pressable>;
+  return <Pressable accessibilityRole="button" accessibilityState={{ disabled: busy, busy, selected }} disabled={busy} onPress={onPress} hitSlop={small ? 6 : 0} style={({ pressed }) => ({ backgroundColor: bg, borderColor: border, borderWidth: 1, borderRadius: 8, minHeight: small ? 38 : 48, paddingHorizontal: small ? 12 : 18, alignItems: "center", justifyContent: "center", alignSelf: small ? "flex-start" : "stretch", opacity: busy ? 0.6 : pressed ? 0.8 : 1 })}><Text style={{ color: fg, fontWeight: "600", fontSize: small ? 15 : 16, textAlign: "center" }}>{busy ? "Working…" : children}</Text></Pressable>;
 }
 export function Act({ run, done, children, kind, small, confirm }: { run: () => Promise<unknown>; done?: string; children: ReactNode; kind?: Kind; small?: boolean; confirm?: { title: string; text?: string; yes: string } }) {
   const { act, busy } = useAct(), [asking, setAsking] = useState(false), start = () => act(run, done);

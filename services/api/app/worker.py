@@ -12,7 +12,7 @@ from .db import close_pool, open_pool, pool
 from .jobs import JOBS
 
 # These wait on outside services or have much to do, so they run beside the others and must not hold up emails.
-SLOW = {"payments", "imports", "country_figures", "media_checks", "video_links", "push", "push_receipts", "whatsapp", "webhooks", "alerts", "reminders", "projects", "privacy", "storage_trash"}
+SLOW = {"payments", "imports", "country_figures", "media_checks", "video_links", "push", "push_receipts", "whatsapp", "webhooks", "alerts", "reminders", "projects", "privacy", "storage_trash", "feed_offers", "followers"}
 log = logging.getLogger("afrivexis.worker")
 
 

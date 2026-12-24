@@ -5,13 +5,14 @@ import { ActivityIndicator, Image, Text, TextInput, View } from "react-native";
 import { CATEGORY, categoryLook, matchOrg, nextSteps, type PageOf, type Row, type Step } from "@afrivexis/shared";
 import { useApp, useLoad } from "@/lib/app";
 import { Btn, Card, From, go, Grid, H2, Note, OppRow, P, Screen, Tile, Weave, WIDE } from "@/lib/ui";
+import { FeedCard } from "@/lib/feed";
 import { useTheme } from "@/lib/theme";
 import { InviteBar } from "@/lib/invites";
 import { PushBar } from "@/lib/push-ui";
 import { demo } from "@/lib/supabase";
 export default function Home() {
   const { C, s, dark } = useTheme();
-  const { t, me, meta, signedIn } = useApp(), [q, setQ] = useState(""), here = useIsFocused(), site = useLoad("/site"), fits = useLoad<Row[]>(me ? "/opportunities/recommended" : null, true), latest = useLoad<PageOf>("/opportunities?size=6&sort=closing", true);
+  const { t, me, meta, signedIn } = useApp(), [q, setQ] = useState(""), here = useIsFocused(), site = useLoad("/site"), fits = useLoad<Row[]>(me ? "/opportunities/recommended" : null, true), latest = useLoad<PageOf>("/opportunities?size=6&sort=closing", true), news = useLoad<Row>(meta.features.feed ? `/feed?size=4${me ? "&view=for_you" : ""}` : null, true);
   const org = matchOrg(me), match = useLoad<PageOf>(org ? `/opportunities/matches?org=${org.id}` : null, true), saved = useLoad<Row[]>(me ? "/opportunities/saved" : null, true), plan = useLoad(me && meta.features.impact ? "/impact/journey" : null, true);
   // Wait for every answer, so the cards don't change places while someone reaches for one.
   const wait = signedIn !== false && (!me || [...(org ? [match] : []), saved, ...(meta.features.impact ? [plan] : [])].some((x) => !x.data && !x.error));
@@ -26,6 +27,7 @@ export default function Home() {
     {signedIn === false && <Card tile={<Tile icon="bulb-outline" look="gold" />} style={{ alignItems: "center" }} onPress={() => router.push("/learn")}><P bold>{t("home.new")}</P><P soft>Short lessons in plain words.</P></Card>}
     <View style={{ gap: 10 }}><H2>Find</H2><Grid tablet={3} phone={2}>{Object.entries(CATEGORY).map(([k, l]) => <Card key={k} style={{ flexDirection: "column", flexGrow: 1 }} tile={<Tile {...categoryLook(k)} />} onPress={() => router.push({ pathname: "/opportunities", params: { category: k } })}><P bold>{l}</P></Card>)}</Grid></View>
     {!!fits.data?.length && <View style={{ gap: 10 }}><H2>For you</H2><Grid tablet={2}>{fits.data.slice(0, 6).map((o) => <OppRow key={o.id} o={o} why={o.why?.join(". ")} />)}</Grid></View>}
+    {!!news.data?.items.length && <View style={{ gap: 10 }}><H2>What is new</H2><Grid tablet={2}>{news.data.items.map((c: Row) => <FeedCard key={c.key} c={c} />)}</Grid><Btn onPress={() => router.push("/feed")}>Open the news feed</Btn></View>}
     <View style={{ gap: 10 }}><H2>Closing soon</H2><From from={latest}>{(d) => d.items.length ? <Grid tablet={2}>{d.items.map((o) => <OppRow key={o.id} o={o} />)}</Grid> : <P soft>Nothing is open right now.</P>}</From></View>
     <Btn onPress={() => router.push("/opportunities")}>See all opportunities</Btn>{meta.features.sector_pages && <Btn onPress={() => router.push("/industries")}>See every industry</Btn>}{meta.features.companies && <Btn onPress={() => router.push("/companies")}>Find a company</Btn>}</Screen>;
 }

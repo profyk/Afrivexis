@@ -23,7 +23,7 @@ test("every link on the website opens a page with something to read", async ({ r
   };
   while (queue.length) await Promise.all(queue.splice(0, 6).map(visit));
   expect(wrong).toEqual([]);
-  for (const p of ["/learn/choose-an-idea", "/legal/terms", "/about", "/opportunities?category=procurement", "/help/stay-safe", "/countries/ZA"]) expect(opened).toContain(p);
+  for (const p of ["/learn/choose-an-idea", "/feed", "/legal/terms", "/about", "/opportunities?category=procurement", "/help/stay-safe", "/countries/ZA"]) expect(opened).toContain(p);
 });
 
 test("someone finds a tender, reads it and reaches its documents", async ({ page }) => {

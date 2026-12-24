@@ -56,6 +56,17 @@ Everyone who posts has a merchant account: one person, an informal or registered
 
 Mentor pages, ideas and group messages belong to the person, so they need no merchant account.
 
+## The news feed
+
+- **It fills itself.** New tenders, funding, jobs, harvests, products, transport, finished work, merchant news, events and lessons are there as soon as they are public on their own page. Nothing is copied, so what is sold, closed, hidden or suspended leaves at once.
+- **It stays mixed.** Newest first, but each post of one kind makes the next of that kind wait longer. A morning with 200 new tenders does not push out one harvest. A merchant has two posts on a page, and the rest is counted under the last one. Lessons do not age: each day starts with another one.
+- **Nobody pays for a higher place.** Offers say "For sale", adverts say "Advertisement" or "Sponsored by". One sponsor can have a separate box on the first page, once Sponsored places is switched on.
+- **Three views.** Everything, For you (your country and industries, and whom you follow), and Following. A post says why it is there. We never guess from what someone read or pressed.
+- **What people can do.** Save, share, follow a merchant, hide one post or a whole merchant. There are no public comments. Followers get one message a day at most, after 07:00 South African time.
+- **Merchants** see how many people follow them, never who.
+- **News from outside.** Staff add the headline, who published it, one or two sentences of their own, and the link. Never the article or its pictures. Someone else opens the link and publishes it (Features, `second_person_review`). It stays 21 days. A change makes it a draft again.
+- **Taking a post out.** News feed in the admin panel, In the feed now, Take out, with a reason. The post's own page stays open. It can be put back.
+
 ## Selling to Africa from outside
 
 1. The seller signs up in the merchant portal, chooses "outside Africa" and a country that is open for selling.

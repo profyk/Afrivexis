@@ -13,6 +13,7 @@ CATEGORIES = {
     "opportunity_changes": "Changes to opportunities you saved",
     "rfqs": "Requests for quotation and quotations",
     "projects": "Jobs you won or gave",
+    "following": "New posts from merchants you follow, once a day at most",
     "connections": "Connection and introduction requests",
     "messages": "Messages",
     "verification": "Verification updates",

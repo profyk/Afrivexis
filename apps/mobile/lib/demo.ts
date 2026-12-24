@@ -13,11 +13,11 @@ const DAY = 86400000, pages = file.pages as Record<string, Row>, owner = pages["
 
 /** Dates move along with the calendar, so the made-up notices never all close. */
 const moved = Math.max(0, Math.floor((Date.now() - Date.parse(file.captured)) / DAY)) * DAY;
-const fresh = <T,>(x: T): T => JSON.parse(JSON.stringify(x), (k, v) => typeof v === "string" && moved && /^(closes_at|starts_at|ends_at|created_at|last_used|last_message_at|last_checked_at|captured_at|valid_until)$/.test(k) ? new Date(Date.parse(v) + moved).toISOString().slice(0, v.length === 10 ? 10 : undefined) : v);
+const fresh = <T,>(x: T): T => JSON.parse(JSON.stringify(x), (k, v) => typeof v === "string" && moved && /^(closes_at|starts_at|ends_at|created_at|last_used|last_message_at|last_checked_at|captured_at|valid_until|at|happened_on)$/.test(k) ? new Date(Date.parse(v) + moved).toISOString().slice(0, v.length === 10 ? 10 : undefined) : v);
 const at = (path: string): Row => { const p = pages[path]; if (!p) throw new ApiError(404, "not_found", "This is not part of the test version."); return fresh(p); };
 
-const state = { user: null as User | null, wanted: null as User | null, saved: [] as string[], searches: [] as Row[], steps: {} as Record<string, Row>, lessons: [] as string[], follows: [] as string[], events: [] as string[], read: [] as string[], sent: {} as Record<string, Row[]>, prefs: {} as Record<string, Row>, marketing: false, profile: {} as Row, sectors: null as string[] | null, deletion: null as Row | null, factor: null as { id: string; created_at: string; status: string } | null };
-function reset() { Object.assign(state, { saved: [], searches: [], steps: {}, lessons: [], follows: [], events: [], read: [], sent: {}, prefs: {}, marketing: false, profile: {}, sectors: null, deletion: null, factor: null }); }
+const state = { user: null as User | null, wanted: null as User | null, saved: [] as string[], searches: [] as Row[], steps: {} as Record<string, Row>, lessons: [] as string[], follows: [] as string[], events: [] as string[], kept: [] as string[], hidden: [] as string[], read: [] as string[], sent: {} as Record<string, Row[]>, prefs: {} as Record<string, Row>, marketing: false, profile: {} as Row, sectors: null as string[] | null, deletion: null as Row | null, factor: null as { id: string; created_at: string; status: string } | null };
+function reset() { Object.assign(state, { saved: [], searches: [], steps: {}, lessons: [], follows: [], events: [], kept: [], hidden: [], read: [], sent: {}, prefs: {}, marketing: false, profile: {}, sectors: null, deletion: null, factor: null }); }
 
 const all = () => at("/opportunities?size=50").items as Row[], companies = () => at("/companies?size=50").items as Row[], meta = pages["/meta"];
 const has = (q: string, ...texts: unknown[]) => q.toLowerCase().split(/\s+/).filter((w) => w.length > 1).every((w) => texts.join(" ").toLowerCase().includes(w));
@@ -38,14 +38,28 @@ function journey(): Row {
 }
 function conversation(id: string) { const c = at(`/conversations/${id}`); return { ...c, messages: [...c.messages, ...(state.sent[id] ?? [])] }; }
 
+/** Tenders, offers and lessons take turns, a plain form of the real mix in services/api/app/feed.py. */
+function feed(q: URLSearchParams): Row {
+  const SHOW: Record<string, string> = { procurement: "tenders", funding: "funding", support_programme: "funding", work: "jobs", trade: "trade", community_project: "trade", story: "news", headline: "news", showcase: "work", event: "events", lesson: "learn", campaign: "learn" };
+  const listed: Row[] = all().filter((o) => o.status !== "closed").map((o, i) => ({ kind: "opportunity", id: o.id, detail: o.category, title: o.title, text: (o.excerpt ?? "").replace(/\s+/g, " "), link: `/opportunities/${o.id}`, at: new Date(Date.now() - (i * 7 + 2) * 3600000).toISOString(), country_code: o.country_code, place: o.location, closes_at: o.closes_at, status: o.status, buyer: o.buyer_name, value_max: o.value_max, currency: o.currency, saved: state.saved.includes(o.id) }));
+  const lessons: Row[] = at("/content?kind=lesson").items.map((x: Row) => ({ kind: "lesson", id: x.id, detail: x.topic, title: x.title, text: x.summary, link: `/learn/${x.slug}`, minutes: x.minutes })), posts: Row[] = at("/feed").items, mixed: Row[] = [];
+  for (let i = 0; i < Math.max(listed.length, posts.length, lessons.length); i++) mixed.push(...[posts[i], listed[i], lessons[i]].filter(Boolean));
+  const view = q.get("view"), show = q.get("show"), country = q.get("country"), size = Number(q.get("size") ?? 12), from = Number(q.get("cursor") ?? 0);
+  const items = mixed.map((c): Row => { const following = !!c.merchant && state.follows.includes(c.merchant.id); return { ...c, key: `${c.kind}:${c.id}`, saved: c.saved ?? state.kept.includes(c.id), merchant: c.merchant ? { ...c.merchant, following } : null, picture: null, more: 0, why: following ? [`You follow ${c.merchant.name}`] : [] }; })
+    .filter((c) => !state.hidden.includes(c.id) && !state.hidden.includes(c.merchant?.id) && (!show || (SHOW[c.kind === "opportunity" ? c.detail : c.kind] ?? "offers") === show) && (!country || !c.country_code || c.country_code === country) && (view !== "following" || c.merchant?.following));
+  return { items: items.slice(from, from + size), next: from + size < items.length ? String(from + size) : null, sponsor: null, you: state.user && { country_code: "ZA", sectors: true, follows: state.follows.length } };
+}
+
 function read(path: string, q: URLSearchParams): unknown {
   const [, a, b, c] = path.split("/");
   if (path === "/me") return me();
-  if (path === "/meta") { const m = at(path); return { ...m, features: { ...m.features, push: true } }; }
+  if (path === "/meta") { const m = at(path); return { ...m, features: { ...m.features, push: true, feed: true } }; }
   if (path === "/opportunities") {
     const text = q.get("q") ?? "", s = sector(q.get("sector_id"));
     return paged(all().filter((o) => has(text, o.title, o.buyer_name, o.excerpt, o.location) && (!q.get("category") || o.category === q.get("category")) && (!s || o.sectors.includes(s)) && (!q.get("country") || o.country_code === q.get("country")) && (!q.get("region_id") || o.region_id === q.get("region_id")) && (!q.get("verified") || o.status === "verified_active")), q);
   }
+  if (path === "/feed") return feed(q);
+  if (path === "/feed/saved") return { items: feed(new URLSearchParams()).items.filter((c: Row) => c.kind !== "opportunity" && c.saved), gone: 0 };
   if (path === "/companies") {
     const s = sector(q.get("sector_id"));
     return paged(companies().filter((x) => has(q.get("q") ?? "", x.name, x.tagline, x.city, x.sectors) && (!s || x.sectors.includes(s)) && (!q.get("company_type") || x.company_types.includes(q.get("company_type")))), q);
@@ -82,6 +96,8 @@ function write(method: string, path: string, body: Row): unknown {
   if (path === "/opportunities/searches") { const s = { ...body, id: newId() }; state.searches.push(s); return s; }
   if (a === "opportunities" && b === "searches") { state.searches = on ? state.searches.map((x) => x.id === c ? { ...x, ...body } : x) : state.searches.filter((x) => x.id !== c); return { ok: true }; }
   if (a === "opportunities" && c === "save") return put(state.saved, b);
+  if (path === "/feed/marks") return put(body.mark === "saved" ? state.kept : state.hidden, body.item_id);
+  if (a === "feed" && b === "marks") return put(c === "saved" ? state.kept : state.hidden, path.split("/")[5]);
   if (a === "companies" && c === "follow") return put(state.follows, b);
   if (a === "events" && c === "registration") return put(state.events, b);
   if (a === "content" && d === "done") return put(state.lessons, c);

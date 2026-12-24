@@ -13,7 +13,7 @@ from uuid import UUID
 
 import httpx
 
-from app import invoices, sales
+from app import feed, invoices, sales
 from app.config import settings
 from app.context import create_account
 from app.db import close_pool, open_pool, transaction
@@ -257,7 +257,13 @@ async def main() -> None:
             if paid:
                 await db.insert("sales_payments", invoice_id=i["id"], organisation_id=works, paid_on=invoices.today(), amount_minor=paid, how="bank_transfer", reference="Demo deposit", created_by=ids["owner"])
                 await sales.settle(db, i["id"])
+        # The news feed: one headline is live, one waits for a second person, and the youth account follows two merchants.
+        for title, why, live in (("Demo: New cold store opens near the border", "Farmers may keep fruit fresh for longer before it crosses the border.", True), ("Demo: Port adds a night shift", "Containers may move faster after sunset.", False)):
+            await db.insert("headlines", title=title, source_name="Demo Newspaper", url=f"https://example.org/{'cold-store' if live else 'port'}", why=f"{why} {DEMO}", country_code="ZA", happened_on=today, created_by=ids["research"], **({"status": "live", "published_by": ids["admin"], "published_at": now} if live else {}))
+        for merchant in (works, growers):
+            await db.insert("follows", "organisation_id", user_id=ids["youth"], organisation_id=merchant)
         assert fund
+    await feed.notice_offers()
     await close_pool()
     print("Demo records added. Every demo account uses", "the secret in DEMO_PASSWORD" if s.environment == "staging" else f"the password: {PASSWORD}")
     print("\n".join(e for e, _, _ in PEOPLE))

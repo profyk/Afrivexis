@@ -29,7 +29,7 @@ UUID = re.compile(r"[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}
 # These differ each time a database is made, although nothing a visitor reads has changed.
 CLOCK = {"created_at", "updated_at", "published_at", "retrieved_at", "last_success_at", "first_published_at", "captured_at", "as_of", "ref"}
 HERE = {"country_code", "country"}  # rules and papers are for South Africa until another country opens
-LEAVE = {"/opportunities", "/opportunities/stats", "/trade/route", "/support/info", "/meta/sitemap"}  # worked out by the website itself, or never saved
+LEAVE = {"/feed", "/opportunities", "/opportunities/stats", "/trade/route", "/support/info", "/meta/sitemap"}  # worked out by the website itself, or never saved
 
 
 def questions(op: dict[str, Any]) -> list[str]:

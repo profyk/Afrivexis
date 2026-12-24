@@ -1,5 +1,5 @@
 import "server-only";
-import { AFRICA, ApiError, type PageOf, type Row } from "@afrivexis/shared";
+import { AFRICA, ApiError, FEED_SHOW, type PageOf, type Row } from "@afrivexis/shared";
 import listings from "../saved/listings.json";
 import pages from "../saved/pages.json";
 
@@ -54,12 +54,29 @@ function route(from: string, to: string): Row {
     rules: area ? d.rules.filter((r: Row) => (!r.area_code || r.area_code === area.code) && (!r.country_code || (r.audience !== "buyer" && r.country_code === from) || (r.audience !== "seller" && r.country_code === to))) : [] };
 }
 
+// ---------- The news feed ----------
+const SHOWN: Record<string, string> = { procurement: "tenders", funding: "funding", support_programme: "funding", work: "jobs", trade: "trade", community_project: "trade" };
+/** A plain form of services/api/app/feed.py: the newest listings and the lessons take turns, three to one. The place in it is two numbers and the day, because the lessons change places every day. */
+function feed(f: Record<string, string>): Row {
+  if (f.show && !Object.hasOwn(FEED_SHOW, f.show)) throw missing();
+  const [day, a = 0, b = 0] = /^\d{4}-\d\d-\d\d\.\d{1,6}\.\d{1,6}$/.test(f.cursor ?? "") ? f.cursor.split(".").map((x, i) => i ? Number(x) : x) as [string, number, number] : [new Date().toISOString().slice(0, 10)], size = Math.min(Math.max(Number(f.size) || 20, 1), 40);
+  const listed = open({ sort: "newest", country: f.country ?? "" }).filter((o) => !f.show || SHOWN[o.category] === f.show), all: Row[] = f.show && f.show !== "learn" ? [] : PAGES["/content?kind=lesson"].items.filter((x: Row) => x.access === "public"), turn = Math.floor(Date.parse(day) / 86_400_000) * 7;
+  const lessons = all.map((_, i) => all[(i * 11 + turn) % all.length]).filter((x, i, l) => l.indexOf(x) === i), items: Row[] = [];
+  let i = a, j = b;
+  while (items.length < size && (i < listed.length || j < lessons.length)) {
+    if (j < lessons.length && (i >= listed.length || items.length % 4 === 3)) { const x = lessons[j++]; items.push({ kind: "lesson", id: x.id, detail: x.topic, title: x.title, text: x.summary, link: `/learn/${x.slug}`, at: null, minutes: x.minutes }); }
+    else { const o = card(listed[i++]); items.push({ kind: "opportunity", id: o.id, detail: o.category, type: o.type, title: o.title, text: o.excerpt === o.title ? "" : o.excerpt, link: `/opportunities/${o.id}`, at: o.published_on ? `${o.published_on}T06:00:00Z` : null, country_code: o.country_code, place: o.location, closes_at: o.closes_at, status: o.status, official: o.official, buyer: o.buyer_name, value_min: o.value_min, value_max: o.value_max, currency: o.currency }); }
+  }
+  return { items: items.map((x) => ({ key: `${x.kind}:${x.id}`, picture: null, merchant: null, why: [], saved: false, more: 0, ...x })), next: i < listed.length || j < lessons.length ? `${day}.${i}.${j}` : null, sponsor: null, you: null };
+}
+
 export function saved<T = Row>(asked: string): T {
   const url = new URL(asked, "http://saved"), path = decodeURIComponent(url.pathname), f = Object.fromEntries(url.searchParams);
   return structuredClone(find(path, f)) as T;
 }
 function find(path: string, f: Record<string, string>): unknown {
   if (path === "/opportunities") return { ...page(open(f), f), items: page(open(f), f).items.map(card) };
+  if (path === "/feed") return feed(f);
   if (path === "/opportunities/stats") return { open: open({}).length, sources: SOURCES };
   const one = /^\/opportunities\/([\w-]+)$/.exec(path);
   if (one) { if (!Object.hasOwn(ALL, one[1])) throw missing(); return full(ALL[one[1]]); }

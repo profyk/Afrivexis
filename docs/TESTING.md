@@ -2,8 +2,8 @@
 
 | Command | Where | What it covers |
 |---|---|---|
-| `uv run pytest` | `services/api` | API, permissions, row-level security, closing dates, matching, webhooks, limits, workers. 1,125 tests, about two minutes. Run them in a terminal without the settings of a running system |
-| `pnpm --filter @afrivexis/shared test` | anywhere | Forms, languages, CSV, text reader, next steps, sums, countries. 39 tests |
+| `uv run pytest` | `services/api` | API, permissions, row-level security, closing dates, matching, webhooks, limits, workers. 1,159 tests, about two minutes. Run them in a terminal without the settings of a running system |
+| `pnpm --filter @afrivexis/shared test` | anywhere | Forms, languages, CSV, text reader, next steps, sums, countries, the news feed. 45 tests |
 | `pnpm e2e` | anywhere, with the local system running | The main journeys and every main page, in all three apps. 77 tests, about 6 minutes |
 | `E2E_OFFLINE_URL=… playwright test offline.spec.ts --no-deps` | `e2e`, with a website built without the `NEXT_PUBLIC_` settings | Every link opens a real page without the backend |
 | `pnpm --filter @afrivexis/web lint` and `types` | anywhere | Also for `@afrivexis/admin`, `@afrivexis/portal` and `@afrivexis/mobile` |
@@ -26,6 +26,7 @@ It shows whether the screens are clear and work on a phone or tablet, in light a
 
 - `test_staff_matrix.py` tries every staff role on every desk, and `e2e/admin.spec.ts` tries it in a browser, with joining by invitation, recovery codes and the help chat.
 - `test_invoices.py` checks VAT sums, numbers without gaps, that a sent invoice can't change, and who may open one. `e2e/invoices.spec.ts` sends, pays and downloads one in a browser.
+- `test_feed.py` checks the mix of the news feed, that no post comes twice, that hidden or suspended things leave it, and who may publish a headline. `e2e/feed.spec.ts` reads, saves, hides and follows in a browser, also without scripts.
 - `test_payments.py` checks paying, renewals, refused cards, refunds, disputes, false messages and double payments. `e2e/payments.spec.ts` buys, stops and refunds a plan and pays an invoice in a browser, against the stand-in.
 - `test_sales.py` does the same for invoices from merchants to clients: own numbers, own bank details, limits on emails, and no access for our staff.
 - `test_push.py` checks that a phone gets nothing after signing out, nothing of the person who used it before, and nothing at night.

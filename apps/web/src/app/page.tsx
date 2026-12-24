@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import Link from "@afrivexis/ui/link";
 import { categoryLook, count, daysLeft, sectorIcon, sides, type Look, type PageOf, type Row } from "@afrivexis/shared";
+import { FeedCard } from "@afrivexis/ui/feed";
 import { Compare } from "@afrivexis/ui/gaps";
 import { Icon, Tile } from "@afrivexis/ui/icon";
 import { CATEGORY } from "@afrivexis/ui/lists";
@@ -24,7 +25,7 @@ const JOIN = [{ title: "Become a merchant", text: "Sell products and services, h
 const MINERALS = [["gold", "Gold"], ["tanzanite", "Tanzanite"], ["cobalt", "Cobalt"], ["emerald", "Emerald"]];
 
 export default async function Home() {
-  const [s, m, { t }, soon, growth, gaps] = await Promise.all([site(), meta(), words(), maybe<PageOf>("/opportunities?sort=closing&size=6", NONE), maybe<Row>("/growth/countries/ZA", { open_opportunities: [] }), maybe<Row[]>("/gaps", [])]);
+  const [s, m, { t }, soon, growth, gaps, news] = await Promise.all([site(), meta(), words(), maybe<PageOf>("/opportunities?sort=closing&size=6", NONE), maybe<Row>("/growth/countries/ZA", { open_opportunities: [] }), maybe<Row[]>("/gaps", []), maybe<Row>("/feed?size=6", { items: [] })]);
   const f = s.fields, open: Row = Object.fromEntries(growth.open_opportunities.map((x: Row) => [x.category, x.open]));
   const sectors = m.sectors.filter((x: Row) => x.featured);
   const ledger = gaps.map((g) => ({ g, pair: sides(g.figures).pairs[0] })).filter((x) => x.pair && x.g.kind === "import").slice(0, 3);
@@ -45,6 +46,9 @@ export default async function Home() {
     <section className="wrap py-14"><div className="flex flex-wrap items-baseline justify-between gap-x-4 gap-y-1"><h2>Closing soon</h2><Link className="link" href="/opportunities">See all open listings</Link></div>
       {soon.items.length ? <ul className="mt-5 grid gap-3 md:grid-cols-2 lg:gap-4 2xl:grid-cols-3">{soon.items.map((o) => <li key={o.id} className="card card-link flex items-center gap-4 !p-3.5"><Left at={o.closes_at} /><span className="min-w-0"><Link href={`/opportunities/${o.id}`} className="cover block font-semibold">{o.title}</Link><span className="block text-soft">{o.buyer_name}</span></span></li>)}</ul> : <p className="mt-4 text-soft">No open listings yet. New ones appear here as soon as they are checked.</p>}
     </section>
+
+    {m.features.feed && news.items.length > 2 && <section aria-labelledby="new" className="wrap pb-14"><div className="flex flex-wrap items-baseline justify-between gap-x-4 gap-y-1"><h2 id="new">What is new</h2><Link className="link" href="/feed">Open the news feed</Link></div>
+      <ul className="mt-5 grid gap-3 md:grid-cols-2 lg:gap-4 2xl:grid-cols-3">{news.items.map((c: Row) => <li key={c.key} className="grid min-w-0"><FeedCard c={{ ...c, picture: null }} level={3} /></li>)}</ul></section>}
 
     <section aria-labelledby="business" className="wrap pb-14"><h2 id="business">Do business on Afrivexis</h2><ul className="mt-5 grid gap-4 md:grid-cols-2">{JOIN.map((x) => <li key={x.title} className="on-navy card-link flex overflow-hidden rounded-[14px] text-white" style={{ background: x.paper }}>
       <div className="flex grow flex-col items-start p-6 lg:p-8"><Icon name={x.icon} className="size-9" /><h3 className="font-head mt-4 text-[1.45rem]">{x.title}</h3><p className="mb-6 mt-2 max-w-sm">{x.text}</p><a href={joinAs(x.as)} className="cover btn btn-gold mt-auto">{x.go}</a></div>

@@ -339,6 +339,7 @@ EXPORT = {
     "mentor_requests": "select message, status, created_at from mentor_requests where user_id = %(u)s order by created_at",
     "investor_page": "select name, kind, about, offers, how_to_apply, apply_url, instruments, stages, country_codes, amount_min, amount_max, currency, facts, published, created_at from investor_profiles where user_id = %(u)s",
     "requests_to_join": "select o.name, j.message, j.status, j.created_at from join_requests j join organisations o on o.id = j.organisation_id where j.user_id = %(u)s order by j.created_at",
+    "news_feed": "select kind, item_id, mark, created_at from feed_marks where user_id = %(u)s order by created_at",
     "following": "select o.name, f.created_at from follows f join organisations o on o.id = f.organisation_id where f.user_id = %(u)s order by f.created_at",
     "messages_to_us": "select ref, topic, message, status, created_at from contact_messages where user_id = %(u)s order by created_at",
     "phones": "select platform, name, time_zone, created_at, last_seen_at from push_devices where user_id = %(u)s",

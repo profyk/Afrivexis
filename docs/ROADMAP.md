@@ -12,6 +12,7 @@
 | 5 Entrepreneur journey, skills, mentors, impact | Done |
 | 6 Research, funding, assistant | Done. Written answers need a key |
 | 7 Programmes, events, API, webhooks | Done. Payments built, off |
+| News feed | Done. News from outside is added by hand |
 | 8 Tests, security, documents | Done on test computers. Launch steps remain |
 
 Added on top: one owner with staff by invitation, roles by region, a help desk with chat, one email design, offices and workforce, publishing without code, investor pages and due diligence, official publishers, sponsored campaigns, tender readiness, WhatsApp alerts, phone notifications, scam warnings, results, five languages, manufacturing and logistics details, and the phone app.
