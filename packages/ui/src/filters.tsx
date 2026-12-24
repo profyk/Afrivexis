@@ -1,6 +1,7 @@
 import Link from "./link";
+import { CountryPick } from "./country";
 import { useId, type ReactNode } from "react";
-import type { Option } from "@afrivexis/shared";
+import { AFRICAN_COUNTRIES, type Option } from "@afrivexis/shared";
 import { words } from "./lib/server";
 
 /** A search form that works before any script loads. Put it in a `.finder` beside the results: on a laptop it stands at the side with every filter open. */
@@ -13,6 +14,9 @@ export async function Filters({ action, keep = {}, children, search, active }: {
 export function Pick({ name, label, value, options, any = "Any" }: { name: string; label: string; value?: string; options: Option[]; any?: string }) {
   const id = useId();
   return <div><label htmlFor={id} className="mb-1 block font-medium">{label}</label><select id={id} name={name} defaultValue={value ?? ""} className="field"><option value="">{any}</option>{options.map((o) => <option key={o.value} value={o.value}>{o.label}</option>)}</select></div>;
+}
+export function PickCountry({ name, label, value, options, any = "Any" }: { name: string; label: string; value?: string; options?: Option[]; any?: string }) {
+  return <div><label htmlFor={`pick-${name}`} className="mb-1 block font-medium">{label}</label><CountryPick key={value} id={`pick-${name}`} name={name} start={value} none={any} options={options ?? AFRICAN_COUNTRIES()} /></div>;
 }
 export function Write({ name, label, value, placeholder, type }: { name: string; label: string; value?: string; placeholder?: string; type?: "date" }) {
   const id = useId();

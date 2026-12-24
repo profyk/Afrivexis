@@ -1,5 +1,5 @@
 import { expect, test, type Page } from "@playwright/test";
-import { ADMIN, as, code, dialog, emailCode, link, PASSWORD, PORTAL, signIn, SITE, unique } from "./help";
+import { ADMIN, as, code, country, dialog, emailCode, link, PASSWORD, PORTAL, signIn, SITE, unique } from "./help";
 
 /** The journeys that must always work, done the way a person does them. */
 /** Opens a merchant account. The portal first asks about similar names. Gives back the address of the account. */
@@ -8,16 +8,36 @@ async function start(p: Page, name: string, kind = "registered", category = "Man
   await p.goto("/orgs/new"); await p.getByRole("radio", { name: KIND[kind] }).check(); await p.getByLabel("Name", { exact: true }).fill(name); await p.getByRole("button", { name: "Next" }).click(); await p.getByRole("checkbox", { name: category, exact: true }).check(); await p.getByRole("button", { name: "Next" }).click(); await p.getByRole("button", { name: "Open the account" }).click();
   const done = p.waitForURL(/\/portal\?org=[0-9a-f-]{36}/); await p.getByRole("button", { name: "None of these. Create mine" }).click({ timeout: 2500 }).catch(() => {}); await done; return `${PORTAL}/orgs/${new URL(p.url()).searchParams.get("org")}`;
 }
+/** Fills in the sign-up form and the code from the email. The country comes first, because its list shows that the page is ready. Without one, the country already chosen stays. */
+async function join(p: Page, who: string, to: string, from: string | false = "South Africa") {
+  if (from) await country(p.getByLabel("Country"), from); await p.getByLabel("Your name").fill(who); await p.getByLabel("Email").fill(to); await p.getByLabel("Password").fill(PASSWORD);
+  await p.getByLabel("I am 18 or older").check(); await p.getByLabel(/I accept the/).check();
+  await p.getByRole("main").getByRole("button", { name: /^(Join free|Next: confirm your email)$/ }).click(); await p.getByLabel("Code from the email").fill(await emailCode(to));
+}
 const day = (n: number) => new Date(Date.now() + n * 864e5).toISOString().slice(0, 10);
 const orgUrl = async (p: Page, name: string) => { await p.goto("/orgs"); return (await p.getByRole("main").getByRole("link", { name }).first().getAttribute("href"))!; };
 
+test("a farmer in Rwanda joins, and buyers there find the business by its flag and town", async ({ page, browser }) => {
+  const name = `Demo Kigali Oils ${unique()}`, email = `rwanda-${unique()}@demo.test`;
+  await page.goto(`${PORTAL}/sign-up`); const box = page.getByLabel("Country"), choices = page.getByRole("listbox").getByRole("option");
+  // The whole list opens with a press, the search knows older names, and leaving with nonsense keeps the last choice.
+  await box.click(); await expect(choices.first()).toBeVisible(); expect(await choices.count()).toBe(55 + await page.getByRole("group", { name: "Outside Africa" }).getByRole("option").count());
+  await box.fill("swazi"); await expect(choices).toHaveText(["Eswatini"]); await box.fill("xyz"); await expect(page.getByText("No country has this name")).toBeVisible(); await page.getByLabel("Your name").click(); await expect(box).toHaveValue("");
+  await box.fill("rwan"); await page.getByRole("option", { name: "Rwanda" }).click(); await expect(box).toHaveValue("Rwanda");
+  await join(page, "Keza Demo", email, false); await page.waitForURL(`${PORTAL}/orgs/new**`);
+  await expect(page.getByLabel("Country")).toHaveValue("Rwanda"); await expect(page.getByLabel("Province or region")).toBeHidden();
+  await country(page.getByLabel("Country"), "South Africa"); await expect(page.getByLabel("Province or region")).toBeVisible(); await country(page.getByLabel("Country"), "Rwanda");
+  await page.getByRole("radio", { name: /^Registered business/ }).check(); await page.getByLabel("Name", { exact: true }).fill(name); await page.getByLabel("City or town").fill("Kigali"); await page.getByRole("button", { name: "Next" }).click();
+  await expect(page.getByText("What is open in Rwanda")).toBeVisible(); await page.getByRole("checkbox", { name: "Manufacturer", exact: true }).check(); await page.getByRole("button", { name: "Next" }).click();
+  await expect(page.getByText("Kigali, Rwanda")).toBeVisible(); const opened = page.waitForURL("**/portal?org=**"); await page.getByRole("button", { name: "Open the account" }).click();
+  await page.getByRole("button", { name: "None of these. Create mine" }).click({ timeout: 2500 }).catch(() => {}); await opened;
+  const org = new URL(page.url()).searchParams.get("org"); await page.goto(`${PORTAL}/orgs/${org}/company`);
+  await page.getByLabel("One clear line").fill("We press avocado oil"); await page.getByLabel("What you do").fill("Avocado oil in bulk and bottles."); await page.getByLabel("Sectors").selectOption({ index: 1 }); await page.getByRole("button", { name: "Save" }).first().click(); await page.getByRole("button", { name: /Publish/ }).first().click();
+  const visitor = await (await browser.newContext()).newPage(); await visitor.goto(`${SITE}/companies`); await country(visitor.getByLabel("Works in"), "rwanda"); await visitor.getByRole("button", { name: "Search" }).last().click(); await visitor.waitForURL(/country=RW/);
+  const row = visitor.getByRole("listitem").filter({ hasText: name }); await expect(row).toContainText("Kigali, Rwanda"); await expect(row.locator('img[src$="/RW.svg"]')).toBeVisible();
+});
 test("1, 2, 3 and 10: join, finish a lesson, start a business and invite a colleague with limited access", async ({ page, browser }) => {
   const id = unique(), email = `new-${id}@example.com`, mate = `mate-${id}@example.com`, name = `Nandi Bakery ${id}`;
-  const join = async (p: Page, who: string, to: string) => {
-    await p.getByLabel("Your name").fill(who); await p.getByLabel("Email").fill(to); await p.getByLabel("Password").fill(PASSWORD);
-    await p.getByLabel("I am 18 or older").check(); await p.getByLabel(/I accept the/).check();
-    await p.getByRole("main").getByRole("button", { name: "Join free" }).click(); await p.getByLabel("Code from the email").fill(await emailCode(to));
-  };
   await page.goto("/sign-up"); await join(page, "Nandi Demo", email);
   await page.waitForURL("**/welcome"); await page.getByLabel("Entrepreneur").check(); await page.getByRole("button", { name: "Show me what fits" }).click();
   await page.waitForURL("**/welcome?step=app"); await expect(page.getByText("Google Play").first()).toBeVisible(); await page.getByRole("button", { name: "Start my business plan" }).click(); await page.waitForURL("**/impact");
@@ -91,7 +111,7 @@ test("9: a business asks for a check and gets a decision", async ({ page, browse
 });
 
 test("a forgotten password can be changed by email", async ({ page }) => {
-  const email = `lost-${unique()}@demo.test`; await page.goto("/sign-up"); await page.getByLabel("Your name").fill("Lost Demo"); await page.getByLabel("Email").fill(email); await page.getByLabel("Password").fill(PASSWORD); await page.getByLabel("I am 18 or older").check(); await page.getByLabel(/I accept the/).check();
+  const email = `lost-${unique()}@demo.test`; await page.goto("/sign-up"); await country(page.getByLabel("Country"), "South Africa"); await page.getByLabel("Your name").fill("Lost Demo"); await page.getByLabel("Email").fill(email); await page.getByLabel("Password").fill(PASSWORD); await page.getByLabel("I am 18 or older").check(); await page.getByLabel(/I accept the/).check();
   await page.getByRole("main").getByRole("button", { name: "Join free" }).click(); await page.getByLabel("Code from the email").fill(await emailCode(email)); await page.waitForURL("**/welcome");
   await page.context().clearCookies(); await page.waitForTimeout(1100); await page.goto("/reset-password"); await page.getByLabel("Email").fill(email); await page.getByRole("button", { name: "Send me a link" }).click(); await expect(page.getByText("Check your email")).toBeVisible();
   await expect.poll(async () => link(email)).toContain("recovery"); await page.goto(await link(email)); await page.getByRole("button", { name: "Choose a new password" }).click(); await page.getByLabel("New password").fill("another-long-password-77"); await page.getByRole("button", { name: "Save new password" }).click(); await page.waitForURL("**/account");
@@ -214,7 +234,7 @@ test("a seller from abroad adds a product, staff approve it, and a buyer finds i
   await seller.goto(`${PORTAL}/orgs`); const base = PORTAL + (await seller.getByRole("main").getByRole("link", { name: "Demo Global Mills" }).getAttribute("href"));
   await seller.goto(`${base}/selling`); await expect(seller.getByText("African buyers can see you")).toBeVisible(); await seller.getByRole("button", { name: "Add a product" }).click(); const f = dialog(seller);
   await f.getByLabel("Product or machine").fill(name); await f.getByLabel("Sector").selectOption({ label: "Agriculture and food" }); await f.getByLabel("What it does, and what comes with it").fill("A made-up mill for this test.");
-  await f.getByLabel("African countries you deliver to").selectOption("ZA"); await f.getByLabel("What the price covers").selectOption("CIF"); await f.getByLabel("Price from").fill("3900"); await f.getByRole("button", { name: "Save" }).click();
+  await country(f.getByLabel("African countries you deliver to"), "South Africa"); await f.getByLabel("What the price covers").selectOption("CIF"); await f.getByLabel("Price from").fill("3900"); await f.getByRole("button", { name: "Save" }).click();
   await expect(f.getByText("Confirm that the product is real").first()).toBeVisible(); await f.getByLabel("This product is real, ours to sell and legal to export").check(); await f.getByRole("button", { name: "Save" }).click(); await expect(seller.getByText(name).first()).toBeVisible();
   const mine = buyer; await mine.goto(`/products?q=${encodeURIComponent(name)}`); await expect(mine.getByRole("link", { name })).toHaveCount(0);
 
@@ -228,7 +248,7 @@ test("a seller from abroad adds a product, staff approve it, and a buyer finds i
 });
 
 test("a buyer sees which African agreement may help, and staff keep the rules current", async ({ page, browser }) => {
-  await page.goto("/trade"); await page.getByLabel("The goods are made in").selectOption("ZA"); await page.getByLabel("They go to").selectOption("KE"); await page.getByRole("button", { name: "Check" }).click();
+  await page.goto("/trade"); await country(page.getByLabel("The goods are made in"), "South Africa"); await country(page.getByLabel("They go to"), "Kenya"); await page.getByRole("button", { name: "Check" }).click();
   await expect(page.getByRole("heading", { name: "From South Africa to Kenya" })).toBeVisible(); await expect(page.getByText("Register with SARS before your first AfCFTA shipment").first()).toBeVisible();
   await page.goto("/products?q=maize"); await page.getByRole("link", { name: "Demo maize mill, 500 kg an hour" }).click();
   await expect(page.getByRole("heading", { name: "Southern African Customs Union" })).toBeVisible(); await expect(page.getByText(/says it can give a SADC certificate of origin/)).toBeVisible(); await expect(page.getByText("We found no agreement in use for Angola")).toBeVisible();
@@ -251,7 +271,7 @@ test("a password can be shown and hidden at every address", async ({ page }) => 
 test("a merchant joins in the portal with a code, and can stop and go on later", async ({ page }) => {
   const id = unique(), email = `merchant-${id}@example.com`;
   await page.goto(`${SITE}/`); await page.getByRole("link", { name: "Join as an investor" }).click(); await page.waitForURL(`${PORTAL}/sign-up?**`);
-  await page.getByLabel("Your name").fill("Demo Merchant"); await page.getByLabel("Email").fill(email); await page.getByLabel("Password").fill(PASSWORD); await page.getByLabel("I am 18 or older").check(); await page.getByLabel(/I accept the/).check();
+  await country(page.getByLabel("Country"), "South Africa"); await page.getByLabel("Your name").fill("Demo Merchant"); await page.getByLabel("Email").fill(email); await page.getByLabel("Password").fill(PASSWORD); await page.getByLabel("I am 18 or older").check(); await page.getByLabel(/I accept the/).check();
   await page.getByRole("button", { name: "Next: confirm your email" }).click();
   const box = page.getByLabel("Code from the email"), good = await emailCode(email);
   await box.fill(good === "111111" ? "222222" : "111111"); await expect(page.getByText("That code is not right")).toBeVisible();
@@ -280,7 +300,7 @@ test("a truck company advertises a route across a border, staff confirm the perm
   const town = `Francistown ${unique()}`, title = `Demo steel to ${town}`, carrier = await as(browser, "buyer"), staff = await as(browser, "review");
   await carrier.goto(`${PORTAL}/orgs`); const base = PORTAL + (await carrier.getByRole("main").getByRole("link", { name: "Demo Coastal Freight" }).getAttribute("href"));
   await carrier.goto(`${base}/transport`); await carrier.getByRole("button", { name: "Add a service" }).click(); const f = dialog(carrier);
-  await f.getByLabel("Kind of service").selectOption("road"); await f.getByLabel("Title").fill(title); await f.getByLabel("What you offer").fill("Steel beams on flatbed trailers, every second week."); await f.getByLabel("From", { exact: true }).fill("Durban"); await f.getByLabel("To", { exact: true }).fill(town); await f.getByLabel("Country it ends in").selectOption("BW");
+  await f.getByLabel("Kind of service").selectOption("road"); await f.getByLabel("Title").fill(title); await f.getByLabel("What you offer").fill("Steel beams on flatbed trailers, every second week."); await f.getByLabel("From", { exact: true }).fill("Durban"); await f.getByLabel("To", { exact: true }).fill(town); await country(f.getByLabel("Country it ends in"), "Botswana");
   await f.getByLabel("How often").selectOption("on_request"); await f.getByLabel("Very large or heavy loads").check(); await f.getByLabel("Who does the work?").selectOption("own"); await f.getByRole("button", { name: "Save" }).click();
   await expect(f.getByText("Agree to the rules for carriers").first()).toBeVisible(); await f.getByLabel("We follow the rules for transport companies").check(); await f.getByRole("button", { name: "Save" }).click();
   const row = carrier.getByRole("listitem").filter({ hasText: title }); await expect(row.getByText("Papers needed")).toBeVisible(); await expect(row.getByText("Still needed: Cross-border permit, Licence to carry goods under customs control.")).toBeVisible();
@@ -303,7 +323,7 @@ test("an air cargo company adds a flight to China, and the form asks only what f
   await air.goto(`${base}/transport`); await air.getByRole("button", { name: "Add a service" }).click(); const f = dialog(air), kind = f.getByLabel("Kind of service");
   await kind.selectOption("clearing"); await expect(f.getByLabel("Where you work")).toBeVisible(); await expect(f.getByLabel("How often")).toHaveCount(0); await expect(f.getByLabel("We take dangerous goods")).toHaveCount(0);
   await kind.selectOption("sea"); await expect(f.getByLabel("People, by charter flight")).toHaveCount(0);
-  await kind.selectOption("air"); await f.getByLabel("Title").fill(title); await f.getByLabel("What you offer").fill("Machine parts and samples, twice a month."); await f.getByLabel("From", { exact: true }).fill("Johannesburg"); await f.getByLabel("To", { exact: true }).fill(to); await f.getByLabel("Country it ends in").selectOption("CN");
+  await kind.selectOption("air"); await f.getByLabel("Title").fill(title); await f.getByLabel("What you offer").fill("Machine parts and samples, twice a month."); await f.getByLabel("From", { exact: true }).fill("Johannesburg"); await f.getByLabel("To", { exact: true }).fill(to); await country(f.getByLabel("Country it ends in"), "China");
   await f.getByLabel("How often").selectOption("weekly"); await f.getByLabel("General goods").check(); await f.getByLabel("Who does the work?").selectOption("own"); await f.getByLabel("We follow the rules for transport companies").check(); await f.getByRole("button", { name: "Save" }).click();
   await expect(f).toHaveCount(0); await expect(air.getByRole("listitem").filter({ hasText: title }).getByText("Public", { exact: true })).toBeVisible();  // its papers for flights abroad are confirmed already
   await page.goto("/transport"); await page.getByRole("navigation", { name: "Kinds of transport" }).getByRole("link", { name: "Airlines and air charter" }).click(); await page.waitForURL(/mode=air/);
@@ -385,7 +405,7 @@ test("a mining company cannot offer gold, staff read its ore advert first, and a
 
 test("a finder looks up a stone, dates a report with a photo, gets an answer and is named, and anybody can check the proof", async ({ browser, page }) => {
   const id = unique(), title = `Demo green stones ${id}`, place = `Made-up farm ${id}`, finder = await as(browser, "owner"), staff = await as(browser, "review"), f = dialog(finder), d = dialog(staff); finder.setViewportSize({ width: 390, height: 844 });
-  await page.goto("/minerals"); await page.getByLabel("Country").selectOption("TZ"); await page.getByLabel("Name, colour or use").fill("blue"); await page.getByRole("button", { name: "Show results" }).click(); await page.getByRole("link", { name: "Tanzanite" }).click();
+  await page.goto("/minerals"); await country(page.getByLabel("Country"), "Tanzania"); await page.getByLabel("Name, colour or use").fill("blue"); await page.getByRole("button", { name: "Show results" }).click(); await page.getByRole("link", { name: "Tanzanite" }).click();
   await expect(page.getByRole("heading", { level: 1 })).toHaveText("Tanzanite"); await expect(page.getByText("Merelani").first()).toBeVisible(); await page.getByRole("link", { name: "Read what to do, step by step" }).click(); await expect(page.getByText("Rough diamond: hand it in at the police station")).toBeVisible();
 
   await finder.goto("/credit"); await finder.getByRole("link", { name: "Write my report" }).click(); await finder.getByRole("radio", { name: "I found a mineral or a stone" }).check(); await finder.getByLabel("Give it a short name").fill(title); await finder.getByLabel("What do you think it is?").selectOption("emerald");

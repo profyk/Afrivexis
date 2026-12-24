@@ -20,6 +20,16 @@ Imported notices that nobody has checked appear as "Unverified lead". With `seco
 
 **Merchants and investors** choose "Sell or invest" on the website and join in the portal, in five steps: about you, your email, your business, what you do, check and open. The answers about the business are kept on the device, so they can stop and go on later. Proof for the checks is asked for afterwards.
 
+**Countries.** Everyone chooses their own country from a list with flags, or types a part of its name. Older and local names work too, such as Swaziland or Ivory Coast. A business says where it is: any African country, the province where we know the provinces, and the town. Under **Countries** in the admin panel each has a status:
+
+| Status | Meaning |
+|---|---|
+| Open to join | People and businesses can join, post general offers and be found. This is the start for every country |
+| Full service | We also know its rules and official sources. Today that is South Africa |
+| Closed for now | No new merchant accounts. The accounts that exist stay |
+
+Offers that need legal papers follow their own lists, see transport, farming and mining below. The portal tells a merchant what is open in their country while they join.
+
 Someone who leaves before typing the code gets a new one when they sign in. With Google or Apple there is no code when they have confirmed the address, but everyone still gives their age and accepts the terms. Staff join by invitation only. An institution can start straight away, labelled "Institution not confirmed" until staff approve it.
 
 ## Posting as a merchant

@@ -1,7 +1,7 @@
 "use client";
 import { useRouter, useSearchParams } from "next/navigation";
 import { useState } from "react";
-import { day, MEDIA_STAGE, showcaseForm, WORK_KIND, WORK_STAGE, type Row } from "@afrivexis/shared";
+import { homeOf, day, MEDIA_STAGE, showcaseForm, WORK_KIND, WORK_STAGE, type Row } from "@afrivexis/shared";
 import Link from "@afrivexis/ui/link";
 import { Head } from "@afrivexis/ui/area";
 import { Act, useApp, useLoad, View } from "@afrivexis/ui/client";
@@ -11,16 +11,16 @@ import { Empty, Note, Status } from "@afrivexis/ui/ui";
 import type { OrgProps } from "./org";
 
 /** Industrial sites, road construction and finished work, shown in public after our team has looked. */
-export function Showcases({ org, path }: OrgProps) {
+export function Showcases({ org, o, path }: OrgProps) {
   const l = useLoad<Row[]>(path[0] ? null : `/organisations/${org}/showcases`), base = `/orgs/${org}/showcases`;
-  if (path[0] === "new") return <New org={org} base={base} />;
+  if (path[0] === "new") return <New org={org} o={o} base={base} />;
   if (path[0]) return <One key={path[0]} id={path[0]} org={org} back={base} />;
   return <><Head title="Sites and finished work" intro="Show your factory or site, roads and buildings under construction, and the work you completed."><Link className="btn btn-main" href={`${base}/new`}>Add a site or work</Link></Head><View from={l}>{(d) => d.length ? <ul className="rows">{d.map((s) => <li key={s.id} className="flex flex-wrap items-center justify-between gap-3 py-4"><div className="min-w-0 flex-1 basis-60"><Link className="font-semibold hover:underline" href={`${base}/${s.id}`}>{s.title}</Link><p className="text-soft">{WORK_KIND[s.kind as keyof typeof WORK_KIND]}, {WORK_STAGE[s.stage as keyof typeof WORK_STAGE].toLowerCase()}, changed {day(s.updated_at)}</p></div><Status value={s.status} /></li>)}</ul> : <Empty title="Nothing here yet"><p>Buyers trust what they can see. Start with one site or one finished job.</p></Empty>}</View></>;
 }
-function New({ org, base }: { org: string; base: string }) {
+function New({ org, o, base }: { org: string; o: Row; base: string }) {
   const { api } = useApp(), router = useRouter(), job = useSearchParams().get("job"), l = useLoad(job ? `/projects/${job}` : null), p = l.data;
   if (job && !p) return <View from={l}>{() => null}</View>;
-  const start = p ? { title: p.title, stage: "completed", kind: p.kind === "goods" ? "delivery" : undefined, summary: p.proof_note, country_code: p.country_code, place: p.place, started_on: p.started_at?.slice(0, 10), finished_on: p.finished_at?.slice(0, 10), ...(p.client_may_be_named ? { client_name: p.client_name, client_agreed: true } : {}) } : { country_code: "ZA" };
+  const start = p ? { title: p.title, stage: "completed", kind: p.kind === "goods" ? "delivery" : undefined, summary: p.proof_note, country_code: p.country_code, place: p.place, started_on: p.started_at?.slice(0, 10), finished_on: p.finished_at?.slice(0, 10), ...(p.client_may_be_named ? { client_name: p.client_name, client_agreed: true } : {}) } : { country_code: homeOf(o, []).country_code };
   return <><Head title={p ? "Show this work in public" : "Add a site or work"} intro={p ? "The page will say that the finish was confirmed. Leave out anything private. You choose the pictures next." : "Save it first. You then add pictures and send it to our team."}><Link className="btn btn-line" href={base}>Back</Link></Head><Form fields={showcaseForm(!!p)} start={start} submit="Save and go on" send={async (v) => { const s = await api(`/organisations/${org}/showcases`, { method: "POST", body: { ...v, ...(p ? { project_id: p.id } : {}) } }); router.push(`${base}/${s.id}`); }} /></>;
 }
 function One({ id, org, back }: { id: string; org: string; back: string }) {

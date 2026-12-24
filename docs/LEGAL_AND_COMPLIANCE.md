@@ -25,6 +25,7 @@ The live version of this list is in the admin panel under **Legal and compliance
 | Bank and insurer campaigns | Financial advertising rules and licence details |
 | Paid plans | Refunds, renewals, VAT and consumer law |
 | Sellers from outside Africa | Who is responsible for a product a buyer finds here, which sanctions lists must be checked, the terms these sellers sign, and VAT on their fee |
+| Members outside South Africa | Which privacy and consumer law applies in each country, whether we must register there, and which sanctions lists to check. People can already join, so ask before advertising in a country |
 | Transport companies | Whether the list of papers is complete, how the road freight agreement and trade unions are described, and what we answer for when we show a carrier or a customs clearing agent. Air, sea and customs law each need a lawyer who knows them. A new merchant shipping law is before Parliament. The road freight agreement ends on 28 February 2027, so read it again before then |
 | African trade rules | Whether our wording could count as customs or legal advice |
 | Gaps to fill and money lessons | Whether any wording could count as financial advice under the FAIS Act |

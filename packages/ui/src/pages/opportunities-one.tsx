@@ -1,6 +1,6 @@
 import type { Metadata } from "next";
 import Link from "../link";
-import { day, moment, money, ORG_KIND, PAY, STAGE, STATUS, TYPES, words as say, type Row } from "@afrivexis/shared";
+import { countryName, day, moment, money, ORG_KIND, PAY, STAGE, STATUS, TYPES, words as say, type Row } from "@afrivexis/shared";
 import { CATEGORY, Level, value } from "../lists";
 import { Gallery } from "../media";
 import { OpportunityActions } from "../opportunity-actions";
@@ -16,7 +16,7 @@ export async function generateMetadata({ params }: P): Promise<Metadata> {
 export default async function Opportunity({ params }: P) {
   const { id } = await params;
   const [o, m, { t }] = await Promise.all([need(`/opportunities/${encodeURIComponent(id)}`), meta(), words()]);
-  const region = m.regions.find((r: Row) => r.id === o.region_id)?.name, country = m.countries.find((c: Row) => c.code === o.country_code)?.name;
+  const region = m.regions.find((r: Row) => r.id === o.region_id)?.name, country = countryName(o.country_code);
   const over = ["closed", "cancelled", "suspended", "archived"].includes(o.status);
   return <article className="wrap py-8"><PageHead back={{ href: `/opportunities?category=${o.category}`, label: CATEGORY[o.category] }} title={o.title} intro={o.buyer_name} />
     <div className="mb-6 flex flex-wrap gap-2"><Badge tone="info">{TYPES[o.category]?.[o.type] ?? say(o.type)}</Badge>{o.official ? <Badge tone="good">Official publisher</Badge> : <Status value={o.status} />}{!over && <Closing at={o.closes_at} />}{o.status === "closed" && o.official && <Status value="closed" />}</div>

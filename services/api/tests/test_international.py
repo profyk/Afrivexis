@@ -53,7 +53,7 @@ async def found(anon, **q):
 
 async def test_a_seller_abroad_must_be_a_company_we_can_check(anon):
     p = await sign_up()
-    for change in ({"kind": "informal", "registration_number": None}, {"registration_number": None}, {"official_url": None}, {"country_code": "KE"}, {"country_code": "KP"}):
+    for change in ({"kind": "informal", "registration_number": None}, {"registration_number": None}, {"official_url": None}, {"country_code": "KP"}):
         r = await p.call("POST", "/organisations", {"name": "Far Works", "supplies": True, **SELLER, **change})
         assert r.status_code == 422, change
     owner, org = await seller()

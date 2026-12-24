@@ -1,12 +1,14 @@
 from typing import Annotated, Any
+from uuid import UUID
 
 from fastapi import Query
 from pydantic import BaseModel, ConfigDict, StringConstraints
 
+from ..africa import AFRICA as MEMBER_STATES
 from ..db import Db
-from ..errors import ApiError
+from ..errors import ApiError, invalid
 
-AFRICA = frozenset("DZ AO BJ BW BF BI CV CM CF TD KM CG CD CI DJ EG GQ ER SZ ET GA GM GH GN GW KE LS LR LY MG MW ML MR MU MA MZ NA NE NG RW ST SN SC SL SO ZA SS SD TZ TG TN UG ZM ZW".split())
+AFRICA = frozenset(code for region in MEMBER_STATES.values() for code in region)
 Page = Annotated[int, Query(ge=1, le=1000)]
 Size = Annotated[int, Query(ge=1, le=100)]
 Short = Annotated[str, StringConstraints(strip_whitespace=True, min_length=1, max_length=200)]
@@ -44,3 +46,9 @@ async def included(ctx: Any, key: str, *, org: Any = None) -> bool:
 async def need_plan(ctx: Any, key: str, text: str, *, org: Any = None) -> None:
     if not await included(ctx, key, org=org):
         raise ApiError(402, "plan_limit", text)
+
+
+async def region_ok(db: Db, country: str | None, region: UUID | None) -> None:
+    """A province belongs to one country, so nobody is found in Gauteng and Kenya at once."""
+    if region and not await db.val("select 1 from country_regions where id = %(r)s and country_code = %(c)s", r=region, c=country):
+        raise invalid("region_id", "Choose a province or region of the country.")

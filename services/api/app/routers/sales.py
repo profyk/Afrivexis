@@ -70,10 +70,10 @@ async def get_details(org: UUID, ctx: User):
     await _open(ctx, org)
     d = await sales.details(ctx.db, org)
     async with ctx.db.system() as db:
-        o = await db.one("select name, registration_number, country_code, verification_level from organisations where id = %(o)s", o=org)
+        o = await db.one("select o.name, o.registration_number, o.country_code, o.verification_level, c.currency from organisations o join country_config c on c.code = o.country_code where o.id = %(o)s", o=org)
     assert o
     skip = ("organisation_id", "updated_by", "updated_at", "country_code", "trading_name")
-    return {"details": {k: v for k, v in d.items() if k not in skip} if d else None, "start": {"legal_name": o["name"], "registration_number": o["registration_number"], "payment_days": 30, "prefix": "INV", "currency": "ZAR", "vat_rate": 15}, "country_code": o["country_code"], "can_email": o["verification_level"] > 0}
+    return {"details": {k: v for k, v in d.items() if k not in skip} if d else None, "start": {"legal_name": o["name"], "registration_number": o["registration_number"], "payment_days": 30, "prefix": "INV", "currency": o["currency"], "vat_rate": 15 if o["country_code"] == "ZA" else None}, "country_code": o["country_code"], "can_email": o["verification_level"] > 0}
 
 
 @router.put("/organisations/{org}/sales/details")

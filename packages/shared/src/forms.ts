@@ -11,6 +11,8 @@ export type Field = {
   africa?: boolean;
   /** Every country in Africa, and those sellers from abroad may come from. */
   anywhere?: boolean;
+  /** Leaves out countries that staff closed for new members. */
+  joining?: boolean;
   options?: Option[]; optionsFor?: (v: Row) => Option[]; of?: Field[]; addLabel?: string; when?: (v: Row) => boolean; placeholder?: string; group?: string;
 };
 const s = (name: string, label: string, options: Record<string, string>, extra: Partial<Field> = {}): Field => ({ name, label, kind: "select", options: opts(options), ...extra });
@@ -19,7 +21,8 @@ const currency: Field = { name: "currency", label: "Currency", kind: "select", o
 
 export const organisationForm: Field[] = [
   { name: "name", label: "Name", required: true, help: "The name customers know. For yourself, use your own name or a trade name. People see it on what you post." },
-  { name: "country_code", label: "Country", kind: "country", world: true, required: true, help: "Where the business is registered or works." },
+  { name: "country_code", label: "Country", kind: "country", world: true, joining: true, required: true, help: "Where the business is registered or works. Every country in Africa is here." },
+  { name: "region_id", label: "Province or region", kind: "region" }, { name: "city", label: "City or town", max: 200, help: "Customers see it on your page. Never give your home address." },
   s("kind", "Who is it for?", ORG_KIND, { required: true, when: (v) => !abroad(v.country_code), help: "You do not need to be registered to start." }),
   s("institution_type", "Type of institution", INSTITUTION, { required: true, when: (v) => v.kind === "institution" && !abroad(v.country_code) }),
   m("company_types", "Categories", COMPANY_TYPE, { required: true, when: (v) => v.kind !== "institution" || abroad(v.country_code), help: "Choose all that fit. You can change them later." }),

@@ -1,6 +1,6 @@
 import type { Metadata } from "next";
 import { day, opts } from "@afrivexis/shared";
-import { Filters, Pick } from "@afrivexis/ui/filters";
+import { Filters, Pick, PickCountry } from "@afrivexis/ui/filters";
 import { guide } from "@afrivexis/ui/lib/minerals";
 import Link from "@afrivexis/ui/link";
 import { Found } from "@afrivexis/ui/lists";
@@ -17,7 +17,7 @@ export default async function Minerals({ searchParams }: P) {
     return (!p.country || m.places.some((x) => x.country_code === p.country)) && (!p.kind || m.kind === p.kind) && words.every((w) => text.includes(w));
   });
   return <div className="wrap py-8"><PageHead title="Africa’s minerals" intro="Know what is under your feet. See what each mineral looks like, where it is found and what the world makes from it."><Link className="btn btn-line" href="/learn/how-mining-works">How mining works</Link><Link className="btn btn-line" href="/minerals/found">I found something</Link></PageHead>
-    <div className="finder"><Filters action="/minerals" search={{ value: p.q, label: "Name, colour or use" }} active={!!(p.country || p.kind)}><Pick name="country" label="Country" value={p.country} options={countries} /><Pick name="kind" label="Kind" value={p.kind} options={opts(MINERAL_KIND)} /></Filters>
+    <div className="finder"><Filters action="/minerals" search={{ value: p.q, label: "Name, colour or use" }} active={!!(p.country || p.kind)}><PickCountry name="country" label="Country" value={p.country} options={countries} /><Pick name="kind" label="Kind" value={p.kind} options={opts(MINERAL_KIND)} /></Filters>
       <div className="min-w-0"><Found n={list.length} what={["mineral", "minerals"]} />
         {list.length ? <ul className="grid gap-4 sm:grid-cols-2 xl:grid-cols-3">{list.map((m) => <MineralCard key={m.slug} m={m} country={p.country} />)}</ul> : <Empty title="Nothing matches"><p>Try one word, such as “green” or “battery”, or <Link className="link" href="/minerals">see every mineral</Link>.</p></Empty>}
         <p className="mt-8 max-w-[42rem] text-soft">We name the best-known places, not all of them. Mines open and close, and a country that is missing here can still have the mineral. Last checked on {day(g.checked_on)}. Photos: Smithsonian National Museum of Natural History, free for everybody to use.</p></div></div>

@@ -1,7 +1,7 @@
 "use client";
 import { useRouter, useSearchParams } from "next/navigation";
 import { useState } from "react";
-import { day, money, plural, words, type Field, type PageOf, type Row } from "@afrivexis/shared";
+import { CURRENCIES, day, money, plural, words, type Field, type PageOf, type Row } from "@afrivexis/shared";
 import Link from "@afrivexis/ui/link";
 import { FormButton, Head } from "@afrivexis/ui/area";
 import { Act, useApp, useLoad, View } from "@afrivexis/ui/client";
@@ -13,7 +13,7 @@ import type { OrgProps } from "./org";
 
 type Props = { org: string; can: (p: string) => boolean };
 const pdf = "client-invoices", select = (name: string, label: string, options: Record<string, string>, more: Partial<Field> = {}): Field => ({ name, label, kind: "select", required: true, options: Object.entries(options).map(([value, l]) => ({ value, label: l })), ...more });
-const MONEY = { ZAR: "Rand (ZAR)", BWP: "Pula (BWP)", NAD: "Namibian dollar (NAD)", LSL: "Loti (LSL)", SZL: "Lilangeni (SZL)", MZN: "Metical (MZN)", ZMW: "Kwacha (ZMW)", KES: "Kenyan shilling (KES)", NGN: "Naira (NGN)", GHS: "Cedi (GHS)", USD: "US dollar (USD)", EUR: "Euro (EUR)", GBP: "Pound (GBP)" };
+const MONEY = { ZAR: "Rand (ZAR)", BWP: "Pula (BWP)", NAD: "Namibian dollar (NAD)", LSL: "Loti (LSL)", SZL: "Lilangeni (SZL)", MZN: "Metical (MZN)", ZMW: "Kwacha (ZMW)", KES: "Kenyan shilling (KES)", NGN: "Naira (NGN)", GHS: "Cedi (GHS)", USD: "US dollar (USD)", EUR: "Euro (EUR)", GBP: "Pound (GBP)", ...Object.fromEntries(CURRENCIES.filter((c) => !["ZAR", "BWP", "NAD", "LSL", "SZL", "MZN", "ZMW", "KES", "NGN", "GHS", "USD", "EUR", "GBP"].includes(c.value)).map((c) => [c.value, `${new Intl.DisplayNames(["en"], { type: "currency" }).of(c.value)} (${c.value})`]).sort((a, b) => a[1].localeCompare(b[1]))) };
 const CLIENT: Field[] = [{ name: "name", label: "Name of the client", required: true, max: 200 }, { name: "email", label: "Email", kind: "email", help: "Invoices go to this address." }, { name: "address", label: "Address", kind: "long", max: 400, help: "Needed on a tax invoice above R5,000." }, { name: "vat_number", label: "VAT number", help: "If the client is registered for VAT." }, { name: "registration_number", label: "Company registration number" }];
 
 /** Invoices a merchant makes for its own clients, and those it got from suppliers here. */

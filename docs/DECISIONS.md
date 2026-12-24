@@ -5,6 +5,9 @@
 | Name Afrivexis, slogan "Connecting Africa to Opportunity" | Profy | Replaces the working name in the first brief |
 | Expo, Next.js on Vercel, FastAPI on Railway, Supabase, Resend | Profy | Chosen stack |
 | 18 and older, South Africa first, email required | Profy | |
+| Every African country with its flag, for people who join and for where a business is | Profy, 23 December 2026 | Opens joining to all of Africa. Replaces "South Africa only at launch" for accounts |
+| Adverts that need legal papers (transport, farming, mining, oil and gas) stay with the countries whose law we have read, today South Africa | Build, **not confirmed by Profy** | We can only check papers under rules we know |
+| The list holds the 55 members of the African Union, so also the Sahrawi Republic | Build, **not confirmed by Profy** | One public standard. Morocco disputes it and the United Nations lists the area as Western Sahara. Staff can close it under Countries |
 | Staff see private organisation records only with the Owner's approval | Profy | Trust |
 | One owner, who is the only Super Admin. Everyone else joins by invitation, the CEO first | Profy, 23 December 2026 | Replaces the earlier rule of two Super Admins |
 | Nobody reaches a page or address outside their role | Profy, 23 December 2026 | Trust, and privacy law |

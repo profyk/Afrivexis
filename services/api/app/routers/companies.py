@@ -19,7 +19,7 @@ from ..papers import EVERY
 from ..projects import record
 from ..scam import caution, note, warnings
 from ..search import COUNTED
-from .common import In, Long, Page, Reason, Short, Size, Text, Url
+from .common import In, Long, Page, Reason, Short, Size, Text, Url, region_ok
 from .extractives import extractor
 from .farming import farm
 from .media import shown
@@ -177,8 +177,9 @@ async def edit(org: UUID, body: CompanyIn, ctx: User):
     for k in ("company_types", "languages", "operating_countries", "export_markets", "ownership_labels", "visibility"):
         if k in vals and vals[k] is None:
             vals.pop(k)
-    old = await ctx.db.one("select * from company_profiles where organisation_id = %(o)s", o=org)
+    old = await ctx.db.one("select c.*, o.country_code from company_profiles c join organisations o on o.id = c.organisation_id where c.organisation_id = %(o)s", o=org)
     assert old
+    await region_ok(ctx.db, old["country_code"], body.region_id)
     if "visibility" in vals:
         vals["visibility"] = {**old["visibility"], **vals["visibility"]}
     if vals:

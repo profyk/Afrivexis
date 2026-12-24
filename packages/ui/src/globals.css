@@ -64,6 +64,8 @@
   .field { width: 100%; min-height: 2.75rem; padding: .5rem .75rem; border: 1px solid var(--color-edge); border-radius: 8px; background: var(--color-surface); font-size: 1rem; }
   .field[aria-invalid="true"] { border-color: var(--color-bad); border-width: 2px; }
   .field::-ms-reveal { display: none; }
+  /* The thin edge keeps white parts of a flag visible on a white page. */
+  .flag { flex-shrink: 0; width: 1.5rem; height: 1.125rem; object-fit: cover; border-radius: 3px; box-shadow: 0 0 0 1px rgb(120 130 150 / .45); }
   .box { border: 1px solid var(--color-line); border-radius: var(--radius-box); background: var(--color-surface); padding: 1.1rem; }
   .badge { display: inline-flex; align-items: center; gap: .3rem; border-radius: 5px; padding: .1rem .5rem; font-size: .8125rem; font-weight: 600; align-self: center; white-space: nowrap; }
   .rows > * + * { border-top: 1px solid var(--color-line); }

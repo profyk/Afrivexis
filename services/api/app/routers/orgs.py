@@ -12,7 +12,7 @@ from ..context import Ctx, User
 from ..errors import ApiError, conflict, forbidden, invalid, not_found
 from ..notify import notify, notify_org, queue_email
 from ..projects import banned
-from .common import In, Page, Reason, Short, Size, Url, entitlement
+from .common import AFRICA, In, Page, Reason, Short, Size, Url, entitlement, region_ok
 from .companies import TYPES
 
 router = APIRouter(tags=["organisations"])
@@ -26,6 +26,8 @@ class OrgIn(In):
     buys: bool = False
     supplies: bool = False
     country_code: str
+    region_id: UUID | None = None
+    city: Short | None = None
     registration_number: str | None = None
     official_url: Url | None = None
     sectors: list[UUID] = []
@@ -56,9 +58,10 @@ async def create(body: OrgIn, ctx: User):
     async with ctx.db.system() as db:
         place = await db.one("select status, may_sell from country_config where code = %(c)s", c=body.country_code)
         abroad = bool(place and place["may_sell"] and await ctx.on("international_sellers"))
-        if not abroad and not (place and place["status"] == "active"):
-            raise invalid("country_code", "Afrivexis is not open in this country yet.")
-        vals = body.model_dump(exclude={"sectors", "company_types"})
+        if not abroad and (body.country_code not in AFRICA or not place or place["status"] == "paused"):
+            raise invalid("country_code", "We can’t open accounts in this country now.")
+        await region_ok(db, body.country_code, body.region_id)
+        vals = body.model_dump(exclude={"sectors", "company_types", "region_id", "city"})
         if abroad:  # a seller outside Africa is a registered company that sells, and gives us something to check it by
             if body.kind != "registered":
                 raise invalid("kind", "Only registered companies can sell from outside Africa.")
@@ -75,7 +78,7 @@ async def create(body: OrgIn, ctx: User):
             slug = slug.replace("--", "-")
         if await db.val("select 1 from company_profiles where slug = %(s)s", s=slug):
             slug = f"{slug}-{secrets.token_hex(3)}"
-        await db.insert("company_profiles", "slug", organisation_id=org["id"], slug=slug, operating_countries=[] if abroad else [body.country_code], company_types=list(body.company_types))
+        await db.insert("company_profiles", "slug", organisation_id=org["id"], slug=slug, operating_countries=[] if abroad else [body.country_code], company_types=list(body.company_types), region_id=body.region_id, city=body.city)
         await db.run("insert into company_sectors select %(o)s, id from sectors where id = any(%(s)s)", o=org["id"], s=body.sectors)
         if body.kind == "institution":
             await db.insert("admin_cases", kind="institution_approval", organisation_id=org["id"], opened_by=ctx.uid, details=body.official_url)

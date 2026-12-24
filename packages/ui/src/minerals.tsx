@@ -1,4 +1,4 @@
-import { type Look } from "@afrivexis/shared";
+import { countryName, type Look } from "@afrivexis/shared";
 import { Tile } from "./icon";
 import type { Mineral } from "./lib/minerals";
 import Link from "./link";
@@ -6,9 +6,8 @@ import { Badge } from "./ui";
 
 export const MINERAL_KIND: Record<string, string> = { precious: "Precious metals", gem: "Gemstones", metal: "Metals for industry", energy: "Energy", everyday: "Building, farming and home", care: "Handle with care" };
 const LOOKS: Record<string, Look> = { precious: "gold", gem: "teal", metal: "navy", energy: "clay", everyday: "green", care: "clay" };
-const names = new Intl.DisplayNames(["en"], { type: "region" });
 const SHORT: Record<string, string> = { CD: "DR Congo", CG: "Republic of the Congo" };
-export const land = (code: string) => SHORT[code] ?? names.of(code) ?? code;
+export const land = (code: string) => SHORT[code] ?? countryName(code);
 /** "Jewellery, watch glass": only the first starts with a capital letter. */
 const list = (x: string[]) => x.map((u, i) => i && /^[A-Z][a-z]/.test(u) ? u[0].toLowerCase() + u.slice(1) : u).join(", ");
 export const picture = (file: string) => `/minerals/${file}.webp`;

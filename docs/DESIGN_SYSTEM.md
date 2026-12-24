@@ -52,6 +52,10 @@ The merchant portal and the admin panel each open with their own picture, so nob
 
 Each kind of opportunity and each sector has one icon and colour, the same on the website and in the app. They are [Ionicons](https://ionic.io/ionicons) (MIT). The app has the whole set. The website has only those it uses, in `brand/icons.svg`: add a `<symbol>` there before you use a new name. The service worker keeps files in `brand/`, so raise the number in `public/sw.js` when you change one.
 
+## Flags
+
+`Flag`, `Nation` and `Nations` in `packages/ui/src/flag.tsx` draw a flag beside a country's name, never instead of it. The website uses pictures (`brand/flags`, from flag-icons, MIT licence), because Windows shows no flag emoji. The phone app uses emoji. `CountryPick` in `country.tsx` is the one way to choose a country on the web: it works with a keyboard and a screen reader, and is an ordinary list until the page is ready. Country names come from `countryName` in `packages/shared`.
+
 ## Rules
 
 - **Cards for things people choose between:** opportunities, companies, plans, next steps. **Rows for everything else:** settings, records and admin lists.

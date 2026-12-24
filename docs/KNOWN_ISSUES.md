@@ -29,6 +29,9 @@
 | Trade figures count what is declared at the border, in US dollars | They say how much is bought, not how much one business can sell | The pages say so. Staff add local figures when an official source has them |
 | No duty rate is shown | A buyer looks it up in the official tariff book | Needs a reliable official data source for each country |
 | Import advice is general, with details for South Africa only | A buyer elsewhere is told to ask their own customs office | A researcher adds each country before it opens |
+| Provinces are known for South Africa only | Elsewhere the form asks for the town and leaves the province out | Add rows to `regions` for a country, and the question appears by itself |
+| Privacy law and sanctions of the other 54 countries have not been read | People there can join before a lawyer has looked | Ask the lawyer before advertising in a country. Close one in the admin panel under Countries |
+| The World Bank has no figures for the Sahrawi Republic | Its page says so | Accepted |
 | Sanctions lists are checked by hand | A listed company could be missed between yearly checks | Agree with a lawyer which lists apply, then choose a checking service |
 | File upload is off | Company papers can be listed with dates, not attached | Connect a virus scanner |
 | No lawyer has read the transport rules, by road, rail, air or sea | A paper could be missing or described wrongly | The questions are in the admin panel under Legal and compliance |

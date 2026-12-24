@@ -1,11 +1,10 @@
-import { CARRIER_LOOK, CARRY_BY, count, day, HOW_OFTEN, LOAD, plural, travels, type Row } from "@afrivexis/shared";
+import { countryName, CARRIER_LOOK, CARRY_BY, count, day, HOW_OFTEN, LOAD, plural, travels, type Row } from "@afrivexis/shared";
 import { Tile } from "./icon";
 import Link from "./link";
 import { Level, price } from "./lists";
 import { Badge, Note, Out } from "./ui";
 
-const nation = (code: string) => new Intl.DisplayNames(["en"], { type: "region" }).of(code) ?? code;
-const place = (name: string, code: string, show: boolean) => show ? `${name}, ${nation(code)}` : name;
+const place = (name: string, code: string, show: boolean) => show ? `${name}, ${countryName(code)}` : name;
 /** The route in words, or the place where the work is done. Countries are named only when a border is crossed. */
 export const route = (t: Row) => !travels(t.mode) ? `${place(t.from_place, t.from_country, true)}${t.through.length ? `, and serves ${plural(t.through.length, "other country", "other countries")}` : ""}` : `${place(t.from_place, t.from_country, t.cross_border)} to ${place(t.to_place, t.to_country, t.cross_border)}${t.both_ways ? ", and back" : ""}`;
 export const carries = (t: Row) => t.goods.map((g: string) => LOAD[g as keyof typeof LOAD] ?? g).join(", ");

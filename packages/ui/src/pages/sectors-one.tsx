@@ -4,13 +4,13 @@ import { count, day, FACT, plural, sectorIcon, type Row } from "@afrivexis/share
 import { Icon, Tile } from "../icon";
 import { GapsIn } from "../gaps";
 import { CompanyRow, OppRow, ProductCard } from "../lists";
+import { Nation } from "../flag";
 import { Badge, Empty, Note, Out, PageHead } from "../ui";
 import { maybe, meta, need } from "../lib/server";
 type P = { params: Promise<{ code: string }> };
-const names = new Intl.DisplayNames(["en"], { type: "region" });
 export async function generateMetadata({ params }: P): Promise<Metadata> { const s = await need(`/sectors/${encodeURIComponent((await params).code)}`); return { title: `${s.name} in Africa`, description: s.intro ?? `Companies and open work in ${s.name.toLowerCase()}.`, alternates: { canonical: `/sectors/${s.code}` } }; }
 /** What we know about an industry, always with the source and the day a person read it. */
-const Fact = ({ f, from }: { f: Row; from: string }) => <li className="py-4"><h3 className="flex flex-wrap items-center gap-2 text-[1.05rem]">{f.title}{f.country_code && <Badge>{names.of(f.country_code)}</Badge>}{f.sector !== from && <Badge tone="info">{f.sector}</Badge>}</h3><p className="mt-1 max-w-[42rem]">{f.body}</p><p className="mt-1 text-[.95rem] text-soft">Source: <Out href={f.source_url}>{f.source_name}</Out>, read on {day(f.checked_on)}</p></li>;
+const Fact = ({ f, from }: { f: Row; from: string }) => <li className="py-4"><h3 className="flex flex-wrap items-center gap-2 text-[1.05rem]">{f.title}{f.country_code && <Badge><Nation code={f.country_code} /></Badge>}{f.sector !== from && <Badge tone="info">{f.sector}</Badge>}</h3><p className="mt-1 max-w-[42rem]">{f.body}</p><p className="mt-1 text-[.95rem] text-soft">Source: <Out href={f.source_url}>{f.source_name}</Out>, read on {day(f.checked_on)}</p></li>;
 const Linked = ({ title, list, wide }: { title: string; list: Row[]; wide: boolean }) => <section className={wide ? "lg:col-span-2" : ""}><h2>{title}</h2><ul className={`mt-4 grid gap-3 ${wide ? "md:grid-cols-2" : ""}`}>{list.map((x) => <li key={x.code} className="card card-link flex items-center gap-4"><Tile icon={sectorIcon(x.code, x.parent)} /><span><Link className="cover font-head font-semibold hover:underline" href={`/sectors/${x.code}`}>{x.name}</Link><span className="block text-soft">{x.why}</span></span></li>)}</ul></section>;
 export default async function Sector({ params }: P) {
   const code = encodeURIComponent((await params).code), [s, m, gaps] = await Promise.all([need(`/sectors/${code}`), meta(), maybe<Row[]>(`/gaps?sector=${code}`, [])]), facts = (k: string): Row[] => s.facts.filter((f: Row) => f.kind === k);

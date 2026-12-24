@@ -1,3 +1,4 @@
+import { Flag } from "@afrivexis/ui/flag";
 import type { Metadata } from "next";
 import { notFound } from "next/navigation";
 import { day } from "@afrivexis/shared";
@@ -31,6 +32,6 @@ export default async function OneMineral({ params }: P) {
       <section><h2>How it is mined</h2><p className="mt-2 max-w-[42rem]">{m.mined}</p><p className="mt-2"><Link className="link" href="/learn/how-mining-works">How mining works, step by step</Link></p></section>
       {m.careful && <Note tone="warn" title="Be careful">{m.careful}</Note>}</div>
       <div className="space-y-8"><section className="rounded-[14px] bg-mist p-5"><h2>What it is used for</h2><ul className="mt-2 list-disc space-y-1 pl-5">{m.uses.map((u) => <li key={u}>{u}</li>)}</ul></section>{!danger && First}
-        <section><h2>Where in Africa</h2><ul className="rows mt-2">{m.places.map((p) => <li key={p.country_code} className="py-3"><p className="font-semibold"><Link className="hover:underline" href={`/minerals?country=${p.country_code}`}>{land(p.country_code)}</Link></p><p>{p.place}</p>{p.note && <p className="text-soft">{p.note}</p>}<p className="text-[.925rem]"><Out href={p.source_url}>Source<span className="sr-only"> for {land(p.country_code)}</span></Out></p></li>)}</ul></section></div></div>
+        <section><h2>Where in Africa</h2><ul className="rows mt-2">{m.places.map((p) => <li key={p.country_code} className="py-3"><p className="flex items-center gap-2 font-semibold"><Flag code={p.country_code} /><Link className="hover:underline" href={`/minerals?country=${p.country_code}`}>{land(p.country_code)}</Link></p><p>{p.place}</p>{p.note && <p className="text-soft">{p.note}</p>}<p className="text-[.925rem]"><Out href={p.source_url}>Source<span className="sr-only"> for {land(p.country_code)}</span></Out></p></li>)}</ul></section></div></div>
     <div className="mt-10 border-t border-line pt-5">{!!m.sources.length && <p>More to read: {m.sources.map((s, i) => <span key={s.url}>{i > 0 && ", "}<Out href={s.url}>{s.title}</Out></span>)}</p>}<p className="mt-1 text-soft">Last checked on {day(m.checked_on)}. Mines open and close, so ask before you travel. Amounts for 2025 are estimates of the U.S. Geological Survey.</p><p className="mt-4 flex flex-wrap gap-5"><Share title={`${m.name} in Africa`} /></p></div></article>;
 }

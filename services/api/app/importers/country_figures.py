@@ -37,14 +37,15 @@ async def update() -> int:
             return 0
         if await db.val("select max(retrieved_at) > now() - interval '7 days' from country_indicators"):
             return 0
-        codes = [r["code"] for r in await db.all("select code from country_config where continent = 'Africa' order by code")]
+        ours = {r["code"] for r in await db.all("select code from country_config where continent = 'Africa'")}
     n = 0
     async with httpx.AsyncClient(timeout=90) as client:
         for code, (name, unit) in INDICATORS.items():
-            r = await get(client, f"{BASE}/country/{';'.join(codes)}/indicator/{code}", {"format": "json", "mrv": 10, "per_page": 1000})
+            # We ask for every country and keep ours. A long list of codes is refused, and so is a list with a code the World Bank lacks (EH).
+            r = await get(client, f"{BASE}/country/all/indicator/{code}", {"format": "json", "mrv": 10, "per_page": 5000})
             r.raise_for_status()
             async with transaction() as db:
-                for x in parse(r.json()):
+                for x in (x for x in parse(r.json()) if x["country"] in ours):
                     await db.run("""insert into country_indicators (country_code, code, name, unit, year, value, source, url) values (%(country)s, %(code)s, %(n)s, %(un)s, %(year)s, %(value)s, 'World Bank, World Development Indicators (CC BY 4.0)', %(url)s)
                         on conflict (country_code, code, year) do update set value = excluded.value, name = excluded.name, unit = excluded.unit, retrieved_at = now()""",
                                  **x, n=name, un=unit, url=f"https://data.worldbank.org/indicator/{code}?locations={x['country']}")
