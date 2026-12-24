@@ -4,6 +4,7 @@ import { router, useFocusEffect } from "expo-router";
 import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import { ApiError, BUILT_IN, makeApi, translator, type Api, type ApiOptions, type Row, type T } from "@afrivexis/shared";
 import { API } from "./env";
+import { forget } from "./phone";
 import { demo, supabase } from "./supabase";
 
 type Ctx = { api: Api; me: Row | null; signedIn: boolean | null; meta: Row; t: T; lang: string; setLang: (c: string) => void; reloadMe: () => Promise<void>; say: (text: string, bad?: boolean) => void; toast: { text: string; bad?: boolean } | null; asking: ((ok: boolean) => void) | null; answered: (ok: boolean) => void };
@@ -79,5 +80,5 @@ export function useAct() {
   }, [say]);
   return { act, busy };
 }
-/** Signing out also removes pages kept for reading offline. */
-export async function signOut() { const keys = (await AsyncStorage.getAllKeys()).filter((k) => k.startsWith("page:")); await AsyncStorage.multiRemove(keys); await supabase.auth.signOut(); router.replace("/"); }
+/** Signing out also removes pages kept for reading offline, and stops notifications on this phone. */
+export async function signOut() { const keys = (await AsyncStorage.getAllKeys()).filter((k) => k.startsWith("page:")); await AsyncStorage.multiRemove(keys); await forget(); await supabase.auth.signOut(); router.replace("/"); }

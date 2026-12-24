@@ -35,6 +35,8 @@ class Settings(BaseSettings):
     whatsapp_template: str = "afrivexis_alert"
     whatsapp_template_language: str = "en"
 
+    expo_access_token: str = ""  # phone notifications. Must be set before their switch in the admin panel can go on
+
     anthropic_api_key: str = ""
     assistant_model: str = "claude-opus-5-6"
 
@@ -65,6 +67,10 @@ class Settings(BaseSettings):
     @property
     def whatsapp_ready(self) -> bool:
         return all((self.whatsapp_token, self.whatsapp_phone_id, self.whatsapp_number, self.whatsapp_app_secret, self.whatsapp_verify_token, self.whatsapp_api_version))
+
+    @property
+    def push_ready(self) -> bool:
+        return bool(self.expo_access_token)
 
     @property
     def pictures_enabled(self) -> bool:

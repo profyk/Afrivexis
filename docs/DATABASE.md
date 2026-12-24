@@ -24,7 +24,7 @@ Postgres 17 on Supabase. All tables are in a private schema named `app`, which S
 | Control | `feature_flags`, `subscription_plans`, `audit_logs`, `compliance_register` |
 | Help desk | `support_tickets`, `support_messages`, `support_replies` |
 | Admin access | `access_areas`, `staff_invitations`, `recovery_codes`, `country_regions`, `email_templates` |
-| Queues | `email_outbox`, `whatsapp_outbox`, `webhook_deliveries`, `job_runs` |
+| Queues | `email_outbox`, `whatsapp_outbox`, `push_outbox`, `webhook_deliveries`, `job_runs` |
 
 ## Row-level security
 

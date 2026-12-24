@@ -13,7 +13,7 @@ flowchart TB
   A --> D[(Supabase Postgres)]
   W[Worker, same code on Railway] --> D
   A --> F[Private files]
-  W --> R[Resend email] & M[WhatsApp] & H[Customers' webhooks]
+  W --> R[Resend email] & M[WhatsApp] & X[Expo push] & H[Customers' webhooks]
   W --> T[eTenders and World Bank]
   A --> C[Claude, research assistant]
 ```

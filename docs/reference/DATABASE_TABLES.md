@@ -1,6 +1,6 @@
 # Database tables
 
-Made by `scripts/reference.py`. 180 tables in the private schema `app`. Row-level security is on for every one.
+Made by `scripts/reference.py`. 182 tables in the private schema `app`. Row-level security is on for every one.
 
 ## access_areas
 
@@ -532,7 +532,7 @@ Rules: r (select). Indexes: minerals_pkey.
 
 ## notification_preferences
 
-`user_id` uuid required → users, `category` text required, `in_app` boolean required, `email` boolean required, `whatsapp` boolean required
+`user_id` uuid required → users, `category` text required, `in_app` boolean required, `email` boolean required, `whatsapp` boolean required, `push` boolean required
 
 Rules: own (all). Indexes: notification_preferences_pkey.
 
@@ -649,6 +649,18 @@ Rules: r (select). Indexes: project_events_by, project_events_pkey.
 `id` uuid required, `ref` text required, `origin` text required, `rfq_id` uuid → rfqs, `bid_id` uuid → bids, `opportunity_id` uuid → opportunities, `contractor_org` uuid required → organisations, `client_org` uuid → organisations, `client_name` text required, `kind` text required, `title` text required, `description` text, `country_code` character(2) required → country_config, `place` text, `value` numeric(18,2), `currency` character(3), `status` text required, `starts_at` timestamp with time zone, `due_at` timestamp with time zone, `first_due_at` timestamp with time zone, `started_at` timestamp with time zone, `finished_at` timestamp with time zone, `finish_sent_at` timestamp with time zone, `completed_at` timestamp with time zone, `completed_by` text, `progress` integer required, `proof_note` text, `proof_reference` text, `sent_back` integer required, `was_late` boolean required, `ask` jsonb, `rules_accepted_at` timestamp with time zone, `rules_accepted_by` uuid → users, `rules_version` text, `related` boolean required, `client_may_be_named` boolean required, `paid` text, `ended_reason` text, `ended_by` text, `fault` text, `late_warned_at` timestamp with time zone, `last_update_at` timestamp with time zone, `created_by` uuid → users, `created_at` timestamp with time zone required, `updated_at` timestamp with time zone required
 
 Rules: r (select). Indexes: projects_bid_id_key, projects_client, projects_contractor, projects_pkey, projects_ref_key, projects_rfq_id_key, projects_running.
+
+## push_devices
+
+`id` uuid required, `user_id` uuid required → users, `token` text required, `session_id` uuid required, `platform` text required, `name` text required, `time_zone` text required, `quiet` boolean required, `created_at` timestamp with time zone required, `last_seen_at` timestamp with time zone required
+
+Rules: r (select). Indexes: push_devices_pkey, push_devices_token_key, push_devices_user.
+
+## push_outbox
+
+`id` uuid required, `device_id` uuid required → push_devices, `user_id` uuid required → users, `notification_id` uuid → notifications, `category` text required, `title` text required, `path` text required, `status` text required, `attempts` integer required, `next_attempt_at` timestamp with time zone required, `ticket_id` text, `last_error` text, `created_at` timestamp with time zone required, `sent_at` timestamp with time zone
+
+Rules: r (select). Indexes: push_device, push_due, push_notice, push_outbox_pkey, push_person, push_receipts.
 
 ## quotation_files
 
