@@ -26,9 +26,8 @@ export function FeedCard({ c, note, children, first, level = 2 }: { c: Row; note
   return <article className="card card-link min-w-0">
     <div className="flex items-center gap-3"><Tile {...feedLook(c)} /><div className="min-w-0"><p className="flex flex-wrap items-center gap-x-2 gap-y-1"><span className="font-semibold">{feedLabel(c)}</span>{label && <Badge tone={label.tone}>{label.text}</Badge>}</p>
       <p className="text-[.925rem] text-soft">{c.merchant?.page ? <Link className="hover:underline" href={`/companies/${c.merchant.page}`}>{from}</Link> : from}{c.at && <> · <time dateTime={c.at} suppressHydrationWarning>{ago(c.at)}</time></>}</p></div></div>
-    <div className={c.picture ? "mt-3 gap-4 sm:grid sm:grid-cols-[minmax(0,1fr)_11rem]" : "mt-3"}><div className="min-w-0"><H className="text-[1.1rem]">{isOutside(c) ? <Out className={title} href={c.link}>{c.title}</Out> : <Link className={title} href={c.link}>{c.title}</Link>}</H>{c.text && <p className="mt-1.5 line-clamp-3">{c.text}</p>}</div>
+    <div className={c.picture ? "mt-3 gap-4 sm:grid sm:grid-cols-[minmax(0,1fr)_11rem]" : "mt-3"}><div className="min-w-0"><H className="text-[1.1rem]">{isOutside(c) ? <Out className={title} href={c.link}>{c.title}</Out> : <Link className={title} href={c.link}>{c.title}</Link>}</H>{c.text && <p className="mt-1.5 line-clamp-3">{c.text}</p>}{!!facts.length && <ul className="mt-3 flex flex-wrap gap-x-4 gap-y-1 text-[.95rem] font-medium">{facts.map((x) => <li key={x}>{x}</li>)}</ul>}</div>
       {c.picture && <img src={c.picture.url} alt="" loading={first ? undefined : "lazy"} decoding="async" className="skip-low aspect-[16/9] w-full rounded-[10px] bg-mist object-cover max-sm:mt-3 sm:aspect-[4/3]" />}</div>
-    {!!facts.length && <ul className="mt-3 flex flex-wrap gap-x-4 gap-y-1 text-[.95rem] font-medium">{facts.map((x) => <li key={x}>{x}</li>)}</ul>}
     {isOutside(c) && <p className="mt-2 text-[.925rem] text-soft">Opens at {c.source}. We did not write it.</p>}
     {!!note?.length && <p className="mt-2 text-[.925rem] text-good">{note.join(". ")}</p>}{children}</article>;
 }
