@@ -73,4 +73,7 @@
 | A second person checks each notice (`second_person_review`) | Build, **not confirmed by Profy** | Can be turned off in the admin panel |
 | Database in Frankfurt, API in Amsterdam | Build, **not confirmed by Profy** | No African region is offered |
 | A news feed of opportunities, not a social network. Outside news only as headline, source and link. No open comments for now | Profy, 24 December 2026 | One place for everything new, without the harm of an open wall |
-| The feed is ordered by age and variety, never by payment, clicks or guesses about a person | Build | People can trust why something is there |
+| For you learns from people with our own rules, without an outside AI service. People choose topics themselves | Profy, 24 December 2026 | No cost per person, no data to another company, and every choice can be explained |
+| The feed algorithm is its own folder and its own worker on Railway | Profy, 24 December 2026 | It can grow, fail and be released without touching the backend |
+| Nobody can pay for a higher place. Chosen topics always count more than what was learned. Nothing is learned from health, belief or origin | Build | People can trust why something is there |
+| Similar people count from five up, and each person can see, erase and switch off what was learned | Build | Nobody can be recognised in a group |

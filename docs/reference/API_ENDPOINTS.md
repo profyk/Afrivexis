@@ -1,6 +1,6 @@
 # API endpoints
 
-Made by `scripts/reference.py`. 617 endpoints.
+Made by `scripts/reference.py`. 640 endpoints.
 
 ## Admin
 
@@ -241,6 +241,39 @@ Made by `scripts/reference.py`. 617 endpoints.
 | DELETE | `/api/v1/organisations/{org}/farming/produce/{fid}` | Drop |
 | GET | `/api/v1/desk/farming` | Queue |
 | POST | `/api/v1/desk/farming/{pid}` | Review |
+
+## Feed
+
+| Method | Address | What it does |
+|---|---|---|
+| GET | `/api/v1/feed` | Everything is newest first and mixed. "For you" is in the order that fits the person, see feed_personal.py. `next` is the cursor of the following page. Someone signed in never sees what they hid. |
+| PUT | `/api/v1/feed/marks` | Mark |
+| DELETE | `/api/v1/feed/marks/{mark}/{kind}/{item}` | Unmark |
+| DELETE | `/api/v1/feed/hidden` | Brings back single posts. Merchants stay hidden until the person chooses each one. |
+| POST | `/api/v1/feed/signals` | Someone opened or shared a post from their feed. Saving, following and hiding are noticed by themselves. |
+| GET | `/api/v1/feed/settings` | Everything the feed knows about a person, in words they can check. |
+| PUT | `/api/v1/feed/settings` | Choose |
+| DELETE | `/api/v1/feed/learned` | Forgets one thing, or everything. |
+| GET | `/api/v1/feed/saved` | `gone` counts what was saved and is no longer public, such as a harvest that is sold. |
+| GET | `/api/v1/feed/merchants` | Whom a person follows, whom they hid, and how many single posts they hid. |
+| GET | `/api/v1/organisations/{org}/followers` | Only how many. A merchant never learns who follows it. |
+
+## Feed desk
+
+| Method | Address | What it does |
+|---|---|---|
+| GET | `/api/v1/desk/feed/headlines` | Headlines |
+| POST | `/api/v1/desk/feed/headlines` | Add Headline |
+| PUT | `/api/v1/desk/feed/headlines/{hid}` | A change makes it a draft again, and whoever changed it counts as its author. |
+| POST | `/api/v1/desk/feed/headlines/{hid}/status` | Publish Headline |
+| GET | `/api/v1/desk/feed/removed` | Removed |
+| POST | `/api/v1/desk/feed/removed` | Takes one post out of everybody's feed. Its own page stays, so use the desk for that kind of post when the page itself is wrong. |
+| DELETE | `/api/v1/desk/feed/removed/{kind}/{item}` | Put Back |
+| GET | `/api/v1/desk/feed/rules` | Rules |
+| PUT | `/api/v1/desk/feed/rules` | The rules for everyone need every number. A country or region only needs what is different there. |
+| DELETE | `/api/v1/desk/feed/rules/{rid}` | Drop Rules |
+| PUT | `/api/v1/desk/feed/topics/{code}` | Adds a topic or changes one. The worker then reads every post again. A topic is switched off, never deleted, so that nobody loses what they chose. |
+| POST | `/api/v1/desk/feed/tries` | What a made-up person would see, with every point counted out. Never a real person's feed. |
 
 ## Gaps
 

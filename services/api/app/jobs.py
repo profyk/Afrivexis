@@ -17,7 +17,7 @@ from uuid import UUID
 
 import httpx
 
-from . import checks, feed, files, invoices, mail, mux, payments, push, whatsapp
+from . import checks, feed, feed_personal, files, invoices, mail, mux, payments, push, whatsapp
 from .batch import Faults, each
 from .config import settings
 from .db import Db, transaction
@@ -292,5 +292,5 @@ async def empty_trash() -> int:
 
 JOBS: dict[str, tuple[int, Callable[[], Awaitable[int]]]] = {  # name -> (seconds between runs, job)
     "emails": (15, emails), "whatsapp": (15, whatsapp.send_due), "push": (10, push.send_due), "push_receipts": (300, push.receipts), "publish_scheduled": (30, scheduled), "close_expired": (60, close_expired), "alerts": (300, alerts), "announce": (60, announce), "webhooks": (20, webhooks), "support_desk": (60, support_desk),
-    "reminders": (3600, reminders), "projects": (3600, follow_up), "expire_verification": (3600, expire_verification), "imports": (900, imports), "country_figures": (86400, country_figures.update), "privacy": (3600, privacy), "storage_trash": (60, empty_trash), "media_checks": (60, checks.due), "invoices": (3600, invoices.bill_plans), "payments": (60, payments.run), "late_plans": (3600, payments.late), "video_links": (3600, checks.links), "feed_offers": (60, feed.notice_offers), "followers": (900, feed.tell_followers),
+    "reminders": (3600, reminders), "projects": (3600, follow_up), "expire_verification": (3600, expire_verification), "imports": (900, imports), "country_figures": (86400, country_figures.update), "privacy": (3600, privacy), "storage_trash": (60, empty_trash), "media_checks": (60, checks.due), "invoices": (3600, invoices.bill_plans), "payments": (60, payments.run), "late_plans": (3600, payments.late), "video_links": (3600, checks.links), "feed_offers": (60, feed.notice_offers), "followers": (900, feed.tell_followers), "feed_matches": (300, feed_personal.tell_matches),
 }

@@ -1,7 +1,7 @@
 import { existsSync, readdirSync, readFileSync } from "node:fs";
 import { join } from "node:path";
 import { describe, expect, it } from "vitest";
-import { ago, FEED_SHOW, feedFacts, feedLabel, feedNotice, feedSave, feedShare, feedShows, AFRICA, AFRICAN_COUNTRIES, findCountry, flagEmoji, homeOf, big, blocks, BUILT_IN, clean, daysLeft, device, en, LOOK, LOOK_DARK, missing, money, nextSteps, parseCsv, plural, salesNeeded, sides, translator, typed, type Field } from "../src";
+import { ago, FEED_SHOW, feedFacts, feedLabel, feedNotice, feedSave, feedShare, feedShows, learnedText, pointsText, topicFields, topicsChosen, topicsFrom, topicWords, weightFields, weightsFrom, AFRICA, AFRICAN_COUNTRIES, findCountry, flagEmoji, homeOf, big, blocks, BUILT_IN, clean, daysLeft, device, en, LOOK, LOOK_DARK, missing, money, nextSteps, parseCsv, plural, salesNeeded, sides, translator, typed, type Field } from "../src";
 
 describe("writing format", () => {
   it("keeps the text that follows a heading without an empty line", () => expect(blocks("## One\nFirst line\nsecond line\n\nNext")).toEqual([{ kind: "heading", text: "One" }, { kind: "text", text: "First line second line" }, { kind: "text", text: "Next" }]));
@@ -74,6 +74,13 @@ describe("gaps and sums", () => {
   });
 });
 
+describe("a feed for one person", () => {
+  const topics = [{ code: "tenders", area: "find", name: "Tenders", chosen: true }, { code: "money", area: "learn", name: "Money skills", chosen: false }, { code: "green", area: "care", name: "Clean energy", chosen: true }];
+  it("asks for topics in three questions and puts the answers together again", () => { expect(topicFields(topics).map((f) => f.name)).toEqual(["find", "learn", "care"]); expect(topicFields(topics.slice(0, 1))).toHaveLength(1); expect(topicsFrom(topicsChosen(topics))).toEqual(["tenders", "green"]); expect(topicsFrom({})).toEqual([]); });
+  it("says what it learned in words", () => { expect(learnedText({ likes: true, strength: 2 })).toBe("You often look at this"); expect(learnedText({ likes: false, strength: 3 })).toBe("You hid posts like this"); });
+  it("sends only the points that were filled in, and keeps a zero", () => { expect(weightsFrom(clean(weightFields(false), { topic: "40", explore: "0", fresh: "" }))).toEqual({ topic: 40, explore: 0 }); expect(pointsText([{ reason: "topic", name: "Tenders", points: 35 }, { reason: "different", points: 0 }, { reason: "country", points: 0 }])).toBe("Chosen topics (Tenders) 35, Something different"); });
+  it("reads words from lines and commas, once each", () => expect(topicWords("Honey\nbeehive, honey\n\n")).toEqual(["honey", "beehive"]));
+});
 describe("the news feed", () => {
   const tender = { kind: "opportunity", id: "1", detail: "procurement", title: "Chairs", link: "/opportunities/1", closes_at: "2027-01-05T10:00:00Z", country_code: "ZA", place: "Tzaneen", status: "unverified_lead", saved: false }, news = { kind: "headline", id: "2", title: "New road", link: "https://example.org/road", source: "Example Daily" }, now = Date.parse("2027-01-01T10:00:00Z");
   it("says when something closes, sells or was not checked", () => {

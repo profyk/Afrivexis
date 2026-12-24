@@ -61,11 +61,28 @@ Mentor pages, ideas and group messages belong to the person, so they need no mer
 - **It fills itself.** New tenders, funding, jobs, harvests, products, transport, finished work, merchant news, events and lessons are there as soon as they are public on their own page. Nothing is copied, so what is sold, closed, hidden or suspended leaves at once.
 - **It stays mixed.** Newest first, but each post of one kind makes the next of that kind wait longer. A morning with 200 new tenders does not push out one harvest. A merchant has two posts on a page, and the rest is counted under the last one. Lessons do not age: each day starts with another one.
 - **Nobody pays for a higher place.** Offers say "For sale", adverts say "Advertisement" or "Sponsored by". One sponsor can have a separate box on the first page, once Sponsored places is switched on.
-- **Three views.** Everything, For you (your country and industries, and whom you follow), and Following. A post says why it is there. We never guess from what someone read or pressed.
+- **Three views.** Everything, For you (chosen for this person, see below), and Following. Someone who is signed in starts with For you. A post says why it is there.
 - **What people can do.** Save, share, follow a merchant, hide one post or a whole merchant. There are no public comments. Followers get one message a day at most, after 07:00 South African time.
 - **Merchants** see how many people follow them, never who.
 - **News from outside.** Staff add the headline, who published it, one or two sentences of their own, and the link. Never the article or its pictures. Someone else opens the link and publishes it (Features, `second_person_review`). It stays 21 days. A change makes it a draft again.
 - **Taking a post out.** News feed in the admin panel, In the feed now, Take out, with a reason. The post's own page stays open. It can be put back.
+
+### How For you chooses
+
+No outside service is involved. The feed worker (`services/feed`) follows our own rules, and each rule can be read, tested and changed.
+
+1. **It reads every post once.** Words and details give it topics, industries, a country and a province. "Solar pumps for a village school" is about clean energy, water, schools and rural business.
+2. **People choose.** Topics are asked when someone joins, and can be changed under **My news feed** at any time. The country, province and industries come from the profile.
+3. **It learns.** Opening a post counts a little, saving, sharing and following count more, hiding counts against. Everything fades by half in 30 days. Posts about health, belief or origin teach it nothing.
+4. **It learns from similar people.** When at least five people with the same province, topic or industry save the same post, others like them see it sooner. Fewer than five never count, so nobody can guess who it was.
+5. **It counts points** for each reason and puts the most points first. Posts of one kind or one merchant take turns. Every sixth place goes to something different, so people also see chances they did not ask for.
+6. **It says why.** "Why am I seeing this?" under More lists the reasons.
+7. **People stay in charge.** They see what the feed learned, erase one thing or everything, or switch it off. Off means newest first, and what was learned is erased.
+8. **A strong match** can become one notice a day at most. People switch it off under Notifications.
+
+**Our team** opens News feed, **How it chooses**: the points for each reason, for everyone or for one country or province, the topics and their words, and a try-out with a made-up person that counts out every point. Every change needs a reason and is kept. The topics someone chose must always count more than what the feed learned, and the panel refuses anything else. There is no number for payment. Nobody on our team can open a real person's feed.
+
+When the worker is off, For you shows the newest posts of the person's country and industries. The switch `feed_personal` does the same for everybody at once.
 
 ## Selling to Africa from outside
 

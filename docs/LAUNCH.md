@@ -35,7 +35,7 @@ The code is built. These steps need you, because they need a person's name, mone
 | Account | For | Note |
 |---|---|---|
 | Supabase | Database and sign-in | Paid plan for production |
-| Railway | API and worker | |
+| Railway | API, worker and feed worker | |
 | Vercel | Website | Its free plan is for non-commercial use, so check the paid plan |
 | Resend | Email | Confirm the domain |
 | Anthropic | Written answers | Optional at first. Set a monthly limit |

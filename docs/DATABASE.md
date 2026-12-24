@@ -18,6 +18,7 @@ Postgres 17 on Supabase. All tables are in a private schema named `app`, which S
 | Buying and selling | `trade_areas`, `trade_area_members`, `trade_rules`, `rfqs`, `quotations`, `procurement_outcomes`, `bids` |
 | Jobs | `projects`, `project_events`, `project_cases`, `org_bans`, `showcases` |
 | News feed | `headlines` (news from outside: headline, source, our own line and link), `feed_offers` (when an offer was first public), `feed_marks` (what a person saved or hid), `feed_removed` (what our team took out) |
+| Personal feed | `feed_topics`, `user_topics` (what people chose), `feed_index` and `feed_words` (what each post is about), `feed_signals` (what someone did, until the worker has read it), `feed_tastes` (what was learned), `feed_crowds` (groups of five or more), `feed_queue`, `feed_ready` (the finished feeds), `feed_shown`, `feed_notices`, `feed_rules` (the points), `feed_tries` (try-outs by our team) |
 | Learning and impact | `articles`, `journey_steps`, `journey_progress`, `results`, `metric_definitions` |
 | Gaps to fill | `gaps`, `gap_facts` (each figure, rule or kind of help, with its source and check date) |
 | Investment | `investor_profiles`, `investment_interests`, `diligence_cases` |

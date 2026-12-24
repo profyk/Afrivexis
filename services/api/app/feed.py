@@ -1,7 +1,7 @@
-"""The news feed: everything new, newest first, mixed so that one kind or one merchant never fills the page.
+"""The news feed: everything new, newest first, mixed so that one kind or one merchant never fills the page. "For you" is in feed_personal.py, and falls back on this.
 
 It keeps no copies. Each group below reads its own records with its own public condition, so a sold harvest or a suspended merchant is gone at once.
-Nothing is ranked by payment, by clicks or by guesses about a person: only by age, the kinds already on the page, and what people chose themselves."""
+Nobody can pay for a place. This order knows only the age of a post, the kinds already on the page, and what people chose themselves."""
 from __future__ import annotations
 
 import base64
@@ -120,8 +120,8 @@ def write_cursor(p: Place) -> str:
 
 
 # ---------- What is next in each group ----------
-async def _rows(db: Db, names: Iterable[str], place: Place, most: int, who: Person | None, view: str, country: str | None) -> dict[str, list[dict[str, Any]]]:
-    params: dict[str, Any] = {"n": most, "c": country, "u": who.id if who else None, "s": who.sectors if who else [], "k": who.codes if who else []}
+async def _rows(db: Db, names: Iterable[str], place: Place, most: int, who: Person | None, view: str, country: str | None, skip: list[UUID]) -> dict[str, list[dict[str, Any]]]:
+    params: dict[str, Any] = {"n": most, "c": country, "u": who.id if who else None, "s": who.sectors if who else [], "k": who.codes if who else [], "skip": skip}
     mine = {"mc": who.country if who else None}
     parts = []
     for name in names:
@@ -130,6 +130,8 @@ async def _rows(db: Db, names: Iterable[str], place: Place, most: int, who: Pers
             cond = ["a.kind = 'lesson'", "a.status = 'published'", "a.access = 'public'", _kept("lesson", "a.id", "null::uuid", who)]
             if who:
                 cond.append("not exists (select 1 from app.learning_progress l where l.user_id = %(u)s and l.article_id = a.id)")
+            if skip:
+                cond.append("a.id <> all(%(skip)s)")
             if name in place.after:
                 cond.append(f"({pos}, a.id) > (%(at_{name})s, %(id_{name})s)")
                 params |= {f"at_{name}": place.after[name][0], f"id_{name}": place.after[name][1]}
@@ -140,6 +142,8 @@ async def _rows(db: Db, names: Iterable[str], place: Place, most: int, who: Pers
         cond = [g.where, _kept(g.kind, g.id, g.org, who)]
         if country:
             cond.append(g.country)
+        if skip:
+            cond.append(f"{g.id} <> all(%(skip)s)")
         if view == "following":
             cond.append(f"{g.org} in {FOLLOWED}")
         elif view == "for_you" and who:
@@ -232,25 +236,36 @@ async def cards(db: Db, wanted: list[tuple[str, UUID]], show_pictures: bool) -> 
     return out
 
 
-async def page(db: Db, names: list[str], *, size: int, cursor: str | None, who: Person | None, view: str, country: str | None, show_pictures: bool) -> dict[str, Any]:
+def kind_of(group: str) -> str:
+    return GROUPS[group].kind if group in GROUPS else "lesson"
+
+
+async def dress(db: Db, picked: list[dict[str, Any]], full: dict[tuple[str, UUID], dict[str, Any]], who: Person | None) -> list[dict[str, Any]]:
+    """Adds to each card what is only about this person: saved, following, and why it is here."""
+    followed = {r["organisation_id"] for r in await db.all("select organisation_id from app.follows where user_id = %(u)s and organisation_id = any(%(o)s)", u=who.id, o=[p["org"] for p in picked if p["org"]])} if who else set()
+    saved = await saved_keys(db, who.id, list(full)) if who else set()
+    items = []
+    for p in picked:
+        key = (kind_of(p["grp"]), p["id"])
+        if c := full.get(key):
+            why = p.get("why")
+            if why is None:
+                why = [] if not who else [t for t in (f"You follow {c['merchant']['name']}" if p["org"] in followed and c["merchant"] else None, "In one of your industries" if p["fits"] else None, "In your country" if who.country and c.get("country_code") == who.country else None) if t]
+            if c["merchant"]:
+                c["merchant"]["following"] = p["org"] in followed
+            items.append({**c, "more": p.get("more", 0), "why": why, "saved": key in saved})
+    return items
+
+
+async def page(db: Db, names: list[str], *, size: int, cursor: str | None, who: Person | None, view: str, country: str | None, show_pictures: bool, skip: list[UUID] | None = None) -> dict[str, Any]:
     """Reads past row-level security so that the indexes work. Every group and every card names its own public condition."""
     place, most, now = read_cursor(cursor), size * 2 + 1, datetime.now(UTC)
     if view == "following":
         names = [n for n in names if n not in (LESSONS, "headlines")]
     async with db.system():
-        groups = await _rows(db, names, place, most, who, view, country)
+        groups = await _rows(db, names, place, most, who, view, country, skip or [])
         picked, used = weave(groups, size, now, fold=view != "following")
-        full = await cards(db, [(GROUPS[p["grp"]].kind if p["grp"] in GROUPS else "lesson", p["id"]) for p in picked], show_pictures)
-        followed = {r["organisation_id"] for r in await db.all(f"select organisation_id from app.follows where user_id = %(u)s and organisation_id = any(%(o)s)", u=who.id, o=[p["org"] for p in picked if p["org"]])} if who else set()  # noqa: F541
-        saved = await saved_keys(db, who.id, list(full)) if who else set()
-    items = []
-    for p in picked:
-        key = (GROUPS[p["grp"]].kind if p["grp"] in GROUPS else "lesson", p["id"])
-        if c := full.get(key):
-            why = [] if not who else [t for t in (f"You follow {c['merchant']['name']}" if p["org"] in followed and c["merchant"] else None, "In one of your industries" if p["fits"] else None, "In your country" if who.country and c.get("country_code") == who.country else None) if t]
-            if c["merchant"]:
-                c["merchant"]["following"] = p["org"] in followed
-            items.append({**c, "more": p.get("more", 0), "why": why, "saved": key in saved})
+        items = await dress(db, picked, await cards(db, [(kind_of(p["grp"]), p["id"]) for p in picked], show_pictures), who)
     after = place.after | {n: (r["pos"] if n == LESSONS else r["at"], r["id"]) for n, k in used.items() if k for r in [groups[n][k - 1]]}
     left = any(used.get(n, 0) < len(rows) or len(rows) == most for n, rows in groups.items())
     return {"items": items, "next": write_cursor(Place(place.day, after)) if left else None}

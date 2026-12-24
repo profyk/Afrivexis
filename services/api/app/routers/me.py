@@ -9,9 +9,10 @@ from uuid import UUID
 from fastapi import APIRouter
 from fastapi.responses import JSONResponse
 
+from .. import feed_personal
 from ..context import BeforeTheCode, Public, User, create_account
 from ..errors import ApiError, conflict, invalid, not_found
-from ..notify import ALWAYS, CATEGORIES, notify, security_mail, tell_owner
+from ..notify import ALWAYS, CATEGORIES, NO_EMAIL, notify, security_mail, tell_owner
 from ..privacy import delete_account
 from ..publishing import legal_to_accept
 from .common import In, Long, Page, Reason, Short, Size, region_ok
@@ -146,6 +147,8 @@ async def edit(body: ProfileIn, ctx: User):
     if body.sectors is not None:
         await ctx.db.run("delete from user_sectors where user_id = %(u)s", u=ctx.uid)
         await ctx.db.run("insert into user_sectors select %(u)s, id from sectors where id = any(%(s)s)", u=ctx.uid, s=body.sectors)
+    if body.sectors is not None or {"country_code", "region_id", "labels"} & set(vals):
+        await feed_personal.changed(ctx.db, ctx.uid)
     return await me(ctx)
 
 
@@ -170,7 +173,7 @@ async def mark_read(body: ReadIn, ctx: User):
 async def preferences(ctx: User):
     saved = {r["category"]: r for r in await ctx.db.all("select category, in_app, email, whatsapp, push from notification_preferences where user_id = %(u)s", u=ctx.uid)}
     marketing = await ctx.db.val("select granted from user_consents where user_id = %(u)s and document = 'marketing' order by id desc limit 1", u=ctx.uid)
-    return {"categories": [{"category": c, "label": label, "locked": c in ALWAYS, "in_app": saved.get(c, {}).get("in_app", True), "email": saved.get(c, {}).get("email", True), "whatsapp": saved.get(c, {}).get("whatsapp", False), "push": saved.get(c, {}).get("push", True)} for c, label in CATEGORIES.items()],
+    return {"categories": [{"category": c, "label": label, "locked": c in ALWAYS, "in_app": saved.get(c, {}).get("in_app", True), "email": saved.get(c, {}).get("email", c not in NO_EMAIL), "whatsapp": saved.get(c, {}).get("whatsapp", False), "push": saved.get(c, {}).get("push", True)} for c, label in CATEGORIES.items()],
             "marketing": bool(marketing), "phones": await ctx.db.val("select count(*) from push_devices where user_id = %(u)s", u=ctx.uid)}
 
 
@@ -340,6 +343,9 @@ EXPORT = {
     "investor_page": "select name, kind, about, offers, how_to_apply, apply_url, instruments, stages, country_codes, amount_min, amount_max, currency, facts, published, created_at from investor_profiles where user_id = %(u)s",
     "requests_to_join": "select o.name, j.message, j.status, j.created_at from join_requests j join organisations o on o.id = j.organisation_id where j.user_id = %(u)s order by j.created_at",
     "news_feed": "select kind, item_id, mark, created_at from feed_marks where user_id = %(u)s order by created_at",
+    "feed_topics": "select f.name, t.created_at from user_topics t join feed_topics f on f.code = t.code where t.user_id = %(u)s order by t.created_at",
+    "feed_learned": "select tag, score, at from feed_tastes where user_id = %(u)s order by score desc",
+    "feed_posts_shown": "select kind, item_id, times, did, last_at from feed_shown where user_id = %(u)s order by last_at",
     "following": "select o.name, f.created_at from follows f join organisations o on o.id = f.organisation_id where f.user_id = %(u)s order by f.created_at",
     "messages_to_us": "select ref, topic, message, status, created_at from contact_messages where user_id = %(u)s order by created_at",
     "phones": "select platform, name, time_zone, created_at, last_seen_at from push_devices where user_id = %(u)s",

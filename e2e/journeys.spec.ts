@@ -34,6 +34,7 @@ test("1, 2, 3 and 10: join, finish a lesson, start a business and invite a colle
   const id = unique(), email = `new-${id}@example.com`, mate = `mate-${id}@example.com`, name = `Nandi Bakery ${id}`;
   await page.goto("/sign-up"); await join(page, "Nandi Demo", email);
   await page.waitForURL("**/welcome"); await page.getByLabel("Entrepreneur").check(); await page.getByRole("button", { name: "Show me what fits" }).click();
+  await page.waitForURL("**/welcome?step=topics"); await page.getByRole("checkbox", { name: "Starting a business" }).check(); await page.getByRole("button", { name: "Save my topics" }).click();
   await page.waitForURL("**/welcome?step=app"); await expect(page.getByText("Google Play").first()).toBeVisible(); await page.getByRole("button", { name: "Start my business plan" }).click(); await page.waitForURL("**/impact");
 
   await page.goto("/learn"); await page.locator("main a[href^='/learn/']").first().click(); await page.getByRole("button", { name: "I finished this lesson" }).click();

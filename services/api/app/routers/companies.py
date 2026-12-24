@@ -8,7 +8,7 @@ from fastapi import APIRouter, Form, Query, UploadFile
 from psycopg.types.json import Jsonb
 from pydantic import Field
 
-from .. import files
+from .. import feed_personal, files
 from ..config import settings
 from ..context import Ctx, Public, User
 from ..errors import ApiError, conflict, forbidden, invalid, not_found
@@ -111,13 +111,15 @@ async def follow(org: UUID, ctx: User):
     async with ctx.db.system() as db:
         if not await db.val("select 1 from public_companies where id = %(o)s", o=org):
             raise not_found("This company")
-    await ctx.db.run("insert into follows values (%(u)s, %(o)s) on conflict do nothing", u=ctx.uid, o=org)
+    if await ctx.db.run("insert into follows values (%(u)s, %(o)s) on conflict do nothing", u=ctx.uid, o=org):
+        await feed_personal.did(ctx.db, ctx.uid, "merchant", org, "followed")
     return {"ok": True}
 
 
 @router.delete("/companies/{org}/follow")
 async def unfollow(org: UUID, ctx: User):
-    await ctx.db.run("delete from follows where user_id = %(u)s and organisation_id = %(o)s", u=ctx.uid, o=org)
+    if await ctx.db.run("delete from follows where user_id = %(u)s and organisation_id = %(o)s", u=ctx.uid, o=org):
+        await feed_personal.did(ctx.db, ctx.uid, "merchant", org, "unfollowed")
     return {"ok": True}
 
 

@@ -12,14 +12,17 @@ Set up **staging** first, then **production**, each with its own Supabase projec
 
 ## 2. Railway
 
-Create two services from this repository, both with root folder `services/api`:
+Create three services from this repository:
 
-| Service | Config file |
-|---|---|
-| `api` | `railway.json` |
-| `worker` | `railway.worker.json` |
+| Service | Root folder | Config file |
+|---|---|---|
+| `api` | `services/api` | `/services/api/railway.json` |
+| `worker` | `services/api` | `/services/api/railway.worker.json` |
+| `feed` | `services/feed` | `/services/feed/railway.json` |
 
-Give both the settings listed in `services/api/.env.example`. For live systems, set `ENVIRONMENT`, `TRUST_PROXY=true`, `CORS_ORIGINS` (the website, the admin address and the portal address), `ADMIN_URL` (the admin address) and the session pooler address as `DATABASE_URL`. Leave `SUPABASE_JWT_SECRET` empty.
+`feed` puts the news feed in order for each person. It needs only `DATABASE_URL` (the same value as the others), `ENVIRONMENT`, and `SENTRY_DSN` if you use Sentry. It has no address and no health page: System health in the admin panel shows whether it runs. It can wait. Until it runs, everybody sees the newest posts first.
+
+Give `api` and `worker` the settings listed in `services/api/.env.example`. For live systems, set `ENVIRONMENT`, `TRUST_PROXY=true`, `CORS_ORIGINS` (the website, the admin address and the portal address), `ADMIN_URL` (the admin address) and the session pooler address as `DATABASE_URL`. Leave `SUPABASE_JWT_SECRET` empty.
 
 ## 3. Vercel
 
@@ -74,7 +77,7 @@ Then run **Release** under Actions. See [CI/CD](CI_CD.md).
 | Part | How |
 |---|---|
 | Website | Vercel, choose the previous deployment, Promote |
-| API and worker | Railway, choose the previous deployment, Redeploy |
+| API, worker and feed worker | Railway, choose the previous deployment, Redeploy |
 | A feature | Turn it off in the admin panel. This is the fastest way |
 | Database | Migrations only add, so the older code keeps working. Restore a backup only for lost data |
 | App | Stores can't take back an installed version. Turn the feature off, then send a new version |

@@ -5,6 +5,7 @@ from uuid import UUID
 
 from fastapi import APIRouter, Query
 
+from .. import feed_personal
 from ..config import settings
 from ..context import Ctx, Public, User
 from ..errors import ApiError, conflict, invalid, not_found
@@ -351,15 +352,20 @@ async def save(oid: UUID, body: SaveIn, ctx: User):
     if not await ctx.db.val("select app.opp_visible(%(i)s)", i=oid):
         raise not_found("This opportunity")
     target = "(organisation_id, opportunity_id) where organisation_id is not null" if org else "(user_id, opportunity_id) where organisation_id is null"
-    return await ctx.db.one(
+    out = await ctx.db.one(
         f"""insert into saved_opportunities (user_id, organisation_id, opportunity_id, stage, notes, remind) values (%(u)s, %(o)s, %(i)s, %(s)s, %(n)s, %(r)s)
             on conflict {target} do update set stage = excluded.stage, notes = excluded.notes, remind = excluded.remind returning id, organisation_id, stage, notes, remind""",  # noqa: S608
         u=ctx.uid, o=org, i=oid, s=body.stage, n=body.notes, r=body.remind)
+    if not org:
+        await feed_personal.did(ctx.db, ctx.uid, "opportunity", oid, "unsaved" if body.stage == "dismissed" else "saved")
+    return out
 
 
 @router.delete("/{oid}/save")
 async def unsave(oid: UUID, ctx: User, org: UUID | None = None):
     await ctx.db.run("delete from saved_opportunities where opportunity_id = %(i)s and ((%(o)s::uuid is null and organisation_id is null and user_id = %(u)s) or organisation_id = %(o)s)", i=oid, o=org, u=ctx.uid)
+    if not org:
+        await feed_personal.did(ctx.db, ctx.uid, "opportunity", oid, "unsaved")
     return {"ok": True}
 
 

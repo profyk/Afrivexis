@@ -1,6 +1,6 @@
 # Database tables
 
-Made by `scripts/reference.py`. 185 tables in the private schema `app`. Row-level security is on for every one.
+Made by `scripts/reference.py`. 202 tables in the private schema `app`. Row-level security is on for every one.
 
 ## access_areas
 
@@ -114,7 +114,7 @@ Rules: r (select). Indexes: campaign_people_pkey, campaign_people_user_id.
 
 `id` uuid required, `organisation_id` uuid required → organisations, `slug` text required, `title` text required, `summary` text required, `audience` text, `topic` text required, `country_code` character(2) required → country_config, `starts_on` date required, `ends_on` date required, `status` text required, `offer_text` text, `offer_url` text, `licence_details` text, `review_note` text, `reviewed_by` uuid → users, `reviewed_at` timestamp with time zone, `created_by` uuid required → users, `created_at` timestamp with time zone required, `updated_at` timestamp with time zone required
 
-Rules: r (select). Indexes: campaigns_organisation_id, campaigns_pkey, campaigns_slug_key.
+Rules: r (select). Indexes: campaigns_live, campaigns_organisation_id, campaigns_pkey, campaigns_slug_key.
 
 ## clarifications
 
@@ -162,7 +162,7 @@ Rules: member_read (select), member_write (all). Indexes: company_references_org
 
 `organisation_id` uuid required → organisations, `sector_id` uuid required → sectors
 
-Rules: member_read (select), member_write (all). Indexes: company_by_sector, company_sectors_pkey.
+Rules: feed_worker_reads (select), member_read (select), member_write (all). Indexes: company_by_sector, company_sectors_pkey.
 
 ## compliance_items
 
@@ -222,7 +222,7 @@ Rules: r (select). Indexes: country_indicators_pkey.
 
 `id` uuid required, `country_code` character(2) required → country_config, `code` text required, `name` text required
 
-Rules: read_all (select). Indexes: country_regions_country_code_code_key, country_regions_pkey.
+Rules: feed_worker_reads (select), read_all (select). Indexes: country_regions_country_code_code_key, country_regions_pkey.
 
 ## credit_entries
 
@@ -348,7 +348,97 @@ Rules: r (select). Indexes: farm_requirements_pkey.
 
 `key` text required, `enabled` boolean required, `description` text required, `updated_by` uuid → users, `updated_at` timestamp with time zone required, `area` text required, `staff_preview` boolean required, `before_on` text
 
-Rules: read_all (select), staff_flags (update). Indexes: feature_flags_pkey.
+Rules: feed_worker_reads (select), read_all (select), staff_flags (update). Indexes: feature_flags_pkey.
+
+## feed_crowds
+
+`kind` text required, `item_id` uuid required, `crowd` text required, `people` integer required
+
+Rules: feed_worker_works (all). Indexes: feed_crowds_crowd, feed_crowds_pkey.
+
+## feed_index
+
+`kind` text required, `item_id` uuid required, `grp` text required, `organisation_id` uuid → organisations, `country_code` character(2), `region_id` uuid → country_regions, `reaches` text[] required, `at` timestamp with time zone required, `until` timestamp with time zone, `tags` text[] required, `sensitive` boolean required, `changed_at` timestamp with time zone required, `read_at` timestamp with time zone required
+
+Rules: feed_worker_works (all). Indexes: feed_index_closing, feed_index_near, feed_index_newest, feed_index_org, feed_index_pkey, feed_index_region.
+
+## feed_marks
+
+`user_id` uuid required → users, `kind` text required, `item_id` uuid required, `mark` text required, `created_at` timestamp with time zone required
+
+Rules: feed_worker_reads (select), own (all). Indexes: feed_marks_pkey.
+
+## feed_notices
+
+`user_id` uuid required → users, `day` date required, `posts` integer required, `kind` text required, `item_id` uuid required, `told_at` timestamp with time zone
+
+Rules: feed_worker_works (all). Indexes: feed_notices_pkey, feed_notices_waiting.
+
+## feed_offers
+
+`kind` text required, `item_id` uuid required, `organisation_id` uuid → organisations, `shown_at` timestamp with time zone required
+
+Rules: none, so only the system can reach it. Indexes: feed_offers_newest, feed_offers_org, feed_offers_pkey.
+
+## feed_queue
+
+`user_id` uuid required → users, `asked_at` timestamp with time zone required
+
+Rules: feed_worker_works (all). Indexes: feed_queue_first, feed_queue_pkey.
+
+## feed_ready
+
+`user_id` uuid required → users, `made_at` timestamp with time zone required, `stale` boolean required, `picks` jsonb required
+
+Rules: feed_worker_works (all). Indexes: feed_ready_pkey.
+
+## feed_removed
+
+`kind` text required, `item_id` uuid required, `title` text required, `reason` text required, `removed_by` uuid required → users, `removed_at` timestamp with time zone required
+
+Rules: feed_worker_reads (select). Indexes: feed_removed_pkey.
+
+## feed_rules
+
+`id` uuid required, `country_code` character(2) → country_config, `region_id` uuid → country_regions, `weights` jsonb required, `updated_by` uuid → users, `updated_at` timestamp with time zone required
+
+Rules: feed_worker_reads (select). Indexes: feed_rules_pkey, feed_rules_place, feed_rules_region.
+
+## feed_shown
+
+`user_id` uuid required → users, `kind` text required, `item_id` uuid required, `times` smallint required, `did` text[] required, `last_at` timestamp with time zone required
+
+Rules: feed_worker_works (all). Indexes: feed_shown_did, feed_shown_last, feed_shown_pkey.
+
+## feed_signals
+
+`id` bigint required, `user_id` uuid required → users, `kind` text required, `item_id` uuid required, `what` text required, `at` timestamp with time zone required
+
+Rules: feed_worker_works (all). Indexes: feed_signals_pkey, feed_signals_user.
+
+## feed_tastes
+
+`user_id` uuid required → users, `tag` text required, `score` real required, `at` timestamp with time zone required
+
+Rules: feed_worker_works (all). Indexes: feed_tastes_pkey.
+
+## feed_topics
+
+`code` text required, `name` text required, `area` text required, `hint` text required, `kinds` text[] required, `words` text[] required, `active` boolean required, `sort` integer required, `updated_by` uuid → users, `updated_at` timestamp with time zone required
+
+Rules: feed_worker_reads (select), read_all (select). Indexes: feed_topics_pkey.
+
+## feed_tries
+
+`id` uuid required, `person` jsonb required, `weights` jsonb, `result` jsonb, `asked_by` uuid required → users, `asked_at` timestamp with time zone required
+
+Rules: feed_worker_works (all). Indexes: feed_tries_asked_by, feed_tries_pkey, feed_tries_waiting.
+
+## feed_words
+
+`word` text required, `posts` integer required
+
+Rules: feed_worker_works (all). Indexes: feed_words_pkey.
 
 ## files
 
@@ -360,7 +450,7 @@ Rules: files_extractives (select), files_farming (select), files_read (select), 
 
 `user_id` uuid required → users, `organisation_id` uuid required → organisations, `created_at` timestamp with time zone required
 
-Rules: own (all). Indexes: follows_organisation_id, follows_pkey.
+Rules: feed_worker_reads (select), own (all). Indexes: follows_organisation_id, follows_pkey.
 
 ## gap_facts
 
@@ -391,6 +481,12 @@ Rules: gp_read (select), gp_write (insert). Indexes: group_posts_parent_id, grou
 `id` uuid required, `slug` text required, `name` text required, `description` text required, `country_code` character(2) → country_config, `sector_id` uuid → sectors, `status` text required, `created_at` timestamp with time zone required
 
 Rules: read_all (select), staff_groups (all). Indexes: groups_pkey, groups_slug_key.
+
+## headlines
+
+`id` uuid required, `title` text required, `source_name` text required, `url` text required, `why` text required, `country_code` character(2) → country_config, `sector_id` uuid → sectors, `happened_on` date required, `status` text required, `created_by` uuid required → users, `published_by` uuid → users, `published_at` timestamp with time zone, `created_at` timestamp with time zone required, `updated_at` timestamp with time zone required
+
+Rules: r (select). Indexes: headlines_live, headlines_pkey, one_live_headline.
 
 ## idempotency_keys
 
@@ -444,7 +540,7 @@ Rules: r (select). Indexes: invoices_credits, invoices_number_key, invoices_org,
 
 `name` text required, `last_run_at` timestamp with time zone required, `last_ok` boolean required, `last_error` text, `last_count` integer required
 
-Rules: none, so only the system can reach it. Indexes: job_runs_pkey.
+Rules: feed_worker_reports (all). Indexes: job_runs_pkey.
 
 ## join_requests
 
@@ -468,7 +564,7 @@ Rules: read_all (select). Indexes: journey_steps_pkey, journey_steps_position_ke
 
 `user_id` uuid required → users, `article_id` uuid required → articles, `completed_at` timestamp with time zone required
 
-Rules: own (all). Indexes: learning_progress_article_id, learning_progress_pkey.
+Rules: feed_worker_reads (select), own (all). Indexes: learning_progress_article_id, learning_progress_pkey.
 
 ## legal_documents
 
@@ -552,7 +648,7 @@ Rules: office_edit (all), office_public (select). Indexes: offices_parent, offic
 
 `id` uuid required, `ref` text required, `category` text required, `type` text required, `title` text required, `description` text required, `buyer_name` text required, `country_code` character(2) required → country_config, `region_id` uuid → country_regions, `location` text, `procurement_class` text, `published_on` date, `closes_at` timestamp with time zone, `timezone` text required, `status` text required, `value_min` numeric(18,2), `value_max` numeric(18,2), `currency` character(3), `eligibility` text, `submission_method` text, `submission_instructions` text, `contact_details` text, `details` jsonb required, `source_id` uuid required → data_sources, `source_url` text required, `source_reference` text, `source_published_at` timestamp with time zone, `captured_at` timestamp with time zone required, `last_checked_at` timestamp with time zone, `verified_at` timestamp with time zone, `verified_by` uuid → users, `confidence` text required, `submitted_by_org` uuid → organisations, `accepts_applications` boolean required, `first_published_at` timestamp with time zone, `created_by` uuid → users, `created_at` timestamp with time zone required, `updated_at` timestamp with time zone required, `search` tsvector, `for_groups` text[] required, `official` boolean required, `external_id` text, `own_offer` boolean required
 
-Rules: opp_read (select), opp_staff (all), opp_submit (insert). Indexes: opp_by_merchant, opp_first_published, opp_groups, opp_newest, opp_official_id, opp_open_category, opp_open_closing, opp_search, opp_sitemap, opp_title_trgm, opportunities_pkey, opportunities_ref_key, opportunities_source.
+Rules: opp_read (select), opp_staff (all), opp_submit (insert). Indexes: opp_by_merchant, opp_first_published, opp_groups, opp_newest, opp_newest_kind, opp_newest_org, opp_official_id, opp_open_category, opp_open_closing, opp_search, opp_sitemap, opp_title_trgm, opportunities_pkey, opportunities_ref_key, opportunities_source.
 
 ## opportunity_documents
 
@@ -588,7 +684,7 @@ Rules: none, so only the system can reach it. Indexes: one_ban, org_bans_organis
 
 `id` uuid required, `organisation_id` uuid required → organisations, `user_id` uuid required → users, `status` text required, `started_at` timestamp with time zone required, `ended_at` timestamp with time zone
 
-Rules: members_read (select). Indexes: members_by_user, one_active_membership, organisation_members_organisation_id, organisation_members_pkey, organisation_members_user_id.
+Rules: feed_worker_reads (select), members_read (select). Indexes: members_by_user, one_active_membership, organisation_members_organisation_id, organisation_members_pkey, organisation_members_user_id.
 
 ## organisations
 
@@ -834,7 +930,7 @@ Rules: everyone_reads (select). Indexes: sector_tools_pkey, sector_tools_sector_
 
 `id` uuid required, `code` text required, `name` text required, `parent_id` uuid → sectors, `isic` text, `keywords` text[] required, `status` text required, `sort` integer required, `intro` text, `featured` boolean required, `area` text required, `caution` text, `check_first` boolean required, `check_guide` text
 
-Rules: read_all (select), staff_sectors (all). Indexes: sectors_code_key, sectors_pkey.
+Rules: feed_worker_reads (select), read_all (select), staff_sectors (all). Indexes: sectors_code_key, sectors_pkey.
 
 ## service_fees
 
@@ -1042,9 +1138,9 @@ Rules: own (all). Indexes: user_consents_pkey, user_consents_user_id.
 
 ## user_profiles
 
-`user_id` uuid required → users, `headline` text, `bio` text, `country_code` character(2) → country_config, `region_id` uuid → country_regions, `phone` text, `languages` text[] required, `labels` text[] required, `interests` text[] required, `is_public` boolean required, `updated_at` timestamp with time zone required, `ui_language` text required, `low_data` boolean required
+`user_id` uuid required → users, `headline` text, `bio` text, `country_code` character(2) → country_config, `region_id` uuid → country_regions, `phone` text, `languages` text[] required, `labels` text[] required, `interests` text[] required, `is_public` boolean required, `updated_at` timestamp with time zone required, `ui_language` text required, `low_data` boolean required, `personalise` boolean required
 
-Rules: own (all). Indexes: user_profiles_pkey.
+Rules: feed_worker_reads (select), own (all). Indexes: user_profiles_pkey.
 
 ## user_reports
 
@@ -1056,13 +1152,19 @@ Rules: reports_handle (update), reports_make (insert), reports_read (select). In
 
 `user_id` uuid required → users, `sector_id` uuid required → sectors
 
-Rules: own (all). Indexes: user_sectors_pkey.
+Rules: feed_worker_reads (select), own (all). Indexes: user_sectors_pkey.
+
+## user_topics
+
+`user_id` uuid required → users, `code` text required → feed_topics, `created_at` timestamp with time zone required
+
+Rules: feed_worker_reads (select), own (all). Indexes: user_topics_code, user_topics_pkey.
 
 ## users
 
 `id` uuid required, `email` text, `display_name` text required, `account_kind` text required, `status` text required, `adult_confirmed_at` timestamp with time zone, `onboarded_at` timestamp with time zone, `last_seen_at` timestamp with time zone, `created_at` timestamp with time zone required, `updated_at` timestamp with time zone required
 
-Rules: self (select), self_edit (update). Indexes: users_email_key, users_pkey.
+Rules: feed_worker_reads (select), self (select), self_edit (update). Indexes: users_email_key, users_pkey.
 
 ## verification_cases
 

@@ -12,6 +12,7 @@ flowchart TB
   B & P -->|sign in| S[Supabase sign-in]
   A --> D[(Supabase Postgres)]
   W[Worker, same code on Railway] --> D
+  N[Feed worker, its own folder on Railway] <--> D
   A --> F[Private files]
   W --> R[Resend email] & M[WhatsApp] & X[Expo push] & H[Customers' webhooks]
   W --> T[eTenders and World Bank]
@@ -25,6 +26,7 @@ flowchart TB
 - **Public reads that skip row-level security name their own condition.** Search, public counts and sitemaps run as the system role because it lets the indexes work. Each query asks for public records only, and tests cover it.
 - **Slow work waits in the database.** Emails, alerts, webhooks and imports are rows that the worker picks up. A crash loses nothing, and two workers can't do the same job twice. Each record is its own piece of work (`app/batch.py`), so one that fails never stops the others. The job then shows as failed on the System health page, with the reason.
 - **Nobody waits for somebody else's slow answer.** While a request waits for Paystack, Anthropic, storage or a video service, it gives its database connection back (`db.away()`). One question to the database may take 20 seconds (`STATEMENT_SECONDS`). When all connections are busy for ten seconds, people get "busy, try again" instead of a page that hangs.
+- **The feed worker is a program of its own.** It has its own folder, libraries and release (`services/feed`), and only the database connects it with the rest. It works as the database role `feed_worker`, which can't read names, emails, phone numbers or messages. When it stops, the feed shows the newest posts first.
 - **Settings live in the database.** Features, prices, limits, countries, wording and legal documents change without a release.
 
 ## Folders
@@ -39,6 +41,7 @@ flowchart TB
 | `apps/mobile` | Phone app |
 | `packages/shared` | API client, forms, labels, languages, text reader |
 | `services/api` | API, worker, importers, scripts, tests |
+| `services/feed` | The feed worker: puts the news feed in order for each person |
 | `supabase` | Migrations, email templates, first version of each text |
 
 ## How far it goes
@@ -62,6 +65,8 @@ On 22 December 2026, one API process shared a 4-core test computer with its data
 With 100,000 companies, the directory took 0.06 seconds and a word search about 0.2 seconds.
 
 The news feed took about 0.03 seconds with 300,000 open notices, on the first page and on later pages. The slowest case, a country with no notices at all, took 0.26 seconds (24 December 2026).
+
+With 300,000 posts and 20,000 people, the feed worker makes one personal feed in about 0.02 seconds, so one copy that makes three at once should keep up with about 100 people a second. A thousand new posts are read in 1.7 seconds. A person who comes back finds their feed ready, and waits 1.2 seconds at most for a first one.
 
 The staff list of all 500,000 notices takes about one second. These numbers come from a test computer. Repeat them on the real hosting before a big launch.
 
