@@ -123,7 +123,7 @@ Switch: `extractives`. South Africa only, until a person has read the law of ano
 
 The page **Rules for mining, oil and gas** holds the papers, the law, how to become a supplier to a mine, and the common frauds. The words live in the trade rules with the topics `extractives`, `extractives_help` and `extractives_fraud`. A rule past its check date is hidden until a person reads it again.
 
-Goods that nobody may offer are in `app/forbidden.py`. To protect another form, call `refuse(field, *texts)` there.
+Goods that nobody may offer are in `app/forbidden.py`. To protect another form, call `refuse(field, *texts)` there. Transport adverts use `refuse_unless_carried`: a carrier may say that it moves gold or explosives with its permit, but may not sell them.
 
 ## African trade rules
 

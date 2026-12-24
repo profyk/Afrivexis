@@ -11,6 +11,7 @@ from pydantic import Field, StringConstraints
 from ..context import Ctx, Public, User
 from ..db import Db
 from ..errors import conflict, invalid, not_found
+from ..forbidden import refuse_unless_carried
 from ..papers import TRANSPORT, PaperIn, PaperReview
 from ..scam import caution, note, warnings
 from ..search import COUNTED
@@ -149,6 +150,7 @@ class ServiceIn(In):
 
 async def _checked(ctx: Ctx, org: UUID, body: ServiceIn, tid: UUID | None) -> dict[str, Any]:
     home = await _carrier(ctx, org, "company.edit")
+    refuse_unless_carried("description", body.title, body.description)
     row = body.model_dump(exclude={"promise"})
     if body.mode not in ROUTES:
         row |= {"to_place": body.from_place, "to_country": body.from_country, "both_ways": False}
