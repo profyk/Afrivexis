@@ -74,6 +74,29 @@ A reviewer confirms each paper with the office that gave it, under Farm papers. 
 
 A confirmed paper says nothing about quality, or about the health of an animal today. The owner states the health, and the page says so.
 
+## Mining, oil and gas
+
+Two people-made checks come before an advert is public. First a reviewer confirms each paper with the office that gave it. Then a reviewer reads the advert and compares it with what the papers allow. New words, goods or places go back to the reviewer. A new price or amount does not.
+
+| Work | Papers |
+|---|---|
+| Minerals from its own mine | Mining right or permit, environmental authorisation, water use licence |
+| Mineral trading | Where the minerals come from, with the right or permit of each mine |
+| Services for mines | Training and medical checks |
+| Blasting | Blasting certificates and permits, training and medical checks |
+| Equipment for mines | Safety of the equipment |
+| Refining, cutting and jewellery making | Licence from the diamond and precious metals regulator |
+| Fuel in bulk | Wholesale licence, the supplier and how fuel is tested |
+| Filling station | Site and retail licence, the supplier and how fuel is tested |
+| Cooking and heating gas | Wholesale licence or the reason why it does not apply, safe storage |
+| Gas installation | Registered gas practitioners |
+| Fuel storage and pipelines | Licence for storage, loading or pipelines |
+| All of them | Letter of good standing, or the reason why it does not apply |
+
+Nobody may offer or ask for gold, platinum, rough diamonds, explosives, mining rights, fuel allocations or uranium, not even with a licence. Those offers are mostly false, and the harm is large. The check covers these adverts, products, a merchant's own offers and requests for prices. Official notices may name these goods.
+
+A confirmed paper says nothing about the quality of a load, or whether a deal is good. Each page tells the buyer what to check before paying.
+
 ## Opportunities
 
 "Verified active" means a person opened the original notice and compared the title, buyer, closing time and link. The page shows the date. After 14 days the notice joins the queue for a fresh check. "Unverified lead" means it was imported and nobody has compared it yet.

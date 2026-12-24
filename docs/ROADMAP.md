@@ -31,6 +31,7 @@ Added on top: one owner with staff by invitation, roles by region, a help desk w
 - Match official award notices with merchants, so a won tender opens its job by itself
 - Job pages in the phone app
 - Harvests in the phone app, saved without a connection and sent later, and "sold out" by WhatsApp
+- Mining, oil and gas search in the phone app
 - Price information from the fresh produce markets, once their terms allow it
 - Product search inside the phone app, once sellers are listing products
 - French, Portuguese, Arabic and Swahili, with right-to-left layout for Arabic

@@ -8,6 +8,7 @@ from fastapi import APIRouter, Query
 from ..config import settings
 from ..context import Ctx, Public, User
 from ..errors import ApiError, conflict, invalid, not_found
+from ..forbidden import refuse
 from ..kept import keep
 from ..matching import company_facts, matches, score
 from ..matching import details as match_details
@@ -223,6 +224,8 @@ async def _own_offer(ctx: Ctx, body: SubmitIn) -> None:
         if not body.buyer_name:
             raise invalid("buyer_name", "Say which organisation offers it.")
         return
+    refuse("title", body.title)  # an official notice may name these things, a merchant's own offer may not
+    refuse("description", body.description)
     if o["institution_type"] == "government":
         raise invalid("source_url", "A public body links to its official notice, so people can check it there.")
     if not (body.accepts_applications or body.submission_instructions or body.contact_details):
