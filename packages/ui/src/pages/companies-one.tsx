@@ -4,6 +4,7 @@ import { CompanyActions } from "../company-actions";
 import Link from "../link";
 import { Abroad, Level, price } from "../lists";
 import { Gallery } from "../media";
+import { CompanyExtractives } from "../extractives";
 import { CompanyFarm } from "../farming";
 import { CompanyTransport } from "../transport";
 import { Report, Share } from "../report";
@@ -26,14 +27,16 @@ export default async function Company({ params }: P) {
       {c.international && <Note title="This seller is outside Africa">Shipping, customs duty and VAT usually come on top of the price. Open a product to read what to check before you order.</Note>}
       {c.caution && <Note tone="bad" title="Be careful with this company">{c.caution.note}</Note>}
       {!!c.warnings?.length && <Note tone="warn" title="Watch out for these signs"><ul className="list-disc pl-5">{c.warnings.map((w: Row) => <li key={w.code}>{w.advice}</li>)}</ul></Note>}
+      {c.sector_cautions.map((x: Row) => <Note key={x.name} title={`${x.name}: before you buy`}>{x.text}</Note>)}
       <p className="max-w-[42rem] whitespace-pre-line">{c.description}</p>
       {c.record && <section><h2 className="mb-3">Jobs followed on Afrivexis</h2><TrackRecord r={c.record} /><p className="mt-2"><Link className="link" href="/legal/job-rules">How we count</Link></p></section>}
       {!!c.showcases?.length && <section><h2 className="mb-3">Sites and finished work</h2><ul className="grid gap-4 sm:grid-cols-2 xl:grid-cols-3">{c.showcases.map((w: Row) => <WorkCard key={w.id} w={w} />)}</ul></section>}
       {!!c.media?.length && <section><h2 className="mb-3">Pictures and videos</h2><Gallery media={c.media} /></section>}
-      {!!fields.length && <section><h2 className="mb-3">What they can do</h2><Facts items={fields.map((f: Row) => [f.label, show(f)])} /></section>}
+      {!!fields.length && <section><h2 className="mb-3">What they can do</h2><Facts items={fields.map((f: Row) => [f.label, f.register_url ? <span key={f.key}>{show(f)}. <Out href={f.register_url}>Look it up: {f.register_name}</Out></span> : show(f)])} />{fields.some((f: Row) => f.register_url) && <p className="mt-3 text-soft">Stated by the company. Compare the name on the register with the name here, and use the contact details you find there.</p>}</section>}
       {!!c.offerings.length && <section><h2>Products and services</h2><ul className="rows mt-2">{c.offerings.map((o: Row) => <li key={o.id} className="py-3">{o.kind === "product" ? <Link className="font-semibold hover:underline" href={`/products/${o.id}`}>{o.name}</Link> : <strong>{o.name}</strong>}{o.price_from && <span className="font-medium"> {price(o)}</span>}{o.category && <span className="text-soft"> {o.category}</span>}<p>{o.description}</p>{!!o.media?.length && <div className="mt-3"><Gallery media={o.media} small /></div>}</li>)}</ul></section>}
       {c.farming && <CompanyFarm f={c.farming} />}
       {c.transport && <CompanyTransport t={c.transport} />}
+      {c.extractives && <CompanyExtractives x={c.extractives} />}
       {!!c.stories?.length && <section><h2>Tutorials and news</h2><ul className="rows mt-2">{c.stories.map((s: Row) => <li key={s.slug} className="py-3"><p className="flex flex-wrap items-center gap-2"><Link className="font-semibold hover:underline" href={`/news/${s.slug}`}>{s.title}</Link><Labels s={s} /></p><p>{s.summary}</p></li>)}</ul></section>}
       {!!c.certifications.length && <section><h2>Certificates</h2><ul className="rows mt-2">{c.certifications.map((x: Row) => <li key={x.id} className="py-3"><strong>{x.name}</strong> {x.issuer && `from ${x.issuer}`} {x.valid_until && `until ${day(x.valid_until)}`} {x.checked || x.verified_at ? <Badge tone="good">Checked</Badge> : <Badge>Stated by the company</Badge>}</li>)}</ul></section>}
       {!!c.references.length && <section><h2>Past work</h2><p className="text-soft">Stated by the company.</p><ul className="rows mt-2">{c.references.map((r: Row) => <li key={r.id} className="py-3"><strong>{r.project}</strong> {[r.client_name, r.year].filter(Boolean).join(", ")}<p>{r.description}</p></li>)}</ul></section>}

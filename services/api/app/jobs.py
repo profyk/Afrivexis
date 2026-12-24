@@ -122,6 +122,11 @@ async def reminders() -> int:
               union all select 'rule:' || id, title, check_again_on from trade_rules where active) d, staff_roles s join role_permissions p on p.role_code = s.role_code and p.permission_code = 'rules.manage' join users u on u.id = s.user_id and u.status = 'active' where s.ended_at is null and d.due <= current_date + 14"""):
             await notify(db, r["user_id"], "team", f"Check a trade rule again by {r['due']:%d %B %Y}: {r['name'][:120]}", "Open the official page and compare it. After that day we stop showing it.", "/admin/trade", f"trade:{r['key']}:{r['due']}")
             n += 1
+        # One message per gap, with the first day that one of its facts ends, to everyone who keeps the gaps.
+        for r in await db.all("""select distinct s.user_id, g.id, g.title, d.due from (select gap_id, min(check_again_on) as due from gap_facts where check_again_on between current_date and current_date + 14 group by gap_id) d join gaps g on g.id = d.gap_id and g.status = 'published',
+              staff_roles s join role_permissions p on p.role_code = s.role_code and p.permission_code = 'gaps.edit' join users u on u.id = s.user_id and u.status = 'active' where s.ended_at is null"""):
+            await notify(db, r["user_id"], "team", f"Check a figure again by {r['due']:%d %B %Y}: {r['title'][:120]}", "Open the source and compare it. After that day we stop showing it.", f"/admin/gaps/{r['id']}", f"gap:{r['id']}:{r['due']}")
+            n += 1
         for v in await db.all("select id, name, organisation_id, user_id, check_expires_on as due from investor_profiles where check_expires_on between current_date and current_date + 45 union all select c.id, c.title, c.organisation_id, null, c.check_expires_on from investment_cases c where c.check_expires_on between current_date and current_date + 45"):
             title, body, key = f"The check on “{v['name']}” ends on {v['due']:%d %B %Y}", "Ask for a new check so your page stays visible.", f"dd:{v['id']}:{v['due']}"
             if v["organisation_id"]:
@@ -230,7 +235,7 @@ async def privacy() -> int:
         async with transaction() as db:
             paths = [r["path"] for r in await db.all("delete from files where organisation_id = %(o)s returning path", o=o["id"])]
             await db.run("update organisations set status = 'closed', name = 'Closed organisation', registration_number = null, official_url = null where id = %(o)s", o=o["id"])
-            for t in ("farm_produce", "transport_services", *(p.table for p in EVERY), "company_profiles", "stories", "showcases", "media", "company_offerings", "company_certifications", "company_references", "company_sectors", "compliance_items", "results", "bids", "webhook_endpoints", "api_keys", "invitations", "saved_searches", "billing_profiles"):
+            for t in ("farm_produce", "transport_services", "extractives_adverts", *(p.table for p in EVERY), "company_profiles", "stories", "showcases", "media", "company_offerings", "company_certifications", "company_references", "company_sectors", "compliance_items", "results", "bids", "webhook_endpoints", "api_keys", "invitations", "saved_searches", "billing_profiles"):
                 await db.run(f"delete from {t} where organisation_id = %(o)s", o=o["id"])  # noqa: S608
             await db.val("select set_config('app.closing_org', %(o)s::text, true)", o=o["id"])
             # A client on Afrivexis keeps its copy of an invoice, because it needs it for its own taxes.

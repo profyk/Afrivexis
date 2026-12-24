@@ -27,6 +27,7 @@ The live version of this list is in the admin panel under **Legal and compliance
 | Sellers from outside Africa | Who is responsible for a product a buyer finds here, which sanctions lists must be checked, the terms these sellers sign, and VAT on their fee |
 | Transport companies | Whether the list of papers is complete, how the road freight agreement and trade unions are described, and what we answer for when we show a carrier or a customs clearing agent. Air, sea and customs law each need a lawyer who knows them. A new merchant shipping law is before Parliament. The road freight agreement ends on 28 February 2027, so read it again before then |
 | African trade rules | Whether our wording could count as customs or legal advice |
+| Gaps to fill and money lessons | Whether any wording could count as financial advice under the FAIS Act |
 | Paid introductions of workers to employers | Whether employment agency rules apply |
 
 Also check the trade mark for the name, and buy the domain names early.
@@ -44,6 +45,13 @@ The admin panel shows these beside each area under **Roles** and in the complian
 | Basic Conditions of Employment Act section 31: work records for three years | A task for the people manager |
 | Kenya Data Protection Act, Nigeria Data Protection Act 2023, Ghana Data Protection Act 2012 | A check before an office opens there |
 | AfCFTA and regional trade agreements: a lower duty needs accepted proof of origin | Never promise a lower duty, show the source and the date of the last check |
+
+## Industry facts
+
+The industry pages name laws on medicine, medical devices, credit, financial services, building, security, water, waste, aviation and more. We read each source, and the page shows it with the date. A lawyer must confirm the list, above all for health and finance:
+
+- Is it enough to refuse medicine and look at every health offer, or does showing a company with medical devices ask for more?
+- Do pages of lenders and advisers count as advertising that the law on credit or financial services controls?
 
 ## What the system already does for privacy law
 

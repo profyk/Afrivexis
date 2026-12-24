@@ -87,7 +87,10 @@ async def collect() -> dict[str, Any]:
     # The website counts and lists the open listings itself, from the other file.
     for path, d in found.items():
         if path.startswith("/sectors/"):
-            d["opportunities"] = {"items": [], "total": 0, "page": 1, "size": d["opportunities"]["size"]}
+            for k in ("opportunities", "funding"):
+                d[k] = {"items": [], "total": 0, "page": 1, "size": d[k]["size"]}
+        elif path.startswith("/gaps/"):
+            d["found"] |= {"tenders": 0, "funding": 0}
         elif path.startswith("/growth/countries/"):
             d["open_opportunities"] = []
     for s in found.get("/growth/sectors", []):

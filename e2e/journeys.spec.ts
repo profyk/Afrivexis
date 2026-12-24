@@ -312,6 +312,18 @@ test("an air cargo company adds a flight to China, and the form asks only what f
   await page.goto("/transport/rules"); await page.getByRole("navigation", { name: "Kinds of transport" }).getByRole("link", { name: "Shipping lines" }).click(); await expect(page.locator("#for-sea").getByText("Agreements with seafarers")).toBeInViewport();
 });
 
+test("a visitor finds a gap and works out the numbers, a member keeps it as an idea, and staff check a figure again", async ({ browser, page }) => {
+  await page.goto("/"); await expect(page.getByRole("heading", { name: "If you consume it, produce it." })).toBeVisible(); await page.getByRole("link", { name: "See the gaps to fill" }).click();
+  await page.getByRole("link", { name: "Make the clothes we wear" }).click(); await expect(page.getByRole("heading", { name: "The gap in figures" })).toBeVisible(); await expect(page.getByText("not a promise that you will earn")).toBeVisible();
+  await page.getByLabel("What one customer pays").fill("140"); await page.getByLabel("What it costs you to make or buy one").fill("90"); await page.getByLabel("Costs every month, even with no sales").fill("3000"); await page.getByLabel("What you need to live on each month").fill("4000"); await expect(page.getByText("140 sales a month")).toBeVisible();
+  await page.getByLabel("What one customer pays").fill("80"); await expect(page.getByText(/sales a month/)).toHaveCount(0);
+  const member = await as(browser, "buyer"); await member.goto("/gaps/clothing"); await member.getByRole("button", { name: "Keep this as my idea" }).click(); await member.waitForURL("**/impact/ideas"); await expect(member.getByRole("main").getByText("Make the clothes we wear").first()).toBeVisible();
+  const staff = await as(browser, "admin"); await staff.goto(`${ADMIN}/admin/gaps`); await staff.getByRole("link", { name: "Spin and weave our own wool" }).click();
+  await staff.getByRole("listitem").filter({ hasText: "Raw wool sold to other countries" }).getByRole("button", { name: "Check or change" }).click(); const d = dialog(staff), again = new Date(Date.now() + 200 * 864e5).toISOString().slice(0, 10);
+  await d.getByLabel("Check again on").fill(again); await d.getByLabel("What you checked").fill("Compared with the official record in this test"); await d.getByRole("button", { name: "Save" }).click(); await expect(d).toHaveCount(0);
+  await staff.reload(); await expect(staff.getByRole("listitem").filter({ hasText: "Raw wool sold to other countries" })).toContainText(String(new Date(again).getFullYear()));
+});
+
 test("a farmer sells spinach at once and cattle after the mark is confirmed, a buyer finds both, and one tap takes the spinach down", async ({ browser, page }) => {
   const id = unique(), town = `Letsitele ${id}`, crop = `Demo baby spinach ${id}`, herd = `Demo Nguni cows ${id}`, name = `Demo Hill Farm ${id}`, farmer = await as(browser, "owner"), staff = await as(browser, "review"); farmer.setViewportSize({ width: 390, height: 844 });
   await farmer.goto(`${PORTAL}/portal`); const base = await start(farmer, name, "individual", "Farmer or grower"), f = dialog(farmer);
@@ -332,4 +344,40 @@ test("a farmer sells spinach at once and cattle after the mark is confirmed, a b
   await farmer.reload(); await green.getByRole("button", { name: /Sold out/ }).click(); await expect(green.getByText("Sold out", { exact: true }).first()).toBeVisible(); await expect(green.getByText("Public", { exact: true })).toHaveCount(0); 
   // The website keeps a page for up to a minute, so this asks the backend.
   expect((await page.request.get(`${process.env.E2E_API_URL ?? "http://localhost:8000"}/api/v1/farming/${new URL(page.url()).pathname.split("/").pop()}`)).status()).toBe(404);
+});
+
+test("a visitor finds an industry and what it needs, and staff look at a health offer first", async ({ page, browser }) => {
+  await page.goto("/sectors"); await page.getByRole("link", { name: "Aviation and air cargo" }).click(); await expect(page.getByRole("heading", { level: 1, name: "Aviation and air cargo" })).toBeVisible(); await expect(page.getByRole("heading", { name: "What the law asks" })).toBeVisible(); await expect(page.getByText(/^Source:/).first()).toBeVisible();
+  await page.goto("/sectors/water"); await page.getByRole("link", { name: "Electricity and energy" }).first().click(); await expect(page.getByRole("heading", { name: "Who needs this industry" })).toBeVisible();
+  await page.goto("/sectors/health"); await expect(page.getByText("Medicine is never sold on Afrivexis").first()).toBeVisible(); await expect(page.getByText("Demo clinic bed")).toBeVisible(); await expect(page.getByText("Demo examination trolley")).toHaveCount(0);
+  const review = await as(browser, "review"); await review.goto("/admin/products"); await review.getByRole("button", { name: "African companies" }).click(); const row = review.getByRole("listitem").filter({ hasText: "Demo examination trolley" }); await expect(row.getByText("What to look for")).toBeVisible(); await expect(row.getByRole("link", { name: "SAHPRA list of licensed establishments" })).toBeVisible();
+  const admin = await as(browser, "admin"), title = `Demo fact ${unique()}`; await admin.goto("/admin/industry-facts"); await admin.getByRole("button", { name: "Add a fact" }).click(); const d = dialog(admin);
+  await d.getByLabel("Industry").selectOption({ label: "Forestry and timber" }); await d.getByLabel("Title").fill(title); await d.getByLabel("In plain words").fill("Made up for a test, and hidden from the public."); await d.getByLabel("Who says so").fill("Demo office"); await d.getByLabel("Show it").uncheck(); await d.getByLabel("Official page").fill("https://example.org/rule"); await d.getByLabel("Check again on").fill(day(90)); await d.getByLabel("What you checked").fill("Read for a test"); await d.getByRole("button", { name: "Save" }).click();
+  await admin.getByRole("button", { name: "What the law asks" }).click(); await expect(admin.getByRole("listitem").filter({ hasText: title })).toContainText("Hidden");
+});
+
+test("someone lays a brick, comes back later and finds the wall", async ({ page }) => {
+  await page.clock.setFixedTime(new Date("2027-01-04T10:00:00")); await page.goto("/future");
+  await expect(page.getByRole("img", { name: "A castle of 365 bricks. None are laid yet." })).toBeVisible();
+  await page.getByLabel("What is your brick?").fill("Read two pages"); await page.getByRole("button", { name: "Start my wall" }).click();
+  await page.getByRole("button", { name: "Lay today’s brick" }).click(); await expect(page.getByText("1 brick laid. 364 to go.")).toBeVisible(); await expect(page.getByRole("button", { name: "Lay today’s brick" })).toHaveCount(0);
+  await page.clock.setFixedTime(new Date("2027-01-08T10:00:00")); await page.reload(); await expect(page.getByText("A missed day doesn’t break a wall.")).toBeVisible();
+  await page.getByRole("button", { name: "Lay today’s brick" }).click(); await expect(page.getByText("2 bricks laid. 363 to go.")).toBeVisible();
+  await expect(page.locator("#support ~ div a[href='tel:0800567567']")).toBeVisible(); await page.getByRole("link", { name: "What helps on a hard day" }).click(); await expect(page.locator("a[href='tel:0800567567']")).toBeVisible();
+});
+
+test("a mining company cannot offer gold, staff read its ore advert first, and a visitor then finds it with checks to do before paying", async ({ browser, page }) => {
+  const title = `Demo manganese ${unique()}`, miner = await as(browser, "buyer"), staff = await as(browser, "review");
+  await miner.goto(`${PORTAL}/orgs`); const base = PORTAL + (await miner.getByRole("main").getByRole("link", { name: "Demo Ridge Minerals" }).getAttribute("href"));
+  await miner.goto(`${base}/extractives`); await miner.getByRole("button", { name: "Add an advert" }).click(); const f = dialog(miner);
+  await f.getByLabel("What do you do?").selectOption("traded_minerals"); await f.getByLabel("Manganese").check(); await f.getByLabel("Title").fill("Gold bars, 22 carat"); await f.getByLabel("Describe it").fill("Lumpy ore from one mine, loaded on your truck."); await f.getByLabel("Town or mine").fill("Hotazel"); await f.getByLabel("How does the buyer get it?").selectOption("collect");
+  await f.getByLabel("We follow the rules for this work").check(); await f.getByRole("button", { name: "Save" }).click(); await expect(f.getByText("Nobody may offer or ask for gold or platinum").first()).toBeVisible();
+  await f.getByLabel("Title").fill(title); await f.getByRole("button", { name: "Save" }).click(); await expect(f).toHaveCount(0);
+  const row = miner.getByRole("listitem").filter({ hasText: title }); await expect(row.getByText("In review")).toBeVisible();
+  // The website keeps a page for up to a minute, so this asks the backend.
+  const found = async () => (await (await page.request.get(`${process.env.E2E_API_URL ?? "http://localhost:8000"}/api/v1/extractives?q=${encodeURIComponent(title)}`)).json()).total; expect(await found()).toBe(0);
+  await staff.goto(`${ADMIN}/admin/extractives`); await staff.getByRole("button", { name: "Adverts" }).or(staff.getByRole("tab", { name: "Adverts" })).click(); const card = staff.getByRole("listitem").filter({ has: staff.getByRole("heading", { name: title }) }); await card.getByRole("button", { name: "Approve" }).click(); const d = dialog(staff);
+  await d.getByLabel("Reason").fill("It fits the paper about the source"); await d.getByRole("button", { name: "Save" }).click(); await expect(card).toHaveCount(0);
+  await miner.reload(); await expect(row.getByText("Public", { exact: true })).toBeVisible();
+  await page.goto(`/mining-oil-gas?q=${encodeURIComponent(title)}`); await page.getByRole("link", { name: title }).click(); await expect(page.getByRole("heading", { name: "Before you pay" })).toBeVisible(); await expect(page.getByText("DEMO-0000")).toHaveCount(0); await expect(page.getByText("never holds money")).toBeVisible();
 });

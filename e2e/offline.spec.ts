@@ -42,6 +42,8 @@ test("lessons, the plan and the menu work, and a form that cannot be sent is not
   await expect(page.getByRole("heading", { name: "Write it in one sentence" })).toBeVisible();
   await page.goto("/impact"); await expect(page.getByText("Read everything here for free")).toBeVisible(); await expect(page.locator("main ol details")).toHaveCount(10);
   await page.goto("/trade?made_in=ZA&to=KE"); await expect(page.getByRole("heading", { name: "From South Africa to Kenya" })).toBeVisible(); await expect(page.locator("main .box").first()).toContainText("May lower customs duty");
+  await page.goto("/sectors/textiles"); await expect(page.locator("main a[href^='/gaps/']").first()).toBeVisible(); await expect(page.locator("main a[href='/gaps/chicken']")).toHaveCount(0);
+  await page.goto("/gaps/furniture"); await expect(page.locator("main").getByText(/\d+ open tenders? in/)).toBeVisible();
   await page.goto("/contact"); await expect(page.locator("main form")).toHaveCount(0);
   await page.goto("/account"); await expect(page.getByRole("heading", { level: 1 })).toContainText("opening soon");
   expect(errors).toEqual([]);

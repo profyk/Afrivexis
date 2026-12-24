@@ -1,5 +1,5 @@
 """Papers the law asks for before an advert may be public. A company sends each one, a person confirms it, and only what that person confirmed is shown.
-Transport and farming use the same steps. Each has its own two tables, made with the same columns, so a new line of work needs tables and one `Papers`."""
+Transport, farming and extractives use the same steps. Each has its own two tables, made with the same columns, so a new line of work needs tables and one `Papers`."""
 from dataclasses import dataclass
 from datetime import date, datetime, timedelta
 from typing import Annotated, Any
@@ -119,4 +119,5 @@ class Papers:
 
 TRANSPORT = Papers("transport_papers", "transport_requirements", "r.mode, r.applies as needed_for", "transport")
 FARMING = Papers("farm_papers", "farm_requirements", "r.produce", "farming")
-EVERY = (TRANSPORT, FARMING)
+EXTRACTIVES = Papers("extractives_papers", "extractives_requirements", "r.activities", "extractives")
+EVERY = (TRANSPORT, FARMING, EXTRACTIVES)

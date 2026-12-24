@@ -9,6 +9,7 @@ const { sources: SOURCES, ...ALL } = listings as unknown as Record<string, Row> 
 const LISTED = Object.values(ALL) as Row[], PAGES = pages as unknown as Record<string, Row>;
 const SOURCE = Object.fromEntries((SOURCES as Row[]).map((s) => [s.id, s]));
 const PARENT: Record<string, string | null> = Object.fromEntries(PAGES["/meta"].sectors.map((s: Row) => [s.id, s.parent_id]));
+const NAME: Record<string, string> = Object.fromEntries(PAGES["/meta"].sectors.map((s: Row) => [s.id, s.name]));
 
 const missing = () => new ApiError(404, "not_found", "We could not find that. It may have closed or moved.");
 export const later = () => new ApiError(503, "not_online", "This part is not switched on yet. It opens together with accounts.");
@@ -17,7 +18,7 @@ export const later = () => new ApiError(503, "not_online", "This part is not swi
 const over = (o: Row) => !!o.closes_at && Date.parse(o.closes_at) <= Date.now();
 const full = (o: Row): Row => {
   const s = SOURCE[o.source_id] ?? {};
-  return { requirements: [], awards: [], history: [], media: [], documents: [], sectors: [], warnings: [], for_groups: [], details: {}, description: o.title, source_name: s.name, attribution: s.attribution, licence_url: s.licence_url, known_gaps: s.known_gaps, ...o, status: over(o) ? "closed" : o.status };
+  return { requirements: [], awards: [], history: [], media: [], documents: [], sectors: [], warnings: [], for_groups: [], details: {}, description: o.title, source_name: s.name, attribution: s.attribution, licence_url: s.licence_url, known_gaps: s.known_gaps, ...o, ...(o.sectors && { sectors: o.sectors.map((s: Row) => ({ ...s, name: NAME[s.id] ?? s.name })) }), status: over(o) ? "closed" : o.status };
 };
 const card = (o: Row): Row => { const x = full(o); return { ...x, sectors: x.sectors.map((s: Row) => s.name), excerpt: x.description.slice(0, 280) }; };
 /** The start of a word is enough, so "roads" finds "road" and "cleaning" finds "cleaners". */
@@ -37,6 +38,7 @@ function open(f: Record<string, string>): Row[] {
   if (f.sort === "relevance" && words.length) return hit.sort((a, b) => Number(has(b.title, words)) - Number(has(a.title, words)) || close(a, b));
   return hit.sort(close);
 }
+const money = (o: Row) => o.category === "funding" || o.category === "support_programme";
 const count = (list: Row[], key: (o: Row) => string) => list.reduce<Record<string, number>>((n, o) => { n[key(o)] = (n[key(o)] ?? 0) + 1; return n; }, {});
 
 // ---------- Lists and pages ----------
@@ -71,7 +73,12 @@ function find(path: string, f: Record<string, string>): unknown {
     throw list && Object.keys(PAGES).some((k) => k.split("?")[0] === list || k.startsWith(`${list}/`)) ? missing() : later();
   }
   const d = PAGES[kept.k];
-  if (path.startsWith("/sectors/")) { const l = open({ sector_id: d.id, country: f.country ?? "" }); return { ...d, opportunities: { ...page(l, { size: "6" }), items: l.slice(0, 6).map(card) } }; }
+  if (path.startsWith("/sectors/")) {
+    const l = open({ sector_id: d.id, country: f.country ?? "" }), some = (list: Row[], size: number) => { const p = page(list, {}, size); return { ...p, items: p.items.map(card) }; };
+    return { ...d, opportunities: some(l.filter((o) => !money(o)), 6), funding: some(l.filter(money), 4) };
+  }
+  if (path === "/gaps") return f.sector ? d.filter((g: Row) => g.sector_code === f.sector || g.industry_code === f.sector) : d;
+  if (path.startsWith("/gaps/")) return { ...d, found: { ...d.found, tenders: open({ sector_id: d.sector_id, category: "procurement" }).length, funding: open({ category: "funding" }).length } };
   if (path.startsWith("/growth/countries/")) return { ...d, open_opportunities: Object.entries(count(open({ country: d.code }), (o) => o.category)).map(([category, n]) => ({ category, open: n })) };
   if (path === "/growth/sectors") return d.map((s: Row) => ({ ...s, open_opportunities: open({ sector_id: s.id, country: f.country ?? "" }).length }));
   if (!Array.isArray(d.items) && ["country", "country_code"].some((k) => f[k] && !kept.q[k])) throw missing(); // saved for another country
