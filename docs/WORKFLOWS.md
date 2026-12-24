@@ -28,7 +28,7 @@ Imported notices that nobody has checked appear as "Unverified lead". With `seco
 | Full service | We also know its rules and official sources. Today that is South Africa |
 | Closed for now | No new merchant accounts. The accounts that exist stay |
 
-Offers that need legal papers follow their own lists, see transport and farming below. The portal tells a merchant what is open in their country while they join.
+Offers that need legal papers follow their own lists, see transport, farming and mining below. The portal tells a merchant what is open in their country while they join.
 
 Someone who leaves before typing the code gets a new one when they sign in. With Google or Apple there is no code when they have confirmed the address, but everyone still gives their age and accepts the terms. Staff join by invitation only. An institution can start straight away, labelled "Institution not confirmed" until staff approve it.
 
@@ -62,7 +62,7 @@ Mentor pages, ideas and group messages belong to the person, so they need no mer
 2. The portal page Sell to Africa shows what is left to do: company page, checks, plan, products.
 3. A reviewer does the four checks in the [Verification policy](VERIFICATION_POLICY.md).
 4. The seller adds products: price or "ask for a price", new or used, smallest order, delivery countries and time, warranty and spare parts.
-5. A person reviews each product in the admin panel under Products from abroad. Nobody can approve for their own organisation. A change to the words, price or delivery sends it back.
+5. A person reviews each product in the admin panel under Offers to check. Nobody can approve for their own organisation. A change to the words, price or delivery sends it back.
 6. Products from African suppliers come first in the product search, then sellers from outside Africa with a label. A page from outside also shows African suppliers of something similar.
 7. The buyer reads what to check before importing, then writes to the seller. The seller can't write first.
 8. Buyer and seller agree the contract, payment and delivery directly. Afrivexis never holds the money.
@@ -70,6 +70,25 @@ Mentor pages, ideas and group messages belong to the person, so they need no mer
 A seller from outside Africa can't post tenders, jobs or news, ask for quotations, or answer a request unless the buyer allowed it.
 
 The switch `international_sellers` stops all of this at once. African suppliers keep their products.
+
+## Industries
+
+An industry is a row in `sectors`. Every industry gets the same page: companies, open work, products, funding, investors, what Africa needs, the industries it depends on, the law and the frauds. Nothing on the page is written in code.
+
+1. **Add one:** admin panel, **Industries**, Add an industry. Then write its page and choose its group. A part of an industry takes the group of its parent.
+2. **Doors** lead to a page of Afrivexis made for that industry, such as Find transport. A door opens only while its feature is on, and never leads to another website.
+3. **Industry facts** hold needs, trade, laws and frauds. Each has an official source and a day to read it again. After that day it is hidden by itself. The tab "To read again" lists what is due in two weeks.
+4. **Registers:** a licence question can name its official register, and buyers see "Look it up" beside the number.
+
+The switch `industry_guides` hides facts and links. `sector_pages` hides the pages.
+
+### Offers that a person looks at first
+
+Health and finance are marked "Our team looks at every offer". Their products and services wait under **Offers to check**, with what to look for, and wait again after each change. It counts for every offer of a company that chose such an industry, so picking another industry for one product does not skip it. Switching it on for an industry holds back every offer that nobody looked at yet.
+
+Medicine is never sold. `app/medicine.py` refuses clear cases while the seller types, and the person refuses the rest. Words can't catch everything, so buyers can report an offer.
+
+Changing a warning or this check needs the permission `rules.manage`. Changing the introduction needs `taxonomy.edit`.
 
 ## Transport companies
 
@@ -101,6 +120,21 @@ Switch: `farming`. South Africa only, until a person has read the law of another
 
 We show the nearest town and never the place of the farm, because animals and equipment get stolen. The words of the law live in the trade rules with the topics `farming` and `farm_help`. The column `produce` says which kinds a rule is about, and an empty list means all. A rule past its check date is hidden until a person reads it again.
 
+## Mining, oil and gas
+
+Switch: `extractives`. South Africa only, until a person has read the law of another country and added its rows to `extractives_requirements`.
+
+1. A company opens a merchant account and chooses Mining, or Oil and gas.
+2. Under **Mining, oil and gas** it adds one advert for each kind of work. The first answer decides the other questions and the papers. It agrees to the rules for this work.
+3. It sends each paper. The steps, the staff desk and the reminders are the same code as for transport and farming, in `app/papers.py`.
+4. In the admin panel, under **Mining, oil and gas**, a reviewer confirms the papers, and then reads the advert. The approve button is there only when every paper is confirmed.
+5. The advert is public while every paper is confirmed, the advert is approved and the company page is public. A change of words, goods or place takes it down until a reviewer has read it again.
+6. Buyers search under **Mining, oil and gas** by industry, kind of work, mineral or fuel, and province. Each page shows which papers were confirmed and what to check before paying. Buyers write to the company, agree the terms and pay it directly.
+
+The page **Rules for mining, oil and gas** holds the papers, the law, how to become a supplier to a mine, and the common frauds. The words live in the trade rules with the topics `extractives`, `extractives_help` and `extractives_fraud`. A rule past its check date is hidden until a person reads it again.
+
+Goods that nobody may offer are in `app/forbidden.py`. To protect another form, call `refuse(field, *texts)` there.
+
 ## African trade rules
 
 1. A supplier says where a product is made, where it delivers, and which certificate of origin it can give.
@@ -113,6 +147,21 @@ We show the nearest town and never the place of the farm, because animals and eq
 The rules live in `trade_areas`, `trade_area_members` and `trade_rules`. The switch is `trade_rules`.
 
 First sources, read on 23 December 2026: the [Department of Trade, Industry and Competition briefing of 17 November 2026](https://www.thedtic.gov.za/wp-content/uploads/PC-Trade-Status-Trade-Relations-Negotiations.-17-Nov-2026.pdf), [SARS on SACU](https://www.sars.gov.za/legal-counsel/international-treaties-agreements/trade-agreements/sacu/), the [AfCFTA rules of origin](https://au-afcfta.org/wp-content/uploads/2024/02/EN-UPDATED-ANNEX-2-JAN-2024.pdf), the [SADC guide](https://www.sadc.int/sites/default/files/2021-08/3._Rules_of_Origin__Exporters_Guide_Manual.pdf) and, for part of the AfCFTA country list, [tralac](https://www.tralac.org/resources/by-region/cfta.html).
+
+## Gaps to fill, and money skills
+
+Our lead quote is "If you consume it, produce it". It stands on the home page and on `/gaps`, and staff change it under Website wording (`home.quote` and `home.quote_text`).
+
+1. A gap is something people buy from abroad, sell raw or still go without. Its page shows the figures, what somebody could make, the jobs it needs, how to start small, what can go wrong, the rules, and money to start with.
+2. It links to suppliers, tenders, funding and rules that are already on Afrivexis, and to a small sum that works out how many sales a month a business needs. What people type there stays on their screen.
+3. A signed-in member can keep a gap as a private idea and work it out in Ideas.
+4. Staff with `gaps.edit` write gaps and facts under Gaps to fill in the admin panel. Only people who may publish pages put a gap on the website or change one that is already there.
+5. Every fact needs an official page, a note on what was checked and a day to look again, at most a year ahead. Two weeks before that day staff get a message. After it the fact is hidden, and a gap without a current figure leaves the website.
+6. An estimate is always called one. We never promise a profit and never say what somebody will earn.
+
+The page `/money` groups the money lessons: manage, run a business, save and invest. The lessons teach how money works. They never name a product to buy, because that would be financial advice, which needs a licence.
+
+The gaps live in `gaps` and `gap_facts`, and the switch is `gaps`. The first trade figures are from the United Nations trade database for 2025, read on 23 December 2026.
 
 ## Quotations
 

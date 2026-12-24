@@ -34,7 +34,7 @@ export type Tone = "good" | "warn" | "bad" | "info" | "plain" | "gold";
 export const GROUPS = { youth: "Young people", women: "Women", first_business: "First-time business owners", township_rural: "Township and rural", disabled_people: "People with disabilities" };
 export const PAY = { paid: "Paid", unpaid: "Unpaid", training: "Training with allowance", volunteer: "Volunteer" };
 export const STAGE = { proposed: "Proposed", funded: "Funded", approved: "Approved", active: "Active", completed: "Completed" };
-export const COMPANY_TYPE = { manufacturer: "Manufacturer", wholesaler: "Wholesaler", distributor: "Distributor", retailer: "Retailer", importer: "Importer", exporter: "Exporter", producer: "Farmer or grower", cooperative: "Cooperative", contractor: "Contractor", professional_services: "Professional services", logistics: "Transport and logistics", technology: "Technology", consultant: "Consultant", support_organisation: "Support organisation", investor: "Investor", training_provider: "Training provider" };
+export const COMPANY_TYPE = { manufacturer: "Manufacturer", wholesaler: "Wholesaler", distributor: "Distributor", retailer: "Retailer", importer: "Importer", exporter: "Exporter", producer: "Farmer or grower", cooperative: "Cooperative", contractor: "Contractor", professional_services: "Professional services", logistics: "Transport and logistics", technology: "Technology", consultant: "Consultant", support_organisation: "Support organisation", investor: "Investor", training_provider: "Training provider", mining: "Mining", oil_gas: "Oil and gas" };
 export const OWNERSHIP = { women_owned: "Women-owned", youth_owned: "Youth-owned", township: "Township", rural: "Rural", cooperative: "Cooperative", disability_owned: "Disability-owned" };
 export const PERSON = { entrepreneur: "Entrepreneur", youth_entrepreneur: "Young entrepreneur", student: "Student", professional: "Professional", job_seeker: "Looking for work", artisan: "Artisan", informal_business: "Informal business", sme: "Small business owner", supplier: "Supplier", buyer: "Buyer", exporter: "Exporter", farmer: "Farmer", investor: "Investor", mentor: "Mentor", researcher: "Researcher", ngo: "NGO worker", government: "Government official" };
 export const INSTITUTION = { government: "Government body", ngo: "NGO", chamber: "Business chamber", funder: "Funder", university: "University or college", support_organisation: "Business support organisation", bank: "Bank", insurer: "Insurer", telecom: "Telecoms company", corporate: "Large company" };
@@ -68,6 +68,8 @@ export const PAPER = { company_registration: "Company registration", tax_status:
 export const INVESTOR = { individual: "Individual investor", angel_group: "Angel group", fund: "Investment fund", corporate: "Company investor", development_finance: "Development finance", diaspora: "Diaspora group", incubator: "Incubator", accelerator: "Accelerator" };
 export const RESULT = { contract_won: "Contract won", sale: "Sale", export_deal: "Export deal", money_raised: "Money raised", jobs_created: "Jobs created", job_found: "Found work", business_registered: "Business registered" };
 export const TOPIC = { money: "Money basics", saving: "Saving", debt: "Debt", banking: "Banking", insurance: "Insurance", business: "Business", digital: "Digital skills", safety: "Staying safe" };
+/** The subjects of our own lessons, in the order of the page. */
+export const LESSON_TOPIC: Record<string, string> = { future: "Shape your future", career: "Start your career", character: "Character and integrity", wellbeing: "Body, mind and soul", living: "Everyday money and skills", start: "Finding and testing an idea", compliance: "Registering and papers", money: "Business money", invest: "Saving and investing", growth: "Growing", tenders: "Tenders" };
 export const STORY = { tutorial: "Tutorial", news: "News", update: "Business update" };
 export const WORK_KIND = { factory: "Factory or plant", warehouse: "Warehouse", road: "Road construction", building: "Building", bridge: "Bridge", water: "Water and sanitation", energy: "Energy and power", mining: "Mining", farm: "Farm", equipment: "Machines and equipment", delivery: "Delivered goods", other: "Other work" };
 export const WORK_STAGE = { site: "Industrial site", under_way: "Work under way", completed: "Completed work" };
@@ -93,6 +95,28 @@ export const UNIT: Record<string, [one: string, many: string]> = { kg: ["kg", "k
 export const QUALITY = { class_1: "Class 1", class_2: "Class 2", class_3: "Class 3", lowest: "Lowest class", unclassified: "Not classed", mixed: "Mixed" };
 export const HARVEST = { once: "Once", weekly: "Every week", monthly: "Every month" };
 export const HANDOVER = { collect: "The buyer collects", deliver: "The farmer delivers", both: "Collect or have it delivered" };
+/** Industries are grouped, so people find theirs. The order is the order on the page. */
+export const AREA: Record<string, string> = { land: "Land and sea", build: "Building and infrastructure", make: "Making and mining", move: "Moving and selling", people: "Health and learning", services: "Services, money and technology" };
+export const FACT = { need: "What Africa needs", trade: "How it trades", law: "What the law asks", fraud: "Frauds to watch for" };
+/** What a mining, oil or gas company does. The legal papers it needs depend on this. */
+export const MINING_WORK = { own_minerals: "Minerals from its own mine", traded_minerals: "Mineral trading", mining_services: "Services for mines", blasting: "Blasting", mine_equipment: "Equipment for mines", precious_work: "Refining, cutting and jewellery making" };
+export const OIL_GAS_WORK = { fuel_bulk: "Fuel in bulk", fuel_station: "Filling station", lpg: "Cooking and heating gas (LPG)", gas_installing: "Gas installation", fuel_storage: "Fuel storage and pipelines", oil_gas_services: "Services for depots, pipelines and rigs" };
+export const EXTRACTIVE_WORK = { ...MINING_WORK, ...OIL_GAS_WORK };
+export const EXTRACTIVE_FIELD = { mining: "Mining", oil_gas: "Oil and gas" };
+export const MINERAL = { coal: "Coal", chrome: "Chrome", manganese: "Manganese", iron_ore: "Iron ore", limestone: "Limestone", sand_stone: "Sand and crushed stone", dimension_stone: "Granite, marble and slate", clay: "Clay", salt: "Salt", gypsum: "Gypsum", phosphate: "Phosphate", fluorspar: "Fluorspar", other_mineral: "Another mineral" };
+export const FUEL = { petrol: "Petrol", diesel: "Diesel", paraffin: "Paraffin", fuel_oil: "Fuel oil", lpg: "Gas (LPG)", crude: "Crude oil" };
+const { crude: _, ...sold } = FUEL, { lpg: __, ...bulk } = sold, { fuel_oil: ___, ...pumped } = sold;
+/** What each kind of work can offer. The same list is in the backend, which refuses anything else. */
+export const EXTRACTIVE_OFFERS: Record<string, Record<string, string>> = {
+  own_minerals: MINERAL, traded_minerals: MINERAL, fuel_bulk: bulk, fuel_station: pumped, lpg: { lpg: FUEL.lpg }, fuel_storage: FUEL,
+  mining_services: { exploration_drilling: "Exploration drilling", surveying: "Surveying", contract_mining: "Contract mining", crushing_screening: "Crushing and screening", washing_processing: "Washing and processing", laboratory: "Laboratory tests", maintenance: "Machine repair and maintenance", rehabilitation: "Repairing the land", safety_training: "Safety training", site_services: "Camps, catering and site services" },
+  mine_equipment: { machines: "Machines", spare_parts: "Spare parts", protective_wear: "Protective clothing and gear", pumps_pipes: "Pumps and pipes", electrical: "Electrical equipment", tools_consumables: "Tools and supplies" },
+  precious_work: { refining: "Refining", jewellery_making: "Jewellery making", diamond_cutting: "Diamond cutting", assaying: "Testing purity" },
+  oil_gas_services: { tank_building: "Building tanks", tank_cleaning: "Cleaning tanks", depot_maintenance: "Depot maintenance", pipeline_work: "Pipeline work", inspection_testing: "Inspection and testing", clean_up: "Cleaning up spills", offshore_support: "Support at sea", laboratory: "Fuel tests", safety_training: "Safety training" },
+};
+export const offerLabels = (activity: string, offers: string[]) => offers.map((x) => EXTRACTIVE_OFFERS[activity]?.[x] ?? x).join(", ");
+export const VOLUME = { tonnes: "tonnes", litres: "litres", cubic_metres: "cubic metres", kilograms: "kilograms" };
+export const EXTRACTIVE_HANDOVER = { collect: "The buyer collects", delivered: "The seller delivers", both: "Collect or have it delivered" };
 export const CURRENCIES = ["ZAR", "USD", "EUR", "GBP", "KES", "NGN", "GHS", "BWP", "NAD", "ZMW", "TZS", "UGX", "RWF", "XOF", "XAF", "EGP", "MAD", "ETB", "CNY", "INR", "JPY", "AED", "TRY", "BRL", "AOA", "BIF", "CDF", "CVE", "DJF", "DZD", "ERN", "GMD", "GNF", "KMF", "LRD", "LSL", "LYD", "MGA", "MRU", "MUR", "MWK", "MZN", "SCR", "SDG", "SLE", "SOS", "SSP", "STN", "SZL", "TND", "ZWG"].map((c) => ({ value: c, label: c }));
 /** Where a merchant's own forms start: its country, and the money used there. */
 export const homeOf = (o: { country_code?: string; international?: boolean } | undefined, countries: { code: string; currency: string }[]) => { const code = o?.international ? undefined : o?.country_code; return { country_code: code, currency: countries.find((c) => c.code === code)?.currency ?? "USD" }; };

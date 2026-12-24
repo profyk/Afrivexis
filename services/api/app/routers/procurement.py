@@ -12,6 +12,7 @@ from pydantic import Field
 from .. import projects as jobs
 from ..context import Ctx, User
 from ..errors import ApiError, conflict, forbidden, invalid, not_found
+from ..forbidden import refuse
 from ..jobs import queue_webhooks
 from ..notify import notify_org
 from ..scam import warnings
@@ -88,6 +89,13 @@ async def _may_quote(ctx: Ctx, r: dict[str, Any], org: UUID) -> None:
             raise forbidden("Finish your company check and your plan before you quote.")
 
 
+def _allowed(body: RfqIn) -> None:
+    """Nobody may ask for things that nobody may offer."""
+    refuse("title", body.title)
+    refuse("description", body.description, body.quality_requirements)
+    refuse("items", *(i.description for i in body.items))
+
+
 async def _children(ctx: Ctx, rid: UUID, body: RfqIn) -> None:
     await ctx.db.run("delete from rfq_items where rfq_id = %(r)s", r=rid)
     await ctx.db.run("delete from rfq_sectors where rfq_id = %(r)s", r=rid)
@@ -109,6 +117,7 @@ async def mine(org: UUID, ctx: User):
 async def create(org: UUID, body: RfqIn, ctx: User, idempotency_key: Annotated[str | None, Header()] = None):
     await ctx.feature("rfqs")
     await ctx.require(org, "rfq.manage")
+    _allowed(body)
     if done := await once(ctx, idempotency_key, f"rfq:{org}", body):
         return done
     row = await ctx.db.insert("rfqs", "id, ref, status", organisation_id=org, created_by=ctx.uid, **body.model_dump(exclude={"items", "sectors"}))
@@ -138,6 +147,7 @@ async def edit(rid: UUID, body: RfqIn, ctx: User):
     r = await _rfq(ctx, rid, buyer=True, lock=True)
     if r["status"] != "draft":
         raise conflict("published", "A published request cannot be changed. Answer a question to clarify it, or cancel it and make a new one.")
+    _allowed(body)
     await ctx.db.update("rfqs", {"id": rid}, body.model_dump(exclude={"items", "sectors"}), "id")
     await _children(ctx, rid, body)
     await ctx.audit("rfq.edited", org=r["organisation_id"], target=("rfq", rid))

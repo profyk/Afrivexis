@@ -5,6 +5,7 @@ Staff change the public website from the admin panel. No developer and no releas
 | What | Where in the admin panel | Who approves |
 |---|---|---|
 | Headlines, contact details, company details, footer | Website wording | Another person who may publish |
+| The letter and support numbers on Shape your future | Website wording, Shape your future | Another person who may publish. Only Profy changes the letter, because it carries Profy's name |
 | Notices across the site | Website wording, Notices | Another person who may publish |
 | Lessons, guides, help pages and new pages | Pages, lessons and legal | Reviewer |
 | Terms, privacy, cookies, PAIA manual and other legal documents | Pages, lessons and legal | Legal and compliance |

@@ -1,6 +1,8 @@
 {
  "home.title": "Connecting Africa to Opportunity",
  "home.intro": "Find tenders, funding and buyers. Show what your business can do. Start with South Africa, with more countries to follow.",
+ "home.quote": "If you consume it, produce it.",
+ "home.quote_text": "Every product we buy from far away is work that somebody here could do. See what is missing, and learn how to start.",
  "home.steps": [
   {
    "text": "Search open tenders, funding and support programmes, each with a link to the original notice.",
@@ -76,5 +78,9 @@
    "text": "Help your official notices reach more people.",
    "title": "Governments and institutions"
   }
- ]
+ ],
+ "future.title": "Shape your future",
+ "future.tagline": "Lay one brick a day. Today it looks like nothing. Come back in a year and see the castle.",
+ "future.letter": "Success isn't handed out by luck. It grows from vision, determination and work, and not only hard work but smart work: learning from your own mistakes, and from other people's.\n\nLay one brick a day. It may look like a waste of time, but come back in a year and you have built a castle. No one can measure how much a tree grows in an hour or a day. It keeps growing bit by bit, and over the years you see it stand tall. The same small action, repeated, becomes something great.\n\n## Change starts with you\nDo the right thing. Hold on to your humanity and your integrity, and have no part in corruption. One good thing you do in a day can change the world. Make it a better place for yourself and for the people you love.\n\nDon't live for other people's approval. Human nature can be good or bad, and chasing validation will keep pulling you down. Always be you.\n\n## Always be teachable\nLearning brings knowledge. Knowledge, built up over time, brings wisdom, and wisdom is enlightenment. Learn something, and evolve.\n\n## Body, mind and soul\nA human being is body, mind and soul. Eat well and stay healthy for your body. Keep learning and improving for your mind. And pray: put God first, and ask Him for guidance.\n\nI did not found this company by my own doing. The help of God was present. His Spirit gave me strength when I was weak, depressed, overwhelmed and tired, and when I felt like giving up. The Spirit kept me going, whatever my situation and circumstances.\n\n## Fight for it\nBeing an entrepreneur isn't easy. You see a future that doesn't exist in the world you live in, and you try to bring it out of your head and into the real world. To other people you may look delusional. It takes sweat, sleepless nights, sacrifices no one sees, determination and never giving up.\n\nThere are challenges in life, and to make it you must fight. Nothing is impossible.",
+ "future.support": "You don't have to carry it alone. In South Africa, call the Suicide Crisis Helpline on [0800 567 567](tel:0800567567), free, day and night. In immediate danger, call [112](tel:112) from a cellphone. In other countries, [findahelpline.com](https://findahelpline.com) lists free helplines."
 }

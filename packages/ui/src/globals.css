@@ -12,6 +12,7 @@
 @theme {
   --color-page: #fff; --color-surface: #fff; --color-head: #06225a; --color-press: #0b4fb3; --color-main: #06225a; --color-tick: #06225a; --color-edge: #7a89a8; --color-on-gold: #0a1a3f;
   --color-ink: #0a1a3f; --color-navy: #06225a; --color-blue: #0b4fb3; --color-sky: #e9f0fb; --color-mist: #f4f7fc; --color-line: #d3dcec; --color-soft: #4d5b78;
+  --color-leave: #b4531f; --color-keep: #0b4fb3; /* the two sides of a comparison, tested for colour blindness */
   --color-gold: #e0a11b; --color-bronze: #855400; --color-sun: #fdf3dc;
   --color-good: #0f6b46; --color-goodbg: #e3f4ec; --color-bad: #a81f2d; --color-badbg: #fdeaec; --color-warn: #7a4b00; --color-warnbg: #fdf1d6;
   --font-head: var(--font-lexend), system-ui, sans-serif;
@@ -23,6 +24,7 @@
     color-scheme: dark;
     --color-page: #0a1428; --color-surface: #121f3b; --color-ink: #e9eefa; --color-head: #cfdcfb; --color-soft: #aab7d4; --color-line: #2c3e66; --color-edge: #7387b3; --color-mist: #0f1a33; --color-sky: #1c2f5a;
     --color-navy: #0e2a66; --color-main: #1f57c3; --color-press: #2f69d8; --color-blue: #8fbaff; --color-tick: #8fbaff;
+    --color-leave: #d9742f; --color-keep: #4f8df0;
     --color-bronze: #f0bf55; --color-sun: #372b10; --color-good: #7fdcb0; --color-goodbg: #113627; --color-bad: #ff9fa8; --color-badbg: #451b23; --color-warn: #f5c969; --color-warnbg: #3a2d0d;
   } }
 }

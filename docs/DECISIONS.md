@@ -6,7 +6,7 @@
 | Expo, Next.js on Vercel, FastAPI on Railway, Supabase, Resend | Profy | Chosen stack |
 | 18 and older, South Africa first, email required | Profy | |
 | Every African country with its flag, for people who join and for where a business is | Profy, 23 December 2026 | Opens joining to all of Africa. Replaces "South Africa only at launch" for accounts |
-| Adverts that need legal papers (transport, farming) stay with the countries whose law we have read, today South Africa | Build, **not confirmed by Profy** | We can only check papers under rules we know |
+| Adverts that need legal papers (transport, farming, mining, oil and gas) stay with the countries whose law we have read, today South Africa | Build, **not confirmed by Profy** | We can only check papers under rules we know |
 | The list holds the 55 members of the African Union, so also the Sahrawi Republic | Build, **not confirmed by Profy** | One public standard. Morocco disputes it and the United Nations lists the area as Western Sahara. Staff can close it under Countries |
 | Staff see private organisation records only with the Owner's approval | Profy | Trust |
 | One owner, who is the only Super Admin. Everyone else joins by invitation, the CEO first | Profy, 23 December 2026 | Replaces the earlier rule of two Super Admins |
@@ -38,6 +38,10 @@
 | African trade rules are part of the products | Profy | Buyers and sellers see what an African agreement may change |
 | We name the agreement, the proof and the official page, and never a duty rate or a promise | Build | The customs office decides, and a wrong rate costs a buyer money |
 | A trade rule that nobody checked again in time is hidden | Build | Old trade advice is worse than none |
+| "If you consume it, produce it" is the lead quote | Profy, 23 December 2026 | "Connecting Africa to Opportunity" stays the slogan |
+| Show the gaps that entrepreneurs can fill, and teach money skills | Profy, 23 December 2026 | People should be producers and not only consumers |
+| Each gap has official figures with a year and a check date, and never a profit | Build | A wrong or old figure can cost somebody their savings |
+| Money lessons teach and never recommend a product | Build | Financial advice needs a licence in South Africa |
 | US$99 a month for that plan | Build, **a guide price Profy has not approved** | A starting point to test. Changed in the admin panel |
 | African buyers write first, and requests for quotation stay with African suppliers unless the buyer says otherwise | Build, **not confirmed by Profy** | No mass selling to small businesses |
 | Pictures and videos get free automatic checks only, and the team looks at every item | Profy, 23 December 2026 | No cost, and no pictures sent to an outside service. Claude and Google SafeSearch were offered |

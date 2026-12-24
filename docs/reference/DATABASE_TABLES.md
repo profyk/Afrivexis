@@ -1,6 +1,6 @@
 # Database tables
 
-Made by `scripts/reference.py`. 166 tables in the private schema `app`. Row-level security is on for every one.
+Made by `scripts/reference.py`. 174 tables in the private schema `app`. Row-level security is on for every one.
 
 ## access_areas
 
@@ -284,6 +284,24 @@ Rules: er_host (update), er_read (select). Indexes: event_registrations_pkey.
 
 Rules: ev_edit (all), ev_read (select). Indexes: events_by_merchant, events_pkey.
 
+## extractives_adverts
+
+`id` uuid required, `organisation_id` uuid required → organisations, `activity` text required, `field` text required, `title` text required, `description` text required, `offers` text[] required, `place` text required, `region_id` uuid → country_regions, `grade` text, `tested_by` text, `monthly_volume` numeric(16,2), `volume_unit` text, `minimum_order` text, `delivery` text, `price_from` numeric(16,2), `currency` character(3), `price_unit` text, `is_public` boolean required, `promised_at` timestamp with time zone, `promised_by` uuid → users, `review_status` text required, `review_note` text, `reviewed_by` uuid → users, `reviewed_at` timestamp with time zone, `created_by` uuid → users, `created_at` timestamp with time zone required, `updated_at` timestamp with time zone required, `search` tsvector
+
+Rules: r (select), w (all). Indexes: extractives_adverts_org, extractives_adverts_pkey, extractives_adverts_queue, extractives_adverts_search.
+
+## extractives_papers
+
+`id` uuid required, `organisation_id` uuid required → organisations, `requirement_code` text required → extractives_requirements, `applies` boolean required, `details` text required, `number` text, `valid_until` date, `file_id` uuid → files, `status` text required, `source` text, `note` text, `confirmed_until` date, `reviewed_by` uuid → users, `reviewed_at` timestamp with time zone, `created_by` uuid required → users, `created_at` timestamp with time zone required
+
+Rules: r (select). Indexes: extractives_paper_confirmed, extractives_paper_waiting, extractives_papers_pkey, extractives_papers_queue.
+
+## extractives_requirements
+
+`code` text required, `country_code` character(2) required → country_config, `rule_code` text required → trade_rules, `activities` text[] required, `title` text required, `ask` text required, `how_to_check` text required, `may_not_apply` boolean required, `sort` integer required, `active` boolean required
+
+Rules: r (select). Indexes: extractives_requirements_pkey.
+
 ## farm_papers
 
 `id` uuid required, `organisation_id` uuid required → organisations, `requirement_code` text required → farm_requirements, `applies` boolean required, `details` text required, `number` text, `valid_until` date, `file_id` uuid → files, `status` text required, `source` text, `note` text, `confirmed_until` date, `reviewed_by` uuid → users, `reviewed_at` timestamp with time zone, `created_by` uuid required → users, `created_at` timestamp with time zone required
@@ -312,13 +330,25 @@ Rules: read_all (select), staff_flags (update). Indexes: feature_flags_pkey.
 
 `id` uuid required, `organisation_id` uuid → organisations, `user_id` uuid → users, `uploaded_by` uuid required → users, `purpose` text required, `path` text required, `filename` text required, `mime` text required, `size_bytes` integer required, `sha256` text required, `scanned_at` timestamp with time zone required, `is_public` boolean required, `created_at` timestamp with time zone required
 
-Rules: files_farming (select), files_read (select), files_transport (select). Indexes: files_path_key, files_pkey.
+Rules: files_extractives (select), files_farming (select), files_read (select), files_transport (select). Indexes: files_path_key, files_pkey.
 
 ## follows
 
 `user_id` uuid required → users, `organisation_id` uuid required → organisations, `created_at` timestamp with time zone required
 
 Rules: own (all). Indexes: follows_pkey.
+
+## gap_facts
+
+`id` uuid required, `gap_id` uuid required → gaps, `kind` text required, `side` text, `label` text required, `amount` numeric, `unit` text, `year` integer, `estimate` boolean required, `detail` text, `source_name` text required, `source_url` text required, `checked_on` date required, `check_again_on` date required, `sort` integer required, `updated_by` uuid → users, `updated_at` timestamp with time zone required
+
+Rules: everyone_reads (select). Indexes: gap_facts_gap, gap_facts_pkey.
+
+## gaps
+
+`id` uuid required, `slug` text required, `sector_id` uuid required → sectors, `country_code` character(2) → country_config, `kind` text required, `title` text required, `summary` text required, `make` text[] required, `jobs` text[] required, `steps` text[] required, `watch_out` text required, `status` text required, `sort` integer required, `updated_by` uuid → users, `created_at` timestamp with time zone required, `updated_at` timestamp with time zone required
+
+Rules: everyone_reads (select). Indexes: gaps_pkey, gaps_sector, gaps_slug_key.
 
 ## group_members
 
@@ -710,15 +740,33 @@ Rules: own_or_team (all). Indexes: saved_opportunities_pkey, saved_personal, sav
 
 Rules: own_or_team (all). Indexes: saved_searches_pkey.
 
+## sector_facts
+
+`id` uuid required, `sector_id` uuid required → sectors, `code` text required, `kind` text required, `country_code` character(2), `title` text required, `body` text required, `source_name` text required, `source_url` text required, `checked_on` date required, `check_again_on` date required, `sort` integer required, `active` boolean required, `updated_by` uuid → users, `updated_at` timestamp with time zone required
+
+Rules: everyone_reads (select). Indexes: sector_facts_code_key, sector_facts_of, sector_facts_pkey.
+
 ## sector_fields
 
-`id` uuid required, `sector_id` uuid required → sectors, `key` text required, `label` text required, `help` text, `kind` text required, `unit` text, `options` text[] required, `filterable` boolean required, `active` boolean required, `sort` integer required
+`id` uuid required, `sector_id` uuid required → sectors, `key` text required, `label` text required, `help` text, `kind` text required, `unit` text, `options` text[] required, `filterable` boolean required, `active` boolean required, `sort` integer required, `register_name` text, `register_url` text
 
 Rules: r (select), w (all). Indexes: sector_fields_key_key, sector_fields_pkey.
 
+## sector_links
+
+`sector_id` uuid required → sectors, `needs_id` uuid required → sectors, `why` text required, `sort` integer required
+
+Rules: everyone_reads (select). Indexes: sector_links_back, sector_links_pkey.
+
+## sector_tools
+
+`id` uuid required, `sector_id` uuid required → sectors, `label` text required, `text` text required, `path` text required, `feature` text → feature_flags, `sort` integer required
+
+Rules: everyone_reads (select). Indexes: sector_tools_pkey, sector_tools_sector_id_path_key.
+
 ## sectors
 
-`id` uuid required, `code` text required, `name` text required, `parent_id` uuid → sectors, `isic` text, `keywords` text[] required, `status` text required, `sort` integer required, `intro` text, `featured` boolean required
+`id` uuid required, `code` text required, `name` text required, `parent_id` uuid → sectors, `isic` text, `keywords` text[] required, `status` text required, `sort` integer required, `intro` text, `featured` boolean required, `area` text required, `caution` text, `check_first` boolean required, `check_guide` text
 
 Rules: read_all (select), staff_sectors (all). Indexes: sectors_code_key, sectors_pkey.
 
