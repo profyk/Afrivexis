@@ -13,7 +13,7 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 30
     environment: ${{ inputs.profile == 'production' && 'production' || 'staging' }}
-    env: { EXPO_TOKEN: "${{ secrets.EXPO_TOKEN }}", PROFILE: "${{ inputs.profile }}", PLATFORM: "${{ inputs.platform }}", SUBMIT: "${{ inputs.submit && inputs.profile == 'production' && '--auto-submit' || '' }}" }
+    env: { EXPO_TOKEN: "${{ secrets.EXPO_TOKEN }}", EXPO_PUBLIC_EAS_PROJECT_ID: "${{ vars.EXPO_PUBLIC_EAS_PROJECT_ID }}", PROFILE: "${{ inputs.profile }}", PLATFORM: "${{ inputs.platform }}", SUBMIT: "${{ inputs.submit && inputs.profile == 'production' && '--auto-submit' || '' }}" }
     steps:
       - run: '[ -n "$EXPO_TOKEN" ] || { echo "::error::Add EXPO_TOKEN first. See docs/DEPLOYMENT.md."; exit 1; }'
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1

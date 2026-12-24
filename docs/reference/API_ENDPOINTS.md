@@ -1,6 +1,6 @@
 # API endpoints
 
-Made by `scripts/reference.py`. 595 endpoints.
+Made by `scripts/reference.py`. 600 endpoints.
 
 ## Admin
 
@@ -622,6 +622,16 @@ Made by `scripts/reference.py`. 595 endpoints.
 | POST | `/api/v1/desk/projects/cases/{cid}` | Decide |
 | POST | `/api/v1/desk/projects/cases/{cid}/second` | A ban needs two people. The second reads the case again and can say no. |
 | POST | `/api/v1/desk/projects/cases/{cid}/appeal` | Decide Appeal |
+
+## Push
+
+| Method | Address | What it does |
+|---|---|---|
+| GET | `/api/v1/me/push` | Phones |
+| PUT | `/api/v1/me/push` | The app calls this when somebody switches notifications on, and each time it opens after that. |
+| PATCH | `/api/v1/me/push/{pid}` | Change |
+| DELETE | `/api/v1/me/push/{pid}` | Remove |
+| POST | `/api/v1/me/push/test` | Sends one notification to every phone of this person, also at night. |
 
 ## Readiness
 

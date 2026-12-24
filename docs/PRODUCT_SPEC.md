@@ -59,6 +59,7 @@
 | Research assistant | `assistant` | On. It lists sources until an AI key is added |
 | API and webhooks | `partner_api` | On |
 | WhatsApp alerts | `whatsapp` | **Off** until a Meta account is connected |
+| Notifications on the phone | `push` | **Off** until Expo, Google and Apple are connected |
 | Paid plans | `billing` | **Off** until a company and payment provider exist |
 | Sponsored placements | `sponsorship` | **Off** |
 

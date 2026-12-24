@@ -16,6 +16,7 @@ The admin panel shows under **System health** which services are connected. A mi
 | Redis | Shared limits | One API copy only | `REDIS_URL` |
 | Sentry | Error reports | Errors only in Railway's log | `SENTRY_DSN` |
 | Expo | Building the app | No app builds | `EXPO_TOKEN` in GitHub |
+| Expo push, Google and Apple | Notifications on phones | The switch can't go on | `EXPO_ACCESS_TOKEN` on the server, see below |
 | Payment provider | Paid plans | Nothing is on sale | Not chosen, not built |
 
 ## Notes
@@ -23,6 +24,16 @@ The admin panel shows under **System health** which services are connected. A mi
 *Payment provider*: when one is chosen, its confirmed payment message calls `invoices.mark_paid` in `services/api/app/invoices.py`. Numbering, PDF and emails then work as they do now.
 
 **Resend.** Confirm your domain first (SPF, DKIM and DMARC). Add the webhook `https://<api>/webhooks/resend`, so addresses that bounce or complain are not written to again. In Supabase, set Resend as the SMTP service for sign-in emails. All emails share one Afrivexis design. Staff change the wording, sender name and footer under **Email design** in the admin panel. The sign-in emails live in `supabase/templates`, see [Deployment](DEPLOYMENT.md).
+
+**Phone notifications.** Built and tested with a stand-in for Expo. Never sent to a real phone. The app gets an address from Expo, the server sends to Expo, and Expo hands over to Google (Android) and Apple (iPhone). Expo and Google charge nothing for this.
+
+1. Make an account and a project at [expo.dev](https://expo.dev). Put the project's number in `EXPO_PUBLIC_EAS_PROJECT_ID`, in Expo's environment variables and as a variable in both GitHub environments.
+2. *Android*, free: make a Firebase project, add an Android app named `com.afrivexis.app` and download `google-services.json`. In Expo, add it as a secret file variable called `GOOGLE_SERVICES_JSON`. In Firebase, make a service account key and upload it in Expo under Credentials, Android, FCM V1.
+3. *iPhone*: needs the Apple membership. Run `eas credentials` once and let Expo make the push key.
+4. In Expo, make an access token and switch on "Enhanced security for push notifications", so nobody else can send in our name. Put the token in `EXPO_ACCESS_TOKEN` on the API and the worker.
+5. Make a `preview` build. In the admin panel, under Features, switch `push` on for staff first. On a real Android phone and a real iPhone press **Send me a test**, with the app open, in the background and closed. Then switch it on for everyone.
+
+What people get: one short line, never the long text, because a locked screen shows it. Nothing at night unless they allow it, at most 20 a day on one phone (`push_rules` in `system_settings`), and nothing after signing out. Security notices have neither limit. When Google or Apple refuses our keys, the job `push` shows it under **System health**.
 
 **Google and Apple sign-in.** Tried only with stand-ins, never with a real account. The apps ask Supabase which ones are on, so a button appears as soon as it is switched on there. Never used for the admin panel. An address that Google or Apple has confirmed needs no code. The return address for both is `https://<supabase project>.supabase.co/auth/v1/callback`.
 

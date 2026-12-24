@@ -31,6 +31,7 @@ def CONNECTIONS(s: Settings) -> list[tuple[str, str, bool, str]]:  # noqa: N802
     return [("Supabase", "Sign-in, database and private files", bool(s.supabase_url and s.supabase_secret_key), "SUPABASE_URL, SUPABASE_SECRET_KEY"), ("Resend", "Sending email", bool(s.resend_api_key), "RESEND_API_KEY"),
             ("Resend events", "Learning about bounced email", bool(s.resend_webhook_secret), "RESEND_WEBHOOK_SECRET"), ("ClamAV", "Checking uploads for viruses", bool(s.clamav_host), "CLAMAV_HOST"),
             ("Mux", "Storing and playing uploaded videos", s.videos_enabled, "MUX_TOKEN_ID, MUX_TOKEN_SECRET, MUX_WEBHOOK_SECRET"),
+            ("Expo", "Notifications on phones", s.push_ready, "EXPO_ACCESS_TOKEN"),
             ("Anthropic", "Written answers from the research assistant", bool(s.anthropic_api_key), "ANTHROPIC_API_KEY"), ("Sentry", "Error reports", bool(s.sentry_dsn), "SENTRY_DSN"), ("Redis", "Shared request limits when several servers run", bool(s.redis_url), "REDIS_URL")]
 
 

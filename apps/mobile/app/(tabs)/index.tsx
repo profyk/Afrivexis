@@ -7,6 +7,7 @@ import { useApp, useLoad } from "@/lib/app";
 import { Btn, Card, From, go, Grid, H2, Note, OppRow, P, Screen, Tile, Weave, WIDE } from "@/lib/ui";
 import { useTheme } from "@/lib/theme";
 import { InviteBar } from "@/lib/invites";
+import { PushBar } from "@/lib/push-ui";
 import { demo } from "@/lib/supabase";
 export default function Home() {
   const { C, s, dark } = useTheme();
@@ -20,7 +21,7 @@ export default function Home() {
       <View style={{ flexDirection: "row", alignItems: "center", gap: 12 }}><View style={{ flex: 1, gap: 6 }}><Text accessibilityRole="header" style={[s.h1, { color: C.white, fontSize: 28, lineHeight: 34 }]}>{me ? `Hello, ${me.display_name.split(" ")[0]}` : site.data?.fields["home.title"] ?? "Connecting Africa to Opportunity"}</Text>{me && <P style={{ color: "#dbe4f5" }}>{site.data?.fields["home.title"] ?? "Connecting Africa to Opportunity"}</P>}</View><Image source={require("../../assets/africa.png")} style={{ width: 118, height: 123 }} accessibilityIgnoresInvertColors accessibilityElementsHidden importantForAccessibility="no" alt="" /></View>
       <View style={{ flexDirection: "row", gap: 8, maxWidth: 620 }}><TextInput accessibilityLabel={t("home.search")} placeholder={t("home.search")} placeholderTextColor={C.hint} style={[s.input, { flex: 1, minWidth: 0, borderColor: dark ? C.edge : C.white }]} value={q} onChangeText={setQ} returnKeyType="search" onSubmitEditing={find} /><Btn kind="gold" onPress={find}>{t("act.search")}</Btn></View></View></View><Weave /></View>;
   return <Screen wide top={top} title={t("nav.home")} from={latest}>{here && <StatusBar style={demo ? "dark" : "light"} />}
-    {site.data?.notices.map((n: Row) => <Note key={n.id} tone={n.level === "info" ? "info" : "warn"} title={n.title}>{n.body}</Note>)}<InviteBar />
+    {site.data?.notices.map((n: Row) => <Note key={n.id} tone={n.level === "info" ? "info" : "warn"} title={n.title}>{n.body}</Note>)}<InviteBar /><PushBar />
     {signedIn !== false && <View style={{ gap: 10 }}><H2>Your next steps</H2>{wait ? <ActivityIndicator accessibilityLabel="Loading" color={C.head} style={{ minHeight: 120 }} /> : <Grid tablet={steps.length}>{steps.map((x) => <Card key={x.key} style={{ alignItems: "center", flexGrow: 1 }} tile={<Tile icon={x.icon} look={x.look} />} onPress={() => go(x.to)}><P bold>{x.title}</P><P soft lines={2}>{x.text}</P></Card>)}</Grid>}</View>}
     {signedIn === false && <Card tile={<Tile icon="bulb-outline" look="gold" />} style={{ alignItems: "center" }} onPress={() => router.push("/learn")}><P bold>{t("home.new")}</P><P soft>Short lessons in plain words.</P></Card>}
     <View style={{ gap: 10 }}><H2>Find</H2><Grid tablet={3} phone={2}>{Object.entries(CATEGORY).map(([k, l]) => <Card key={k} style={{ flexDirection: "column", flexGrow: 1 }} tile={<Tile {...categoryLook(k)} />} onPress={() => router.push({ pathname: "/opportunities", params: { category: k } })}><P bold>{l}</P></Card>)}</Grid></View>
