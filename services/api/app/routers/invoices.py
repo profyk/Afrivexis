@@ -6,7 +6,8 @@ from uuid import UUID
 from fastapi import APIRouter, Response
 from pydantic import EmailStr, Field, StringConstraints, field_validator
 
-from .. import invoices
+from .. import invoices, payments
+from ..config import settings
 from ..context import Ctx, User
 from ..errors import conflict, invalid, not_found
 from ..notify import security_mail
@@ -78,7 +79,8 @@ async def _one(ctx: Ctx, iid: UUID) -> dict[str, Any]:
 @router.get("/invoices/{iid}")
 async def one(iid: UUID, ctx: User):
     inv = await _one(ctx, iid)
-    return {**await invoices.view(ctx.db, inv), "organisation_id": inv["organisation_id"]}
+    mine = inv["user_id"] == ctx.uid or bool(inv["organisation_id"] and await ctx.can(inv["organisation_id"], "billing.manage"))
+    return {**await invoices.view(ctx.db, inv), "organisation_id": inv["organisation_id"], "pay_online": mine and payments.payable(inv), "for_plan": bool(inv["subscription_id"]), "test": settings().payments_test}
 
 
 @router.get("/invoices/{iid}/pdf")
@@ -157,10 +159,11 @@ async def staff_one(iid: UUID, ctx: User):
     inv = await _one(ctx, iid)
     d, vat = await invoices.rules(ctx.db)
     async with ctx.db.system() as db:
+        payment = await db.val("select id from payments where invoice_id = %(i)s and status = 'paid' order by settled desc limit 1", i=iid)
         history = await db.all("select a.action, a.reason, a.created_at, u.display_name as actor from audit_logs a left join users u on u.id = a.actor_id where a.target_type = 'invoice' and a.target_id = %(i)s order by a.id", i=str(iid))
         emails = await db.all("select t.name, e.status, e.created_at, e.sent_at from email_outbox e left join email_templates t on t.key = e.template where e.invoice_id = %(i)s order by e.created_at", i=iid)
     draft = inv["status"] == "draft"
-    return {"paper": await invoices.view(ctx.db, inv), "blockers": invoices.blockers(inv, d, vat, await invoices.buyer(ctx.db, inv)) if draft else [], "history": history, "emails": emails,
+    return {"paper": await invoices.view(ctx.db, inv), "payment": payment, "blockers": invoices.blockers(inv, d, vat, await invoices.buyer(ctx.db, inv)) if draft else [], "history": history, "emails": emails,
             "row": {k: inv[k] for k in ("id", "kind", "status", "source", "hold", "organisation_id", "user_id", "currency", "lines", "period_start", "period_end", "vat_mode", "vat_reason", "total_minor", "credited_minor", "paid_how", "paid_reference", "sent_count")}}
 
 
@@ -299,6 +302,8 @@ async def not_paid(iid: UUID, body: WhyIn, ctx: User):
     """Takes back a payment that was recorded by mistake."""
     await ctx.require_staff("invoices.manage")
     async with ctx.db.system() as db:
+        if await db.val("select 1 from payments where invoice_id = %(i)s and status = 'paid'", i=iid):
+            raise conflict("paid_online", "This invoice was paid online, so the money is there. To give it back, open the payment and choose Refund.")
         inv = await db.one("update invoices set status = 'issued', paid_on = null, paid_how = null, paid_reference = null, paid_by = null where id = %(i)s and status = 'paid' returning organisation_id", i=iid)
         if not inv:
             raise conflict("not_paid", "No payment is recorded for this invoice.")
@@ -314,6 +319,9 @@ class CreditIn(In):
 @desk.post("/{iid}/credit", status_code=201)
 async def credit(iid: UUID, body: CreditIn, ctx: User):
     await ctx.require_staff("invoices.manage")
+    async with ctx.db.system() as db:
+        if (p := await db.one("select * from payments where invoice_id = %(i)s and status = 'paid' and settled", i=iid)) and await payments.unreturned(db, p):
+            raise conflict("paid_online", "This invoice was paid online. Open the payment and choose Refund: that makes the credit note and sends the money back.")
     row = await invoices.credit(ctx.db, iid, body.amount_minor, body.note, ctx.uid)
     await ctx.audit("invoice.credited", org=row["organisation_id"], target=("invoice", iid), changes={"credit_note": row["number"], "amount_minor": row["total_minor"]}, reason=body.note)
     return {"id": row["id"], "number": row["number"]}

@@ -1,11 +1,12 @@
 "use client";
 import Link from "@afrivexis/ui/link";
 import { useState } from "react";
-import { day, moment, money, opts, ORG_KIND, ORG_ROLE, plural, words, type Field, type PageOf, type Row } from "@afrivexis/shared";
+import { day, moment, opts, ORG_KIND, ORG_ROLE, plural, words, type Field, type PageOf, type Row } from "@afrivexis/shared";
 import { FormButton, Head } from "@afrivexis/ui/area";
 import { Act, Modal, useApp, useLoad, View } from "@afrivexis/ui/client";
 import { Form } from "@afrivexis/ui/form";
 import { InvoiceList, InvoicePage } from "@afrivexis/ui/invoices";
+import { PlanDone, PlanPage } from "@afrivexis/ui/plan";
 import type { OrgProps } from "./org";
 import { Badge, Empty, Facts, Note, Status } from "@afrivexis/ui/ui";
 
@@ -17,9 +18,10 @@ export function Team({ org, can }: OrgProps) {
     {!!d.join_requests.length && <section className="mt-10"><h2>People who asked to join</h2><ul className="rows mt-2">{d.join_requests.map((j: Row) => <li key={j.id} className="flex flex-wrap items-center justify-between gap-3 py-4"><div><p className="font-semibold">{j.display_name}</p><p>{j.message}</p></div><div className="flex gap-2"><FormButton className="btn btn-main btn-small" label="Let them in" fields={[roles]} start={{ roles: ["readonly"] }} send={async (v) => { await api(`${url}/join-requests/${j.id}`, { method: "POST", body: { ...v, approve: true } }); l.reload(); }} /><Act className="btn btn-line btn-small" run={async () => { await api(`${url}/join-requests/${j.id}`, { method: "POST", body: { approve: false } }); l.reload(); }}>No</Act></div></li>)}</ul></section>}
     {!!d.invitations.length && <section className="mt-10"><h2>Open invitations</h2><ul className="rows mt-2">{d.invitations.map((i: Row) => <li key={i.id} className="flex flex-wrap items-center justify-between gap-3 py-3"><span>{i.email} <span className="text-soft">as {i.role_codes.map(role).join(", ")}, until {day(i.expires_at)}</span></span><Act className="btn btn-line btn-small" run={async () => { await api(`${url}/invitations/${i.id}`, { method: "DELETE" }); l.reload(); }}>Cancel</Act></li>)}</ul></section>}</>}</View></>;
 }
-export function Plan({ org }: OrgProps) {
-  const l = useLoad(`/organisations/${org}/billing`);
-  return <><Head title="Plan" /><View from={l}>{(d) => <><h2>{d.plan.name}</h2><p className="text-soft">{d.plan.description}</p><p className="mt-2 font-semibold">{d.plan.price_minor === null ? "Price agreed with you" : d.plan.price_minor === 0 ? "Free" : `${money(d.plan.price_minor / 100, d.plan.currency)} a month`}</p>{d.subscription && <p>Since {day(d.subscription.starts_at)}{d.subscription.ends_at && `, until ${day(d.subscription.ends_at)}`}</p>}<div className="mt-6"><Facts items={d.limits.map((x: Row) => [x.label, x.key === "members" ? `${d.used.members} of ${x.value} used` : x.key === "open_bids" ? `${d.used.open_bids} of ${x.value} used` : x.key === "video_uploads" ? `${d.used.videos} of ${x.value} used` : x.key === "video_links" ? `${d.used.links} of ${x.value} used` : x.value === 1 ? "Included" : x.value])} /></div><p className="mt-6"><Link className="link" href={`/orgs/${org}/invoices`}>See your invoices</Link></p>{!d.payments_open && <div className="mt-8"><Note title="Paid plans are not on sale yet">Nobody is charged today. <Link className="link" href="/pricing">See the plans</Link> or <Link className="link" href="/contact?topic=partnership">ask for a pilot</Link>.</Note></div>}</>}</View></>;
+const USED: Record<string, string> = { members: "members", open_bids: "open_bids", video_uploads: "videos", video_links: "links" };
+export function Plan({ org, can, path }: OrgProps) {
+  const at = `/orgs/${org}`, invoices = `${at}/invoices`;
+  return path[0] === "done" ? <PlanDone plan={`${at}/plan`} invoices={invoices} /> : <PlanPage from={`/organisations/${org}/billing`} act={`/organisations/${org}/plan`} invoices={invoices} edit={can("billing.manage")} used={(x, d) => USED[x.key] && `${d.used[USED[x.key]]} of ${x.value} used`} />;
 }
 export function Invoices({ org, can, path }: OrgProps) { return path[0] ? <InvoicePage id={path[0]} back={`/orgs/${org}/invoices`} /> : <InvoiceList api={`/organisations/${org}`} at={`/orgs/${org}/invoices`} edit={can("billing.manage")} />; }
 const SCOPES = { "opportunities:read": "Read opportunities", "companies:read": "Read public company pages", "notices:write": "Post official notices" };

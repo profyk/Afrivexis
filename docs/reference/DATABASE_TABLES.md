@@ -1,6 +1,6 @@
 # Database tables
 
-Made by `scripts/reference.py`. 182 tables in the private schema `app`. Row-level security is on for every one.
+Made by `scripts/reference.py`. 185 tables in the private schema `app`. Row-level security is on for every one.
 
 ## access_areas
 
@@ -602,6 +602,18 @@ Rules: org_edit (update), org_read (select). Indexes: company_order, organisatio
 
 Rules: partner_rw (all). Indexes: partners_pkey.
 
+## payment_cards
+
+`id` uuid required, `user_id` uuid → users, `organisation_id` uuid → organisations, `token` text required, `email` text required, `signature` text, `brand` text, `last4` text, `exp_month` integer, `exp_year` integer, `bank` text, `added_by` uuid → users, `created_at` timestamp with time zone required, `removed_at` timestamp with time zone
+
+Rules: none, so only the system can reach it. Indexes: one_card_org, one_card_user, payment_cards_pkey.
+
+## payments
+
+`id` uuid required, `reference` text required, `test` boolean required, `purpose` text required, `origin` text required, `user_id` uuid → users, `organisation_id` uuid → organisations, `started_by` uuid → users, `invoice_id` uuid → invoices, `subscription_id` uuid → subscriptions, `plan_code` text → subscription_plans, `billing_interval` text, `price_minor` integer, `line` jsonb, `period_start` date, `period_end` date, `keep_card` boolean required, `amount_minor` bigint required, `currency` character(3) required, `checkout_url` text, `status` text required, `failure` text, `received_minor` bigint, `fee_minor` bigint, `channel` text, `provider_id` text, `paid_at` timestamp with time zone, `settled` boolean required, `problem` text, `dispute` text, `dispute_due` timestamp with time zone, `created_at` timestamp with time zone required, `updated_at` timestamp with time zone required
+
+Rules: r (select). Indexes: payments_day, payments_invoice, payments_look, payments_open, payments_org, payments_pkey, payments_reference_key, payments_subscription, payments_user.
+
 ## permissions
 
 `code` text required, `scope` text required, `description` text required, `read_only` boolean required, `international` boolean required, `area` text → access_areas, `regional` boolean required, `owner_only` boolean required
@@ -691,6 +703,12 @@ Rules: r (select), w (all). Indexes: readiness_items_pkey.
 `id` uuid required, `user_id` uuid required → users, `code_hash` text required, `created_at` timestamp with time zone required, `used_at` timestamp with time zone
 
 Rules: none, so only the system can reach it. Indexes: recovery_codes_code_hash_key, recovery_codes_pkey, recovery_codes_user.
+
+## refunds
+
+`id` uuid required, `payment_id` uuid required → payments, `credit_note_id` uuid → invoices, `reference` text required, `amount_minor` bigint required, `reason` text required, `kind` text required, `status` text required, `failure` text, `asked_by` uuid → users, `checked_at` timestamp with time zone, `created_at` timestamp with time zone required, `updated_at` timestamp with time zone required
+
+Rules: r (select). Indexes: refunds_note, refunds_open, refunds_payment, refunds_pkey, refunds_reference_key.
 
 ## refused_media
 
@@ -934,7 +952,7 @@ Rules: read_all (select), staff_plans (update). Indexes: subscription_plans_pkey
 
 ## subscriptions
 
-`id` uuid required, `user_id` uuid → users, `organisation_id` uuid → organisations, `plan_code` text required → subscription_plans, `status` text required, `origin` text required, `note` text, `starts_at` timestamp with time zone required, `ends_at` timestamp with time zone, `granted_by` uuid → users, `billing_interval` text required, `founding_number` integer, `locked_price_minor` integer, `locked_currency` character(3)
+`id` uuid required, `user_id` uuid → users, `organisation_id` uuid → organisations, `plan_code` text required → subscription_plans, `status` text required, `origin` text required, `note` text, `starts_at` timestamp with time zone required, `ends_at` timestamp with time zone, `granted_by` uuid → users, `billing_interval` text required, `founding_number` integer, `locked_price_minor` integer, `locked_currency` character(3), `auto_renew` boolean required, `card_id` uuid → payment_cards, `cancelled_at` timestamp with time zone, `renewal_notice_for` date
 
 Rules: sub_read (select). Indexes: one_sub_org, one_sub_user, subscriptions_founding_number_key, subscriptions_pkey.
 

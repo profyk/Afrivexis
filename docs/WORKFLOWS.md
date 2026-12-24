@@ -239,14 +239,28 @@ Afrivexis sends these to merchants and members for paid plans and paid services.
 1. **Before the first one:** the owner fills in the registered company name, registration number, address and bank account under **Invoices, Company and bank details**, and sets VAT with the prices. Until then a draft can be made and looked at, but not sent. Nothing is filled in for you.
 2. **Draft:** a finance manager makes one by hand, or with "Make invoice" beside a plan holder. A draft can be changed or deleted.
 3. **Sent:** it gets the next number (`AFX-2026-00001`, no gaps), goes out by email with the PDF, and appears in the merchant portal or the member's account. From then on nobody can change or delete it, and the database refuses it too.
-4. **Paid:** the member pays by bank transfer with the invoice number as reference. Staff record the date and how it was paid, and the member gets an email.
-5. **Wrong or refunded:** a credit note with its own number (`AFX-CN-2026-00001`) corrects all or part of it. The refund itself is made at the bank.
+4. **Paid:** the member pays online, and the invoice is marked by itself. Or by bank transfer with the invoice number as reference: then staff record the date and how it was paid. The member gets an email.
+5. **Wrong or refunded:** a credit note with its own number (`AFX-CN-2026-00001`) corrects all or part of it. For an online payment, staff refund it under **Payments**, which makes the credit note too. Otherwise the refund is made at the bank.
 
 The heading is "Tax invoice" with VAT shown only when Afrivexis is registered for VAT. Otherwise it is "Invoice", with a line that says no VAT is charged.
 
 Only the owner, the CEO and the finance manager can open the invoice desk. Only the owner can change the bank details, after signing in again, and gets a security email about it. In an organisation, only people who may see its plan can open its invoices.
 
-Once plans are on sale and paid through a provider, a worker makes the renewal invoices each hour. Anything unclear stays a draft for a person to check.
+Once plans are on sale, a worker makes the renewal invoices each hour. Anything unclear stays a draft for a person to check.
+
+## Paying online
+
+Members and merchants pay Afrivexis for plans and invoices on the page of Paystack. We never see a card number. Money between merchants and their clients never passes through us.
+
+1. **Choose:** on the page **Plan**, a member picks a plan, a month or a year, and whether the next payments come from the card. The full price with VAT and what happens after it stand above the button. In an organisation, only people who look after its payments can buy.
+2. **Pay:** by card, or from the bank when the card isn't kept. The plan starts when Paystack confirms the payment to our backend, never because a browser says so.
+3. **Renew:** the same amount as last time, never more. A year's plan gets an email 14 days before. If the card is refused, we tell the member and try again after 1, 2 and 3 days. People who pay by hand get an invoice and a reminder.
+4. **Not paid:** seven days after the due date the plan ends, the invoice is cancelled with a credit note, and the member owes nothing.
+5. **Stop:** any time, on the same page. The plan works until the paid time is over.
+6. **Money back:** within seven days of buying, the member takes all of it back without asking us. Later refunds are decided by staff, up to one year after the payment.
+7. **Something doesn't match**, for example a second payment for one invoice: the money is recorded and shown under **Payments, Need a person**. Staff refund it, or solve it with a reason.
+
+A member who asks the bank for the money back opens a dispute. Staff see the last day to answer, and answer in Paystack. The phone app shows no prices or buy buttons, because of the rules of the app stores.
 
 ## Invoices from merchants to their clients
 

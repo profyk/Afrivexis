@@ -11,6 +11,7 @@
 | Harmful files | File type check, virus scan, private storage, links that expire. Uploads stay off without a scanner |
 | Pictures and videos from members | Each picture is read and drawn again, so the original file, its hidden details and the place it was taken are never kept. A person looks before the public does. Videos stay with YouTube, Vimeo or Mux and load only after a press |
 | Script in a page | Strict content security policy with a one-time code, simple formatting only |
+| Someone pretends to have paid | Paystack's messages need a signature, and we ask Paystack itself about every payment before a plan starts. Amount and currency must match. Card numbers never reach us, and the token of a saved card is out of reach for every member and every page |
 | Webhooks aimed at our own systems | Only public https addresses, checked again at the moment of sending |
 | False events from providers | Signature and time are checked, repeats are ignored |
 | Flooding | Limits per session, per address and per action, and a limit on body size |

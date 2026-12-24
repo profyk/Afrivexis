@@ -12,7 +12,7 @@ from uuid import UUID
 
 from fastapi import APIRouter, Header, Query, Request
 
-from .. import mux
+from .. import mux, payments, paystack
 from ..config import Settings, settings
 from ..context import Ctx, Public, User
 from ..db import transaction
@@ -30,6 +30,7 @@ inbound = APIRouter(prefix="/webhooks", include_in_schema=False)
 def CONNECTIONS(s: Settings) -> list[tuple[str, str, bool, str]]:  # noqa: N802
     return [("Supabase", "Sign-in, database and private files", bool(s.supabase_url and s.supabase_secret_key), "SUPABASE_URL, SUPABASE_SECRET_KEY"), ("Resend", "Sending email", bool(s.resend_api_key), "RESEND_API_KEY"),
             ("Resend events", "Learning about bounced email", bool(s.resend_webhook_secret), "RESEND_WEBHOOK_SECRET"), ("ClamAV", "Checking uploads for viruses", bool(s.clamav_host), "CLAMAV_HOST"),
+            ("Paystack", "Taking online payments", s.payments_ready, "PAYSTACK_SECRET_KEY, PAYSTACK_WEBHOOK_SECRET"),
             ("Mux", "Storing and playing uploaded videos", s.videos_enabled, "MUX_TOKEN_ID, MUX_TOKEN_SECRET, MUX_WEBHOOK_SECRET"),
             ("Expo", "Notifications on phones", s.push_ready, "EXPO_ACCESS_TOKEN"),
             ("Anthropic", "Written answers from the research assistant", bool(s.anthropic_api_key), "ANTHROPIC_API_KEY"), ("Sentry", "Error reports", bool(s.sentry_dsn), "SENTRY_DSN"), ("Redis", "Shared request limits when several servers run", bool(s.redis_url), "REDIS_URL")]
@@ -120,7 +121,7 @@ async def drop_hook(org: UUID, wid: UUID, ctx: User):
     return {"ok": True}
 
 
-# ---------- Billing (view only until a payment provider is chosen) ----------
+# ---------- The plan of an organisation. Buying and stopping it is in routers/payments.py ----------
 @router.get("/organisations/{org}/billing")
 async def billing(org: UUID, ctx: User):
     await ctx.require(org, "billing.read")
@@ -129,7 +130,7 @@ async def billing(org: UUID, ctx: User):
     async with ctx.db.system() as db:
         used = await db.one("select (select count(*) from organisation_members where organisation_id = %(o)s and status = 'active') as members, (select count(*) from bids where organisation_id = %(o)s and stage in ('deciding','preparing','ready')) as open_bids, (select count(*) from media where organisation_id = %(o)s and provider = 'mux') as videos, (select count(*) from media where organisation_id = %(o)s and provider in ('youtube','vimeo') and project_id is null) as links", o=org)
     return {"plan": await ctx.db.one("select * from subscription_plans where code = %(c)s", c=code), "subscription": sub, "limits": await ctx.db.all("select key, value, label from plan_entitlements where plan_code = %(c)s and (key <> 'video_uploads' or %(v)s) order by label", c=code, v=settings().videos_enabled), "used": used,
-            "payments_open": bool(await ctx.db.val("select enabled from feature_flags where key = 'billing'"))}
+            "payments_open": bool(await ctx.db.val("select enabled from feature_flags where key = 'billing'")), "pay": await payments.state(ctx.db, org, None)}
 
 
 # ---------- Partner API ----------
@@ -207,6 +208,27 @@ async def mux_events(request: Request) -> dict[str, Any]:
             await db.run("delete from media where id = %(i)s", i=m["id"])
             title, body = "Your video was not saved", f"{m['about']}. " + (f"Videos can be up to {most} minutes long." if seconds > most * 60 else "The file could not be read. Try again with an MP4 file.")
         await notify_org(db, m["organisation_id"], "company.edit", "work", title, body, "/portal/posts")
+    return {"ok": True}
+
+
+@inbound.post("/paystack")
+async def paystack_events(request: Request) -> dict[str, Any]:
+    """Paystack says that something happened. We never take its word for the amount: we ask Paystack ourselves. Doing that twice changes nothing, so repeated messages are harmless."""
+    if not settings().payments_ready:
+        raise not_found("This page")
+    raw = await request.body()
+    paystack.check(request.headers, raw)
+    event: dict[str, Any] = json.loads(raw)
+    kind, data = str(event.get("event")), event.get("data") or {}
+    try:
+        if kind == "charge.success":
+            await payments.look(str(data.get("reference")))
+        elif kind.startswith("refund."):
+            await payments.look_refunds(str(data.get("transaction_reference")), data.get("refund_reference"))
+        elif kind.startswith("charge.dispute."):
+            await payments.disputed(kind, data)
+    except paystack.Unsure as e:
+        raise ApiError(503, "try_again", "Please send this again later.") from e
     return {"ok": True}
 
 

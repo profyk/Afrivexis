@@ -11,7 +11,7 @@
 | 4 Quotations and bids | Done. File upload waits for a scanner |
 | 5 Entrepreneur journey, skills, mentors, impact | Done |
 | 6 Research, funding, assistant | Done. Written answers need a key |
-| 7 Programmes, events, API, webhooks | Done. Payments not built |
+| 7 Programmes, events, API, webhooks | Done. Payments built, off |
 | 8 Tests, security, documents | Done on test computers. Launch steps remain |
 
 Added on top: one owner with staff by invitation, roles by region, a help desk with chat, one email design, offices and workforce, publishing without code, investor pages and due diligence, official publishers, sponsored campaigns, tender readiness, WhatsApp alerts, phone notifications, scam warnings, results, five languages, manufacturing and logistics details, and the phone app.
@@ -23,7 +23,7 @@ Added on top: one owner with staff by invitation, roles by region, a help desk w
 3. **Phone notifications** on real phones. Built, waiting for the Expo, Google and Apple accounts, see [Integrations](INTEGRATIONS.md).
 4. **File upload** with a virus scanner.
 5. **Analytics** that respects privacy, and an error report service.
-6. **Payments**, after the company, VAT decision and refund rules.
+6. **Open the payments**, built and switched off: company, VAT decision, terms and a Paystack account.
 7. **Investor introductions**, after the lawyer's answer.
 
 ## Later, when people ask for it

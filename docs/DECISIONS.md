@@ -65,6 +65,8 @@
 | Transport companies are public only after a person confirmed their legal papers | Build, **not confirmed by Profy** | A false or missing paper can cost a client the load, or a life. The staff work is the price |
 | South African transport companies may advertise routes to any country. Companies from other countries wait until their own law is read | Build, **not confirmed by Profy** | Air and sea cargo crosses borders by nature, but we can only check papers under rules we have read |
 | Unions and labour agreements are named as rules, never as support | Build | Nobody may think that a union backs a company |
+| Paystack for online payments | Build, **not confirmed by Profy** | Lower fees than Payfast for cards, no fee for payouts, and it can take renewals from a saved card |
+| All of the money back within seven days, and an unpaid plan ends without a debt | Build, **not confirmed by Profy** | The law on buying online gives consumers seven days. Chasing R99 costs more than it brings |
 | No sales inside the phone app | Build | Store rules on subscriptions |
 | No codes by text message | Build | Phone numbers can be taken over |
 | Match scores show reasons and never a chance of winning | Build | Nobody can know that chance |

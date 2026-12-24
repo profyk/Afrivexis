@@ -15,8 +15,10 @@ from ..errors import conflict, forbidden, invalid, not_found
 from ..invoices import missing
 from ..invoices import rules as invoice_rules
 from ..notify import notify, notify_org
+from ..payments import can_sell
 from .common import In, Page, Reason, Short, Size
 from .integrations import CONNECTIONS
+from .payments import LOOK
 from .stories import WAITING
 
 router = APIRouter(prefix="/admin", tags=["admin"])
@@ -35,6 +37,7 @@ NUMBERS = {
     "stale_opportunities": ("opps.edit", "select count(*) from opportunities where status in ('verified_active','unverified_lead') and coalesce(last_checked_at, captured_at) < now() - interval '14 days' and (closes_at is null or closes_at > now()) and {c:country_code}"),
 }
 QUEUES = {
+    "payments": ("invoices.manage", f"select count(*) from payments p where {LOOK}"),  # noqa: S608
     "invoices": ("invoices.manage", "select count(*) from invoices where status = 'draft' and hold is not null"),
     "opportunities": ("opps.publish", "select count(*) from opportunities where status = 'under_review' and {c:country_code}"),
     "verification": ("verify.decide", "select count(*) from verification_cases where status in ('submitted','in_review') and {c:app.org_country(organisation_id)}"),
@@ -442,6 +445,10 @@ async def flag(key: str, body: FlagIn, ctx: User):
                 raise conflict("vat_undecided", "Decide first whether prices include VAT, on the plans page.")
             if gaps := missing(*await invoice_rules(ctx.db)):
                 raise conflict("invoices_not_ready", "Members who pay need an invoice. On the invoices page, fill in " + ", ".join(gaps) + ".")
+            if not settings().payments_ready:
+                raise conflict("payments_not_ready", "Nobody could pay yet. The Payments page says what the server still needs.")
+            if not any(can_sell(p) for p in await db.all("select * from subscription_plans")):
+                raise conflict("no_plan_to_sell", "Every price is still marked as untested. Edit a plan on the plans page and take that mark away.")
     if not await ctx.db.update("feature_flags", {"key": key}, {"enabled": body.enabled, "staff_preview": body.staff_preview, "updated_by": ctx.uid}, "key"):
         raise not_found("This feature")
     await ctx.audit("feature.switched", target=("feature", key), changes={"enabled": body.enabled, "staff_preview": body.staff_preview}, reason=body.reason)

@@ -6,6 +6,7 @@ import { FormButton, Head } from "./area";
 import { Act, useApp, useLoad, View } from "./client";
 import { API } from "./lib/env";
 import { supabase } from "./lib/supabase";
+import { PayInvoice } from "./plan";
 import { Badge, Empty, Facts } from "./ui";
 
 export function InvoiceBadge({ i }: { i: Row }) { const s = INVOICE_STATUS[i.kind === "credit_note" ? "credit_note" : i.status]; return <Badge tone={s.tone}>{s.label}</Badge>; }
@@ -47,5 +48,5 @@ export function InvoiceList({ api: base, at, edit = true }: { api: string; at: s
 }
 export function InvoicePage({ id, back }: { id: string; back: string }) {
   const l = useLoad(`/invoices/${id}`);
-  return <View from={l}>{(v) => <><Head title={`${v.title} ${v.number}`}><Link className="btn btn-line" href={back}>All invoices</Link><PdfButton id={id} /></Head><InvoicePaper v={v} />{!!v.credit_notes.length && <section className="mt-8"><h2>Credit notes</h2><ul className="rows mt-2 max-w-3xl">{v.credit_notes.map((c: Row) => <li key={c.id} className="flex flex-wrap justify-between gap-3 py-3"><Link className="link" href={`${back}/${c.id}`}>{c.number}</Link><span>{c.reason}</span><span className="font-semibold tabular-nums">{c.total}</span></li>)}</ul></section>}{v.credits && <p className="mt-6"><Link className="link" href={`${back}/${v.credits}`}>See the invoice it belongs to</Link></p>}<p className="mt-6 text-soft">Something wrong? <Link className="link" href="/support">Ask our support team</Link></p></>}</View>;
+  return <View from={l}>{(v) => <><Head title={`${v.title} ${v.number}`}><Link className="btn btn-line" href={back}>All invoices</Link><PdfButton id={id} /></Head><PayInvoice v={v} id={id} /><InvoicePaper v={v} />{!!v.credit_notes.length && <section className="mt-8"><h2>Credit notes</h2><ul className="rows mt-2 max-w-3xl">{v.credit_notes.map((c: Row) => <li key={c.id} className="flex flex-wrap justify-between gap-3 py-3"><Link className="link" href={`${back}/${c.id}`}>{c.number}</Link><span>{c.reason}</span><span className="font-semibold tabular-nums">{c.total}</span></li>)}</ul></section>}{v.credits && <p className="mt-6"><Link className="link" href={`${back}/${v.credits}`}>See the invoice it belongs to</Link></p>}<p className="mt-6 text-soft">Something wrong? <Link className="link" href="/support">Ask our support team</Link></p></>}</View>;
 }

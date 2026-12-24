@@ -60,7 +60,7 @@
 | API and webhooks | `partner_api` | On |
 | WhatsApp alerts | `whatsapp` | **Off** until a Meta account is connected |
 | Notifications on the phone | `push` | **Off** until Expo, Google and Apple are connected |
-| Paid plans | `billing` | **Off** until a company and payment provider exist |
+| Paid plans | `billing` | Built, **off** until a company and a Paystack account exist |
 | Sponsored placements | `sponsorship` | **Off** |
 
 Staff turn a switch on for themselves first (preview), then for everyone.

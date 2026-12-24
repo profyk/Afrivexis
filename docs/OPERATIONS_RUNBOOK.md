@@ -7,6 +7,7 @@
 | Notices waiting for a check | Opportunities | Older than one working day |
 | Safety reports | Safety | Any marked urgent: within the hour |
 | Failed imports, emails and jobs | System health | Any failure |
+| Payments that need a person, and disputes | Payments | The same day. A dispute has a last day to answer |
 | Messages to us | Inbox | Past the due date |
 
 Each week: stale notices, expiring verifications, the audit record and the budget of WhatsApp and AI. Each month: restore a backup into a test project and time it. Each quarter: review staff roles, and call every support number in the lesson "When life is heavy" and in Website wording, Shape your future. A wrong number there can cost a life.
@@ -28,6 +29,7 @@ Use an uptime service on `/readyz` for the API and on the home page. Alert two p
 | `/readyz` fails | Database down or too many connections | Supabase status page, then lower `DB_POOL_MAX` or the number of copies |
 | Everyone gets "too many requests" | `WEB_SERVER_KEY` differs between Vercel and Railway | Make them the same |
 | No emails | Worker stopped, or Resend refused | System health, worker log, Resend dashboard |
+| Members paid, but their plan did not start | Worker stopped, or the Paystack key or message secret is wrong | Payments, open one, "Ask Paystack again". The worker also asks by itself |
 | No alerts | Worker stopped | Restart the worker. It continues where it stopped |
 | Closed notices still listed as open | Can't happen by design | Check the server clock and report it |
 | Tender import fails | The source changed or is down | Turn off the import, add notices by hand, tell visitors on the source page |
