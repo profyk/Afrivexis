@@ -1,11 +1,17 @@
 # API endpoints
 
-Made by `scripts/reference.py`. 595 endpoints.
+Made by `scripts/reference.py`. 612 endpoints.
 
 ## Admin
 
 | Method | Address | What it does |
 |---|---|---|
+| GET | `/api/v1/admin/payments` | Listing |
+| GET | `/api/v1/admin/payments/{pid}` | One |
+| POST | `/api/v1/admin/payments/{pid}/refund` | Refund |
+| POST | `/api/v1/admin/payments/{pid}/refunds/{rid}/again` | A refund that failed goes in the queue once more, with a new reference. Its credit note stays. |
+| POST | `/api/v1/admin/payments/{pid}/solved` | Solved |
+| POST | `/api/v1/admin/payments/{pid}/look` | Asks Paystack now, instead of waiting for the worker. |
 | GET | `/api/v1/admin/dashboard` | Only the numbers and queues the person's own role opens, for their own countries. The rest is left out, not hidden on screen. |
 | GET | `/api/v1/admin/users` | Users |
 | GET | `/api/v1/admin/users/{uid}` | User |
@@ -583,6 +589,22 @@ Made by `scripts/reference.py`. 595 endpoints.
 | GET | `/api/partner/v1/companies` | Partner Companies |
 | POST | `/api/partner/v1/notices` | Send the same `external_id` again to change a notice. |
 | POST | `/api/partner/v1/notices/cancel` | System Cancel |
+
+## Payments
+
+| Method | Address | What it does |
+|---|---|---|
+| GET | `/api/v1/me/plan` | My Plan |
+| POST | `/api/v1/me/plan/checkout` | My Checkout |
+| POST | `/api/v1/me/plan/cancel` | My Cancel |
+| POST | `/api/v1/me/plan/continue` | My Continue |
+| DELETE | `/api/v1/me/plan/card` | My Card |
+| POST | `/api/v1/organisations/{org}/plan/checkout` | Org Checkout |
+| POST | `/api/v1/organisations/{org}/plan/cancel` | Org Cancel |
+| POST | `/api/v1/organisations/{org}/plan/continue` | Org Continue |
+| DELETE | `/api/v1/organisations/{org}/plan/card` | Org Card |
+| POST | `/api/v1/invoices/{iid}/pay` | Pay |
+| GET | `/api/v1/payments/{reference}` | The page people return to after paying. It asks Paystack itself, so it is right even before Paystack's message arrives. |
 
 ## Products
 

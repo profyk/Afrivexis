@@ -1,7 +1,6 @@
 """Invoices and credit notes. A draft can change; once sent, it is frozen and only a credit note corrects it.
 
-There is no payment provider yet, so members pay into the bank account on the invoice and staff record the payment.
-A payment provider later calls `mark_paid`, and nothing else has to change."""
+Members pay online (payments.py calls `mark_paid`), or into the bank account on the invoice, and then staff record it."""
 from __future__ import annotations
 
 import asyncio
@@ -14,6 +13,7 @@ from uuid import UUID
 from zoneinfo import ZoneInfo
 
 from . import mail
+from .config import settings
 from .db import Db, transaction
 from .errors import conflict
 from .notify import notify, notify_org
@@ -147,7 +147,7 @@ async def view(db: Db, inv: dict[str, Any]) -> dict[str, Any]:
         "amounts_note": {"included": "Amounts include VAT", "excluded": "Amounts are without VAT"}.get(rule) if inv["vat_mode"] == "standard" else None,
         "totals": [[k, cash(v, cur)] for k, v in totals], "total": ["Total credited" if note else "Total", cash(sums["total_minor"], cur)], "after": [[k, cash(v, cur).replace(f"{SIGNS.get(cur, cur + ' ')}-", f"-{SIGNS.get(cur, cur + ' ')}")] for k, v in after],
         "pay": [[k, v] for k, v in (("Bank", s["bank_name"] or empty), ("Account name", s["bank_account_name"] or empty), ("Account number", s["bank_account_number"] or empty), ("Branch code", s["bank_branch_code"] or empty), ("SWIFT", s["bank_swift"]), ("Reference", inv["number"] or "The invoice number")) if v] if not note and status in ("draft", "issued") else None,
-        "brand": {"name": "Afrivexis", "line": "Connecting Africa to Opportunity", "ours": True}, "pay_note": "Pay by bank transfer and use the reference below, so we can match your payment.",
+        "brand": {"name": "Afrivexis", "line": "Connecting Africa to Opportunity", "ours": True}, "pay_note": ("Open this invoice in your account to pay by card or from your bank. Or transfer the money" if settings().payments_ready and cur.strip() == "ZAR" else "Pay by bank transfer") + " and use the reference below, so we can match your payment.",
         "safe_note": "Stay safe: if an email says our bank details have changed, do not pay. Sign in to Afrivexis and compare them with this invoice in your account.",
         "notes": notes, "credit_notes": [{**c, "total": cash(c.pop("total_minor"), cur)} for c in credit], "credits": inv["credits"],
     }
@@ -172,9 +172,9 @@ async def attachment(db: Db, invoice_id: UUID | None, sales_id: UUID | None = No
 
 
 # ---------- Sending ----------
-async def tell(db: Db, inv: dict[str, Any], key: str, title: str, words: dict[str, Any]) -> None:
+async def tell(db: Db, inv: dict[str, Any], key: str, title: str, words: dict[str, Any], *, attach: bool = True, link: str | None = None) -> None:
     """A notice in the account, and an email with the PDF to the address for invoices, or else to everyone who may see them."""
-    path = f"/orgs/{inv['organisation_id']}/invoices/{inv['id']}" if inv["organisation_id"] else f"/account/invoices/{inv['id']}"
+    path = link or f"/orgs/{inv['organisation_id']}/invoices/{inv['id']}" if inv["organisation_id"] else f"/account/invoices/{inv['id']}"
     async with db.system():
         if inv["organisation_id"]:
             await notify_org(db, inv["organisation_id"], "billing.read", "account", title, "", path, email=False)
@@ -184,8 +184,8 @@ async def tell(db: Db, inv: dict[str, Any], key: str, title: str, words: dict[st
             """select u.id, u.email, u.display_name as name from users u where u.email is not null and u.status in ('active','suspended') and (u.id = %(u)s or exists (select 1 from organisation_members m join member_roles r on r.membership_id = m.id
                  join role_permissions p on p.role_code = r.role_code and p.permission_code = 'billing.read' where m.organisation_id = %(o)s and m.user_id = u.id and m.status = 'active'))""", o=inv["organisation_id"], u=inv["user_id"])
         for p in to:
-            await mail.send_template(db, key, p["email"], {"name": p["name"], "number": inv["number"], **words}, link=path, user_id=p["id"] or inv["user_id"], stream="billing", invoice_id=inv["id"])
-        if to:
+            await mail.send_template(db, key, p["email"], {"name": p["name"], "number": inv["number"], **words}, link=path, user_id=p["id"] or inv["user_id"], stream="billing", invoice_id=inv["id"] if attach else None)
+        if to and attach:
             await db.run("update invoices set sent_at = now(), sent_count = sent_count + 1 where id = %(i)s", i=inv["id"])
 
 
@@ -206,8 +206,8 @@ async def lock(db: Db, iid: UUID) -> dict[str, Any] | None:
     return await db.one("select * from invoices where id = %(i)s for update", i=iid)
 
 
-async def issue(db: Db, iid: UUID, by: UUID | None) -> dict[str, Any]:
-    """Gives the draft its number, freezes it and sends it."""
+async def issue(db: Db, iid: UUID, by: UUID | None, quiet: bool = False) -> dict[str, Any]:
+    """Gives the draft its number, freezes it and sends it. `quiet` leaves the email out, because the payment follows within minutes and brings its own."""
     async with db.system():
         inv = await lock(db, iid)
         if not inv or inv["status"] != "draft":
@@ -221,7 +221,13 @@ async def issue(db: Db, iid: UUID, by: UUID | None) -> dict[str, Any]:
             **amounts(inv["lines"], vat, details["vat_rate"], inv["vat_mode"]), "vat_rule": vat, "vat_rate": details["vat_rate"], "seller": {k: details[k] for k in SELLER}, "buyer": to, "status": "issued", "hold": None, "issued_by": by,
             "issued_on": day, "due_on": day + timedelta(days=details["payment_days"]), "number": await db.val("select next_invoice_number('invoice', %(y)s)", y=day.year)})
         assert row
-        await send(db, row)
+        # Someone who bought a plan online has paid before the invoice exists.
+        paid = await db.one("select channel, paid_at, reference from payments where invoice_id = %(i)s and status = 'paid' and received_minor = %(t)s", i=iid, t=row["total_minor"])
+        if paid:
+            await db.run("update payments set problem = null where reference = %(r)s and problem like 'The plan is active%%'", r=paid["reference"])
+            return await mark_paid(db, iid, paid["paid_at"].astimezone(HOME).date(), "card" if paid["channel"] == "card" else "online", paid["reference"], by)
+        if not quiet:
+            await send(db, row)
         return row
 
 
@@ -236,7 +242,7 @@ async def mark_paid(db: Db, iid: UUID, on: date, how: str, reference: str | None
         return row
 
 
-async def credit(db: Db, iid: UUID, amount: int | None, reason: str, by: UUID) -> dict[str, Any]:
+async def credit(db: Db, iid: UUID, amount: int | None, reason: str, by: UUID | None) -> dict[str, Any]:
     """A credit note for a part, or for all that is left. The parts always add up to the VAT of the invoice."""
     async with db.system():
         inv = await lock(db, iid)
@@ -287,7 +293,7 @@ async def bill_plans() -> int:
         if not await db.val("select enabled from feature_flags where key = 'billing'"):
             return 0
         free = int(await db.val("select value ->> 'yearly_months_free' from system_settings where key = 'pricing'") or 0)
-        plans = await db.all(PLANS + " where s.status = 'active' and s.origin = 'payment' and s.starts_at <= now() and (s.ends_at is null or s.ends_at > now()) and coalesce(s.locked_price_minor, p.price_minor, 1) > 0")
+        plans = await db.all(PLANS + " where s.status = 'active' and s.origin = 'payment' and s.starts_at <= now() and (s.ends_at is null or s.ends_at > now()) and coalesce(s.locked_price_minor, p.price_minor, 1) > 0 and coalesce(o.status, 'active') = 'active'")
         done = {(r["subscription_id"], r["period_start"]) for r in await db.all("select subscription_id, period_start from invoices where kind = 'invoice' and subscription_id = any(%(s)s)", s=[p["id"] for p in plans])}
     n = 0
     for s in plans:
@@ -305,6 +311,8 @@ async def bill_plans() -> int:
             if stop:
                 await db.run("update invoices set hold = %(h)s where id = %(i)s", h=" ".join(dict.fromkeys(stop)), i=inv["id"])
             else:
-                await issue(db, inv["id"], None)
+                before = await db.val("select max(received_minor) from payments where subscription_id = %(s)s and status = 'paid'", s=s["id"])
+                total = amounts(inv["lines"], vat, details["vat_rate"], inv["vat_mode"])["total_minor"]
+                await issue(db, inv["id"], None, quiet=settings().payments_ready and s["auto_renew"] and bool(s["card_id"]) and total <= (before or 0))
             n += 1
     return n

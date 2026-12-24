@@ -2,15 +2,15 @@
 
 | Command | Where | What it covers |
 |---|---|---|
-| `uv run pytest` | `services/api` | API, permissions, row-level security, closing dates, matching, webhooks, limits, workers. 1,031 tests, about two minutes. Run them in a terminal without the settings of a running system |
+| `uv run pytest` | `services/api` | API, permissions, row-level security, closing dates, matching, webhooks, limits, workers. 1,077 tests, about two minutes. Run them in a terminal without the settings of a running system |
 | `pnpm --filter @afrivexis/shared test` | anywhere | Forms, languages, CSV, text reader, next steps, sums, countries. 39 tests |
-| `pnpm e2e` | anywhere, with the local system running | The main journeys and every main page, in all three apps. 70 tests, about 6 minutes |
+| `pnpm e2e` | anywhere, with the local system running | The main journeys and every main page, in all three apps. 72 tests, about 6 minutes |
 | `E2E_OFFLINE_URL=… playwright test offline.spec.ts --no-deps` | `e2e`, with a website built without the `NEXT_PUBLIC_` settings | Every link opens a real page without the backend |
 | `pnpm --filter @afrivexis/web lint` and `types` | anywhere | Also for `@afrivexis/admin`, `@afrivexis/portal` and `@afrivexis/mobile` |
 
 Backend tests need the local Supabase. They erase what they find, so they only run against a database on your own computer. Set `TEST_DATABASE_URL` to a second local database to keep your demo records.
 
-Start the backend for the browser tests with `REQUESTS_PER_SESSION=1200`. One signed-in tester opens every admin page faster than the normal limit allows.
+Start the backend for the browser tests with `REQUESTS_PER_SESSION=1200`, and with the stand-in for Paystack: `uv run uvicorn scripts.stand_in_paystack:app --port 8020`, and the three `PAYSTACK_` settings from the top of that file. One signed-in tester opens every admin page faster than the normal limit allows.
 
 ## The test version of the app
 
@@ -26,6 +26,7 @@ It shows whether the screens are clear and work on a phone or tablet, in light a
 
 - `test_staff_matrix.py` tries every staff role on every desk, and `e2e/admin.spec.ts` tries it in a browser, with joining by invitation, recovery codes and the help chat.
 - `test_invoices.py` checks VAT sums, numbers without gaps, that a sent invoice can't change, and who may open one. `e2e/invoices.spec.ts` sends, pays and downloads one in a browser.
+- `test_payments.py` checks paying, renewals, refused cards, refunds, disputes, false messages and double payments. `e2e/payments.spec.ts` buys, stops and refunds a plan and pays an invoice in a browser, against the stand-in.
 - `test_sales.py` does the same for invoices from merchants to clients: own numbers, own bank details, limits on emails, and no access for our staff.
 - `test_countries.py` opens a merchant account in every African country and checks what a closed one refuses. A journey in `e2e/journeys.spec.ts` does it from Rwanda in a browser.
 - `test_hardening.py` reads the database's own catalogue, so a new table can't forget the rules.
@@ -34,7 +35,7 @@ It shows whether the screens are clear and work on a phone or tablet, in light a
 ## Not covered
 
 - The phone app has type checks, lint, builds and a walk through its screens in a browser. It has **not** run on a real phone.
-- Nothing has called the real Resend, Meta or Anthropic services. eTenders and the World Bank were imported once from the real services on 22 December 2026.
+- Nothing has called the real Paystack, Resend, Meta or Anthropic services. eTenders and the World Bank were imported once from the real services on 22 December 2026.
 - Automatic accessibility checks find only part of the problems. Test with a screen reader and with people.
 - No outside security test yet.
 - Speed was measured on a test computer, see [Architecture](ARCHITECTURE.md#measured).

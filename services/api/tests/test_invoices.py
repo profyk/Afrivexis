@@ -223,7 +223,7 @@ async def test_paid_plans_are_billed_once_for_each_period(ready):
         await person.put("/me/invoice-details", {"name": "P", "address": "Somewhere 1"})
         async with transaction() as db:
             await jobs.delete_account(db, uid)
-        assert (await sql("select count(*) as n from invoices where user_id = %(u)s", u=uid))[0]["n"] == 1 and not await sql("select 1 from billing_profiles where user_id = %(u)s", u=uid)
+        assert (await sql("select count(*) as n from invoices where user_id = %(u)s and kind = 'invoice'", u=uid))[0]["n"] == 1 and not await sql("select 1 from billing_profiles where user_id = %(u)s", u=uid)
     finally:
         await sql("update feature_flags set enabled = false where key = 'billing' returning 1")
         await sql("update subscriptions set status = 'ended', founding_number = null where id = any(%(s)s) returning 1", s=[paid, mine, large, free])

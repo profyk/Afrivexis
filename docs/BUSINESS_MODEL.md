@@ -1,6 +1,6 @@
 # Business model
 
-Prices are starting points that nobody has tested with customers yet. Staff change them in the admin panel under **Plans and prices**. Nothing is on sale: `billing` is switched off until there is a registered company, a payment provider and a tested refund process.
+Prices are starting points that nobody has tested with customers yet. Staff change them in the admin panel under **Plans and prices**. Nothing is on sale: `billing` is switched off until there is a registered company, an account with the payment provider and terms checked by a lawyer. Paying and refunds are built, see [Workflows](WORKFLOWS.md#paying-online).
 
 ## What people pay for
 

@@ -50,6 +50,11 @@ class Settings(BaseSettings):
     mux_max_videos: int = 10  # all merchants together. Mux's free plan stores 10; raise this only with a paid plan
     mux_max_minutes: int = 20  # for one video
 
+    # Paystack takes online payments. A test key (sk_test_) moves no real money and is refused in production; a live key works only there.
+    paystack_secret_key: str = ""
+    paystack_webhook_secret: str = ""  # whsec_..., from Developers, API configuration
+    paystack_url: str = "https://api.paystack.co"  # another address only for the stand-in on your own computer
+
     web_server_key: str = ""  # shared with the website server, so its visitors do not share one limit
     requests_per_address: int = 6000  # a minute; phone networks put many people behind one address
     requests_per_session: int = 600
@@ -76,6 +81,14 @@ class Settings(BaseSettings):
         return all((self.mux_token_id, self.mux_token_secret, self.mux_webhook_secret))
 
     @property
+    def payments_test(self) -> bool:
+        return not self.paystack_secret_key.startswith("sk_live_")
+
+    @property
+    def payments_ready(self) -> bool:
+        return bool(self.paystack_secret_key and self.paystack_webhook_secret) and self.payments_test == (self.environment != "production")
+
+    @property
     def uploads_enabled(self) -> bool:
         return bool(self.clamav_host and self.supabase_secret_key)
 
@@ -85,4 +98,6 @@ def settings() -> Settings:
     s = Settings()
     if s.is_live and not s.require_staff_mfa:
         raise RuntimeError("REQUIRE_STAFF_MFA cannot be turned off outside local development")
+    if s.is_live and s.paystack_url != "https://api.paystack.co":
+        raise RuntimeError("PAYSTACK_URL can only point elsewhere during local development")
     return s

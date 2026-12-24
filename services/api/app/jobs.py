@@ -17,7 +17,7 @@ from uuid import UUID
 
 import httpx
 
-from . import checks, files, invoices, mail, mux, whatsapp
+from . import checks, files, invoices, mail, mux, payments, whatsapp
 from .config import settings
 from .context import write_audit
 from .db import Db, transaction
@@ -208,6 +208,7 @@ async def delete_account(db: Db, uid: UUID) -> None:
     paths = [r["path"] for r in await db.all("delete from files where user_id = %(u)s returning path", u=uid)]
     paths += [r["path"] for r in await db.all("select p.path from credit_pictures p join credit_reports r on r.id = p.report_id where r.user_id = %(u)s", u=uid)]
     await db.run("update organisation_members set status = 'ended', ended_at = now() where user_id = %(u)s and status = 'active'", u=uid)
+    await payments.leave(db, None, uid)
     for sql in ("delete from user_profiles where user_id = %(u)s", "delete from user_sectors where user_id = %(u)s", "delete from notifications where user_id = %(u)s", "delete from notification_preferences where user_id = %(u)s",
                 "delete from whatsapp_links where user_id = %(u)s", "delete from whatsapp_outbox where user_id = %(u)s", "delete from results where user_id = %(u)s", "delete from campaign_people where user_id = %(u)s", "delete from safety_signals where user_id = %(u)s", "delete from saved_opportunities where user_id = %(u)s and organisation_id is null", "delete from saved_searches where user_id = %(u)s and organisation_id is null", "delete from applications where user_id = %(u)s",
                 "delete from credit_reports where user_id = %(u)s", "delete from skills_profiles where user_id = %(u)s", "delete from skills_entries where user_id = %(u)s", "delete from business_ideas where user_id = %(u)s", "delete from journey_progress where user_id = %(u)s", "delete from learning_progress where user_id = %(u)s",
@@ -235,6 +236,7 @@ async def privacy() -> int:
     for o in orgs:
         async with transaction() as db:
             paths = [r["path"] for r in await db.all("delete from files where organisation_id = %(o)s returning path", o=o["id"])]
+            await payments.leave(db, o["id"], None)
             await db.run("update organisations set status = 'closed', name = 'Closed organisation', registration_number = null, official_url = null where id = %(o)s", o=o["id"])
             for t in ("farm_produce", "transport_services", "extractives_adverts", *(p.table for p in EVERY), "company_profiles", "stories", "showcases", "media", "company_offerings", "company_certifications", "company_references", "company_sectors", "compliance_items", "results", "bids", "webhook_endpoints", "api_keys", "invitations", "saved_searches", "billing_profiles"):
                 await db.run(f"delete from {t} where organisation_id = %(o)s", o=o["id"])  # noqa: S608
@@ -340,5 +342,5 @@ async def empty_trash() -> int:
 
 JOBS: dict[str, tuple[int, Callable[[], Awaitable[int]]]] = {  # name -> (seconds between runs, job)
     "emails": (15, emails), "whatsapp": (15, whatsapp.send_due), "publish_scheduled": (30, scheduled), "close_expired": (60, close_expired), "alerts": (300, alerts), "announce": (60, announce), "webhooks": (20, webhooks), "support_desk": (60, support_desk),
-    "reminders": (3600, reminders), "projects": (3600, follow_up), "expire_verification": (3600, expire_verification), "imports": (900, imports), "country_figures": (86400, country_figures.update), "privacy": (3600, privacy), "storage_trash": (60, empty_trash), "media_checks": (60, checks.due), "invoices": (3600, invoices.bill_plans), "video_links": (3600, checks.links),
+    "reminders": (3600, reminders), "projects": (3600, follow_up), "expire_verification": (3600, expire_verification), "imports": (900, imports), "country_figures": (86400, country_figures.update), "privacy": (3600, privacy), "storage_trash": (60, empty_trash), "media_checks": (60, checks.due), "invoices": (3600, invoices.bill_plans), "payments": (60, payments.run), "late_plans": (3600, payments.late), "video_links": (3600, checks.links),
 }

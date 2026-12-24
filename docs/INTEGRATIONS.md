@@ -16,11 +16,26 @@ The admin panel shows under **System health** which services are connected. A mi
 | Redis | Shared limits | One API copy only | `REDIS_URL` |
 | Sentry | Error reports | Errors only in Railway's log | `SENTRY_DSN` |
 | Expo | Building the app | No app builds | `EXPO_TOKEN` in GitHub |
-| Payment provider | Paid plans | Nothing is on sale | Not chosen, not built |
+| Paystack | Paid plans and online payment of our invoices | Nothing is on sale, and invoices are paid by bank transfer | `PAYSTACK_SECRET_KEY`, `PAYSTACK_WEBHOOK_SECRET` |
 
 ## Notes
 
-*Payment provider*: when one is chosen, its confirmed payment message calls `invoices.mark_paid` in `services/api/app/invoices.py`. Numbering, PDF and emails then work as they do now.
+**Paystack.** Tried only with our own stand-in (`services/api/scripts/stand_in_paystack.py`), never with a real account. The staff page **Payments** shows which of these steps are left:
+
+1. Open an account at paystack.com. A registered company needs its registration certificate, enterprise number and a bank letter. Paystack also takes a sole proprietor with a personal bank account.
+2. Copy the secret key to `PAYSTACK_SECRET_KEY`. A key that begins with `sk_test_` moves no money. The backend refuses a live key outside production, and a test key in production.
+3. Add the address `https://<api>/webhooks/paystack` in Paystack, and copy its signing secret (`whsec_…`) to `PAYSTACK_WEBHOOK_SECRET`.
+4. In a test system, buy a plan with a [test card](https://paystack.com/docs/payments/test-payments), stop it, and take the money back.
+5. In the admin panel: take the mark "untested price" away from the plans you want to sell, then switch on **Billing**.
+
+| On 24 December 2026, without VAT | Paystack | Payfast |
+|---|---|---|
+| South African card | 2.9% + R1 | 3.2% + R2 |
+| Card from abroad | 3.1% + R1 | Not compared |
+| From the bank | 2% | 2%, at least R2 |
+| Payout to our bank | Free | R8.70 |
+
+Sources: [Paystack](https://paystack.com/za/pricing), [Payfast](https://payfast.io/fees). Paystack in South Africa takes rand only, so a plan with a price in dollars can't be bought online. All of Paystack sits in `services/api/app/paystack.py`, so another provider can take its place.
 
 **Resend.** Confirm your domain first (SPF, DKIM and DMARC). Add the webhook `https://<api>/webhooks/resend`, so addresses that bounce or complain are not written to again. In Supabase, set Resend as the SMTP service for sign-in emails. All emails share one Afrivexis design. Staff change the wording, sender name and footer under **Email design** in the admin panel. The sign-in emails live in `supabase/templates`, see [Deployment](DEPLOYMENT.md).
 

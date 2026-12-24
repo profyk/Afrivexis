@@ -82,7 +82,7 @@ Every feature is built. This table says what each needs to be useful to the publ
 | Written AI answers | An Anthropic key and a line in the privacy notice |
 | **Investor introductions (off)** | Lawyer |
 | **WhatsApp (off)** | Meta account, approved template, test |
-| **Paid plans (off)** | Company, payment provider, VAT, refunds. The payment link still has to be built |
+| **Paid plans (off)** | Company and bank details, a decision about VAT, a [Paystack account](INTEGRATIONS.md), the terms checked by the lawyer, and prices you have decided on |
 | **Sponsored placements (off)** | A written advertising policy |
 
 If a feature has nobody to look after it yet, turn it off in the admin panel and open it later. An empty page hurts trust more than a missing one.

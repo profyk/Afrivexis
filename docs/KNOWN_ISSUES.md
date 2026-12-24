@@ -62,8 +62,11 @@
 | Some industry facts rest on a news report or a public body quoting the office | The office may say it differently | The admin panel shows each source. Replace it with the law itself when a person reads it again |
 | The list of industries was compared with revision 4 of the United Nations list | Revision 5 may split some | Compare again once its full text can be read |
 | No analytics tool | You see members and queues, not visits | Choose one that respects privacy, then update the cookie notice |
-| Payment is not built | Nothing can be sold | Choose a provider after registering the company |
-| Invoices are paid by bank transfer, and staff mark them as paid | More work by hand, and a wrong mark is possible | Connect a payment provider, which can mark them by itself |
+| Paystack was tried only with our own stand-in | A detail of the real service can differ | Follow the steps in [Integrations](INTEGRATIONS.md) with a test key first |
+| A member can't change from a month to a year, or to another plan, in the middle of a paid period | They stop the plan and choose again when it ends | Build it when members ask, with a sum for the days left |
+| Plans priced in dollars can't be bought online | Sellers from abroad pay by bank transfer | Set a price in rand, or add a provider that takes dollars |
+| The public page with prices is kept for some minutes | A change of price shows there a little later. The price above the button to pay is always the right one | Nothing to do |
+| The published terms still say that no paid plans are on sale | They would be wrong once plans are sold | The lawyer checks new terms before Billing goes on |
 | A merchant's invoice shows its name, not its logo | Looks plainer | Add the logo once file upload is on |
 | No invoice email was sent to a real mailbox | The PDF could look different in some mail apps | Send one to yourself once the domain and Resend are connected |
 | Invoices in another currency are refused when VAT is charged | The law asks for rand | Ask the accountant about sellers from outside Africa |
