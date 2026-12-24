@@ -2,9 +2,10 @@ import type { Metadata } from "next";
 import Link from "../link";
 import { count, day, FACT, plural, sectorIcon, type Row } from "@afrivexis/shared";
 import { Icon, Tile } from "../icon";
+import { GapsIn } from "../gaps";
 import { CompanyRow, OppRow, ProductCard } from "../lists";
 import { Badge, Empty, Note, Out, PageHead } from "../ui";
-import { meta, need } from "../lib/server";
+import { maybe, meta, need } from "../lib/server";
 type P = { params: Promise<{ code: string }> };
 const names = new Intl.DisplayNames(["en"], { type: "region" });
 export async function generateMetadata({ params }: P): Promise<Metadata> { const s = await need(`/sectors/${encodeURIComponent((await params).code)}`); return { title: `${s.name} in Africa`, description: s.intro ?? `Companies and open work in ${s.name.toLowerCase()}.`, alternates: { canonical: `/sectors/${s.code}` } }; }
@@ -12,7 +13,7 @@ export async function generateMetadata({ params }: P): Promise<Metadata> { const
 const Fact = ({ f, from }: { f: Row; from: string }) => <li className="py-4"><h3 className="flex flex-wrap items-center gap-2 text-[1.05rem]">{f.title}{f.country_code && <Badge>{names.of(f.country_code)}</Badge>}{f.sector !== from && <Badge tone="info">{f.sector}</Badge>}</h3><p className="mt-1 max-w-[42rem]">{f.body}</p><p className="mt-1 text-[.95rem] text-soft">Source: <Out href={f.source_url}>{f.source_name}</Out>, read on {day(f.checked_on)}</p></li>;
 const Linked = ({ title, list, wide }: { title: string; list: Row[]; wide: boolean }) => <section className={wide ? "lg:col-span-2" : ""}><h2>{title}</h2><ul className={`mt-4 grid gap-3 ${wide ? "md:grid-cols-2" : ""}`}>{list.map((x) => <li key={x.code} className="card card-link flex items-center gap-4"><Tile icon={sectorIcon(x.code, x.parent)} /><span><Link className="cover font-head font-semibold hover:underline" href={`/sectors/${x.code}`}>{x.name}</Link><span className="block text-soft">{x.why}</span></span></li>)}</ul></section>;
 export default async function Sector({ params }: P) {
-  const [s, m] = await Promise.all([need(`/sectors/${encodeURIComponent((await params).code)}`), meta()]), facts = (k: string): Row[] => s.facts.filter((f: Row) => f.kind === k);
+  const code = encodeURIComponent((await params).code), [s, m, gaps] = await Promise.all([need(`/sectors/${code}`), meta(), maybe<Row[]>(`/gaps?sector=${code}`, [])]), facts = (k: string): Row[] => s.facts.filter((f: Row) => f.kind === k);
   const block = (k: keyof typeof FACT) => !!facts(k).length && <section id={k} className="mt-10 scroll-mt-24"><h2>{FACT[k]}</h2><ul className="rows mt-2">{facts(k).map((f) => <Fact key={f.id} f={f} from={s.name} />)}</ul></section>;
   return <div className="wrap py-8"><div className="mb-3"><Tile big icon={sectorIcon(s.code, s.parent_code)} look="gold" /></div><PageHead back={s.parent_code ? { href: `/sectors/${s.parent_code}`, label: s.parent } : { href: "/sectors", label: "All industries" }} title={s.name} intro={s.intro}><Link className="btn btn-main" href={`/companies?sector_id=${s.id}`}>Find a company</Link>{m.features.rfqs && <Link className="btn btn-line" href="/orgs">Ask for quotations</Link>}</PageHead>
     {s.caution && <div className="mb-8 max-w-[52rem]"><Note tone="warn" title="Before you buy">{s.caution}</Note></div>}
@@ -24,6 +25,7 @@ export default async function Sector({ params }: P) {
     {(!!s.funding.items.length || !!s.investors) && <section className="mt-10"><h2>Money to grow</h2>{!!s.funding.items.length && <><ul className="rows mt-2">{s.funding.items.map((o: Row) => <OppRow key={o.id} o={o} regions={m.regions} />)}</ul><Link className="link mt-4 inline-block" href={`/opportunities?category=funding&sector_id=${s.id}`}>See all funding</Link></>}{!!s.investors && <p className="mt-3">{plural(s.investors, "investor or programme", "investors and programmes")} say they look at this industry. <Link className="link" href={`/investment?sector_id=${s.id}`}>See who they are</Link></p>}<p className="mt-2 text-soft">Afrivexis never recommends an investment and never holds money.</p></section>}
     {!!s.requests.length && <section className="mt-10"><h2>Companies asking for quotations</h2><ul className="rows mt-3">{s.requests.map((r: Row) => <li key={r.id} className="py-3"><Link className="font-semibold hover:underline" href={`/rfqs/${r.id}`}>{r.title}</Link><p className="text-soft">Closes {day(r.closes_at)}. Sign in to answer.</p></li>)}</ul></section>}
     {block("need")}
+    <GapsIn gaps={gaps} sector={s.code} name={s.name} />
     {(!!s.needs.length || !!s.needed_by.length) && <div className="mt-10 grid gap-10 lg:grid-cols-2">{!!s.needs.length && <Linked title="What this industry needs" list={s.needs} wide={!s.needed_by.length} />}{!!s.needed_by.length && <Linked title="Who needs this industry" list={s.needed_by} wide={!s.needs.length} />}</div>}
     {block("trade")}{block("law")}{block("fraud")}
     {!!s.facts.length && <div className="mt-6 max-w-[52rem]"><Note title="Information, not advice">Rules change. The office named as the source has the last word, so ask it before you act.</Note></div>}

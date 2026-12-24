@@ -1,6 +1,6 @@
 # API endpoints
 
-Made by `scripts/reference.py`. 559 endpoints.
+Made by `scripts/reference.py`. 569 endpoints.
 
 ## Admin
 
@@ -209,6 +209,21 @@ Made by `scripts/reference.py`. 559 endpoints.
 | DELETE | `/api/v1/organisations/{org}/farming/produce/{fid}` | Drop |
 | GET | `/api/v1/desk/farming` | Queue |
 | POST | `/api/v1/desk/farming/{pid}` | Review |
+
+## Gaps
+
+| Method | Address | What it does |
+|---|---|---|
+| GET | `/api/v1/gaps` | Gaps |
+| GET | `/api/v1/gaps/{slug}` | One gap, and what Afrivexis already has for someone who wants to fill it. |
+| POST | `/api/v1/gaps/{slug}/idea` | Puts the gap in the person's own list of ideas, where they work it out further. Asking twice gives back the same idea. |
+| GET | `/api/v1/desk/gaps` | Everything |
+| POST | `/api/v1/desk/gaps` | A new gap starts as a draft. |
+| PUT | `/api/v1/desk/gaps/{gid}` | Change |
+| PUT | `/api/v1/desk/gaps/{gid}/status` | Show |
+| POST | `/api/v1/desk/gaps/{gid}/facts` | Add Fact |
+| PUT | `/api/v1/desk/gaps/facts/{fid}` | Check Fact |
+| DELETE | `/api/v1/desk/gaps/facts/{fid}` | Drop Fact |
 
 ## Growth
 

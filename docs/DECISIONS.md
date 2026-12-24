@@ -35,6 +35,10 @@
 | African trade rules are part of the products | Profy | Buyers and sellers see what an African agreement may change |
 | We name the agreement, the proof and the official page, and never a duty rate or a promise | Build | The customs office decides, and a wrong rate costs a buyer money |
 | A trade rule that nobody checked again in time is hidden | Build | Old trade advice is worse than none |
+| "If you consume it, produce it" is the lead quote | Profy, 23 December 2026 | "Connecting Africa to Opportunity" stays the slogan |
+| Show the gaps that entrepreneurs can fill, and teach money skills | Profy, 23 December 2026 | People should be producers and not only consumers |
+| Each gap has official figures with a year and a check date, and never a profit | Build | A wrong or old figure can cost somebody their savings |
+| Money lessons teach and never recommend a product | Build | Financial advice needs a licence in South Africa |
 | US$99 a month for that plan | Build, **a guide price Profy has not approved** | A starting point to test. Changed in the admin panel |
 | African buyers write first, and requests for quotation stay with African suppliers unless the buyer says otherwise | Build, **not confirmed by Profy** | No mass selling to small businesses |
 | Pictures and videos get free automatic checks only, and the team looks at every item | Profy, 23 December 2026 | No cost, and no pictures sent to an outside service. Claude and Google SafeSearch were offered |

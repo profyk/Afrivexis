@@ -25,6 +25,8 @@
 | The job rules are a draft | Bans and public records of unfinished work carry legal risk | A lawyer checks them before launch |
 | The phone app has no product search | It labels sellers from outside Africa and opens products on the website | On the [roadmap](ROADMAP.md) |
 | Trade rules cover SACU, SADC and AfCFTA only | EAC, COMESA and ECOWAS are named as a hint. A buyer there may miss a lower duty | Add them before those countries open |
+| The phone app opens gaps and money skills on the website | A person leaves the app to read them | On the [roadmap](ROADMAP.md) when people use them |
+| Trade figures count what is declared at the border, in US dollars | They say how much is bought, not how much one business can sell | The pages say so. Staff add local figures when an official source has them |
 | No duty rate is shown | A buyer looks it up in the official tariff book | Needs a reliable official data source for each country |
 | Import advice is general, with details for South Africa only | A buyer elsewhere is told to ask their own customs office | A researcher adds each country before it opens |
 | Sanctions lists are checked by hand | A listed company could be missed between yearly checks | Agree with a lawyer which lists apply, then choose a checking service |
@@ -62,3 +64,5 @@
 | The app icon holds the full name | Hard to read when small | Ask a designer for the symbol alone |
 | No outside security test | Unknown faults may remain | Before launch |
 | Google and Apple sign-in were tried only with stand-ins | Something may differ with real accounts, above all in the phone app | Follow [Integrations](INTEGRATIONS.md), then try both on the website, the portal and a phone |
+| No health worker has read the lessons on body, mind and hard days | They follow the World Health Organization, but wording for people in crisis matters | Ask a registered counsellor to read them before launch |
+| Support numbers in the lessons are for South Africa only | People elsewhere get a link to a directory | Add checked numbers for each country when it opens |

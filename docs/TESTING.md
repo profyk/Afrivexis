@@ -2,12 +2,14 @@
 
 | Command | Where | What it covers |
 |---|---|---|
-| `uv run pytest` | `services/api` | API, permissions, row-level security, closing dates, matching, webhooks, limits, workers. 950 tests, about two minutes. Run them in a terminal without the settings of a running system |
-| `pnpm --filter @afrivexis/shared test` | anywhere | Forms, languages, CSV, text reader, next steps. 20 tests |
-| `pnpm e2e` | anywhere, with the local system running | The main journeys and every main page, in all three apps. 63 tests, about 6 minutes |
+| `uv run pytest` | `services/api` | API, permissions, row-level security, closing dates, matching, webhooks, limits, workers. 982 tests, about two minutes. Run them in a terminal without the settings of a running system |
+| `pnpm --filter @afrivexis/shared test` | anywhere | Forms, languages, CSV, text reader, next steps, sums. 24 tests |
+| `pnpm e2e` | anywhere, with the local system running | The main journeys and every main page, in all three apps. 65 tests, about 6 minutes |
 | `pnpm --filter @afrivexis/web lint` and `types` | anywhere | Also for `@afrivexis/admin`, `@afrivexis/portal` and `@afrivexis/mobile` |
 
 Backend tests need the local Supabase. They erase what they find, so they only run against a database on your own computer. Set `TEST_DATABASE_URL` to a second local database to keep your demo records.
+
+Start the backend for the browser tests with `REQUESTS_PER_SESSION=1200`. One signed-in tester opens every admin page faster than the normal limit allows.
 
 ## The test version of the app
 
