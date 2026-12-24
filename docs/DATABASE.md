@@ -17,6 +17,7 @@ Postgres 17 on Supabase. All tables are in a private schema named `app`, which S
 | Minerals and credit | `minerals`, `mineral_places` (one row for each country, with its source), `credit_reports`, `credit_entries` (each dated step, never changed), `credit_pictures`, `credit_honours` (the public text) |
 | Buying and selling | `trade_areas`, `trade_area_members`, `trade_rules`, `rfqs`, `quotations`, `procurement_outcomes`, `bids` |
 | Jobs | `projects`, `project_events`, `project_cases`, `org_bans`, `showcases` |
+| News feed | `headlines` (news from outside: headline, source, our own line and link), `feed_offers` (when an offer was first public), `feed_marks` (what a person saved or hid), `feed_removed` (what our team took out) |
 | Learning and impact | `articles`, `journey_steps`, `journey_progress`, `results`, `metric_definitions` |
 | Gaps to fill | `gaps`, `gap_facts` (each figure, rule or kind of help, with its source and check date) |
 | Investment | `investor_profiles`, `investment_interests`, `diligence_cases` |

@@ -61,6 +61,8 @@ On 22 December 2026, one API process shared a 4-core test computer with its data
 
 With 100,000 companies, the directory took 0.06 seconds and a word search about 0.2 seconds.
 
+The news feed took about 0.03 seconds with 300,000 open notices, on the first page and on later pages. The slowest case, a country with no notices at all, took 0.26 seconds (24 December 2026).
+
 The staff list of all 500,000 notices takes about one second. These numbers come from a test computer. Repeat them on the real hosting before a big launch.
 
 ### Steps

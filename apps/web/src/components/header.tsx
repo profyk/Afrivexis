@@ -6,7 +6,7 @@ import { joinAs } from "@afrivexis/ui/lib/places";
 import { memberMenu } from "@afrivexis/ui/lib/menu";
 
 /** The last part names the feature that must be switched on. */
-const MAIN: [Key, string, string?][] = [["nav.opportunities", "/opportunities"], ["nav.companies", "/companies", "companies"], ["nav.sectors", "/sectors", "sector_pages"], ["nav.investment", "/investment", "investor_directory"], ["nav.learn", "/learn"], ["nav.start", "/start"]];
+const MAIN: [Key, string, string?][] = [["nav.feed", "/feed", "feed"], ["nav.opportunities", "/opportunities"], ["nav.companies", "/companies", "companies"], ["nav.sectors", "/sectors", "sector_pages"], ["nav.investment", "/investment", "investor_directory"], ["nav.learn", "/learn"], ["nav.start", "/start"]];
 
 
 export function Header() {

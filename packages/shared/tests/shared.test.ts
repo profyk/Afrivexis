@@ -1,7 +1,7 @@
 import { existsSync, readdirSync, readFileSync } from "node:fs";
 import { join } from "node:path";
 import { describe, expect, it } from "vitest";
-import { AFRICA, AFRICAN_COUNTRIES, findCountry, flagEmoji, homeOf, big, blocks, BUILT_IN, clean, daysLeft, device, en, LOOK, LOOK_DARK, missing, money, nextSteps, parseCsv, plural, salesNeeded, sides, translator, typed, type Field } from "../src";
+import { ago, FEED_SHOW, feedFacts, feedLabel, feedNotice, feedSave, feedShare, feedShows, AFRICA, AFRICAN_COUNTRIES, findCountry, flagEmoji, homeOf, big, blocks, BUILT_IN, clean, daysLeft, device, en, LOOK, LOOK_DARK, missing, money, nextSteps, parseCsv, plural, salesNeeded, sides, translator, typed, type Field } from "../src";
 
 describe("writing format", () => {
   it("keeps the text that follows a heading without an empty line", () => expect(blocks("## One\nFirst line\nsecond line\n\nNext")).toEqual([{ kind: "heading", text: "One" }, { kind: "text", text: "First line second line" }, { kind: "text", text: "Next" }]));
@@ -72,4 +72,18 @@ describe("gaps and sums", () => {
     expect(salesNeeded({ price: 140, cost: 90, fixed: 3000, pay: 4000 })).toEqual({ left: 50, month: 140, day: 6 });
     expect(salesNeeded({ price: 90, cost: 90, fixed: 1, pay: 1 }).month).toBeNull(); expect(salesNeeded({ price: 80, cost: 90, fixed: 1, pay: 1 })).toMatchObject({ left: -10, month: null });
   });
+});
+
+describe("the news feed", () => {
+  const tender = { kind: "opportunity", id: "1", detail: "procurement", title: "Chairs", link: "/opportunities/1", closes_at: "2027-01-05T10:00:00Z", country_code: "ZA", place: "Tzaneen", status: "unverified_lead", saved: false }, news = { kind: "headline", id: "2", title: "New road", link: "https://example.org/road", source: "Example Daily" }, now = Date.parse("2027-01-01T10:00:00Z");
+  it("says when something closes, sells or was not checked", () => {
+    expect(feedFacts(tender, now)).toEqual(["4 days left", "Tzaneen, South Africa"]); expect(feedNotice(tender)?.text).toBe("Not checked yet");
+    expect(feedFacts({ kind: "produce", quantity: 1, unit: "bag", sells: true, price_from: 12, currency: "ZAR", price_unit: "bag", country_code: "KE" }, now)).toEqual(["1 bag", expect.stringMatching(/^From R.12 per bag$/), "Kenya"]);
+    expect(feedNotice({ kind: "story", sells: true })?.text).toBe("Advertisement"); expect(feedNotice({ kind: "campaign", sponsor: "Demo Bank" })?.text).toBe("Sponsored by Demo Bank"); expect(feedNotice(news)).toBeNull();
+  });
+  it("has a name for every kind", () => { for (const kind of ["opportunity", "story", "showcase", "produce", "product", "transport", "extractive", "event", "campaign", "lesson", "headline"]) expect(feedLabel({ kind }).length).toBeGreaterThan(3); });
+  it("saves opportunities with their reminders, and the rest in the feed", () => { expect(feedSave(tender).slice(0, 2)).toEqual(["/opportunities/1/save", "PUT"]); expect(feedSave({ ...news, saved: true })).toEqual(["/feed/marks/saved/headline/2", "DELETE"]); });
+  it("shares the address of whoever wrote the news", () => { expect(feedShare(news, "https://a.test")).toBe("New road\nhttps://example.org/road"); expect(feedShare(tender, "https://a.test")).toBe("Chairs\nhttps://a.test/opportunities/1"); });
+  it("tells how old a post is", () => expect(["2027-01-01T09:59:50Z", "2027-01-01T09:15:00Z", "2027-01-01T04:00:00Z", "2026-12-31T04:00:00Z", "2026-12-28T04:00:00Z"].map((x) => ago(x, now))).toEqual(["Just now", "45 min ago", "6 h ago", "Yesterday", "4 days ago"]));
+  it("offers only what is switched on", () => { expect(feedShows({})).not.toContain("offers"); expect(feedShows({ farming: true, showcases: true, events: true })).toEqual(Object.keys(FEED_SHOW)); });
 });

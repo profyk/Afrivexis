@@ -3,6 +3,7 @@
 | Issue | Effect | What to do |
 |---|---|---|
 | Email, WhatsApp and written AI answers have not been connected | They are tested only with stand-ins | Test each one in staging, see [Launch steps](LAUNCH.md) |
+| Staff add news from outside by hand | The feed has no outside news until someone adds it. It works without | Read the terms of a news service first, then import drafts for a person to check |
 | One owner | If the owner loses the phone and the codes, only the server script helps | Keep the codes on paper, add a second phone, see [Security](SECURITY.md#one-owner) |
 | The design of emails was checked in a browser only | Outlook or Gmail may show small differences | Send each one to yourself when Resend is connected |
 | The help chat asks for new messages every 5 seconds | Answers show a few seconds late | Accepted. Live updates are on the roadmap |
@@ -82,6 +83,7 @@
 ## While the backend is not online
 
 - The website shows saved answers (`packages/ui/src/lib/saved.ts`). Text changed in the admin panel does not reach it, because there is no live admin panel yet.
+- The news feed shows the saved tenders and lessons in a simpler mix. Saving, following and "For you" wait for accounts.
 - Open tenders are as fresh as the last morning run. The tender service often fails for single notices or whole runs. The earlier list then stays, and tenders that have closed drop out by themselves.
 - A new public page needs nothing extra when its API address answers without an account: `scripts/saved_pages.py` finds it after the merge. An address with a question the page always asks, such as `?kind=eggs`, is saved for each choice the API lists.
 - If the repository becomes private, check that Vercel's free plan still builds the commits of the Saved pages workflow.

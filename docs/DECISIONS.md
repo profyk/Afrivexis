@@ -72,3 +72,5 @@
 | Match scores show reasons and never a chance of winning | Build | Nobody can know that chance |
 | A second person checks each notice (`second_person_review`) | Build, **not confirmed by Profy** | Can be turned off in the admin panel |
 | Database in Frankfurt, API in Amsterdam | Build, **not confirmed by Profy** | No African region is offered |
+| A news feed of opportunities, not a social network. Outside news only as headline, source and link. No open comments for now | Profy, 24 December 2026 | One place for everything new, without the harm of an open wall |
+| The feed is ordered by age and variety, never by payment, clicks or guesses about a person | Build | People can trust why something is there |

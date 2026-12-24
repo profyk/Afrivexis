@@ -548,7 +548,7 @@ async def grant_plan(body: GrantPlan, ctx: User):
 
 class SponsorIn(In):
     organisation_id: UUID
-    placement: Literal["home", "opportunities", "companies", "impact", "events"]
+    placement: Literal["home", "opportunities", "companies", "impact", "events", "feed"]
     title: Short
     body: Short
     url: Short

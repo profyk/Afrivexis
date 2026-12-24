@@ -30,6 +30,8 @@ ignore = ["B008", "S101", "E501"]
 [tool.ruff.lint.per-file-ignores]
 "tests/*" = ["S"]
 "app/routers/impact.py" = ["S608"]
+# Built from the fixed lists in that file. Everything a person sends goes in as a parameter.
+"app/feed.py" = ["S608"]
 [tool.pytest.ini_options]
 asyncio_mode = "auto"
 asyncio_default_fixture_loop_scope = "session"
