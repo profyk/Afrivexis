@@ -12,7 +12,7 @@ from app.db import transaction
 
 from .conftest import Person, sign_up, staff
 
-BUNDLED = json.loads((Path(__file__).parents[3] / "packages/ui/src/lib/minerals.json").read_text())
+BUNDLED = json.loads((Path(__file__).parents[3] / "supabase/content/minerals.json").read_text())
 REPORT = {"kind": "mineral", "title": "Green stones near the river", "story": "After the rain I saw green stones in the bank. I took a photo and left them there.", "country_code": "ZA", "mineral": "emerald", "place": "Farm Boschkloof, second bend", "others": "My sister Lerato saw it first"}
 SEND = {"true_words": True, "understands": True}
 

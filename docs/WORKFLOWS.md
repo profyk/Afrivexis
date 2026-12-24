@@ -123,7 +123,7 @@ Switch: `extractives`. South Africa only, until a person has read the law of ano
 
 The page **Rules for mining, oil and gas** holds the papers, the law, how to become a supplier to a mine, and the common frauds. The words live in the trade rules with the topics `extractives`, `extractives_help` and `extractives_fraud`. A rule past its check date is hidden until a person reads it again.
 
-Goods that nobody may offer are in `app/forbidden.py`. To protect another form, call `refuse(field, *texts)` there.
+Goods that nobody may offer are in `app/forbidden.py`. To protect another form, call `refuse(field, *texts)` there. Transport adverts use `refuse_unless_carried`: a carrier may say that it moves gold or explosives with its permit, but may not sell them.
 
 ## African trade rules
 
@@ -260,7 +260,7 @@ The merchant is the seller. The invoice carries its own name, VAT and bank detai
 
 ## Minerals guide
 
-Switch: `minerals`. The first version lives in `packages/ui/src/lib/minerals.json`. The website carries that file, so the guide opens without the backend, and `scripts/content_to_sql.py` turns it into the first records. After launch, staff change the words and places under **Minerals guide**. The law for finders, small miners and inventors is under Trade rules, with the topics `minerals_find`, `minerals_start` and `invention`. The three lessons are under Pages.
+Switch: `minerals`. The first version lives in `supabase/content/minerals.json`, and `scripts/content_to_sql.py` turns it into the first records. Without the backend, the guide opens from the saved pages like every other public page. After launch, staff change the words and places under **Minerals guide**. The law for finders, small miners and inventors is under Trade rules, with the topics `minerals_find`, `minerals_start` and `invention`. The three lessons are under Pages.
 
 The photos are from the Smithsonian National Museum of Natural History, released for everybody to use (CC0). Each one links to its record in the museum. A new photo needs a licence that we can show.
 

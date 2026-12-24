@@ -1,4 +1,4 @@
-"""Turns supabase/content/*.md, and the minerals guide that the website also carries, into the migrations that load the first version of each page.
+"""Turns supabase/content into the migrations that load the first version of each page.
 
 After launch, pages change in the admin panel. This file only sets the starting point.
 Run: python3 scripts/content_to_sql.py
@@ -35,15 +35,15 @@ for target, opened, files in SETS:
                 out.append(f"insert into app.article_sources (article_id, title, publisher, url, accessed_on, sort) select id, {q(t)}, {q(p)}, {q(u)}, {q(opened)}, {i} from app.articles where kind = {q(kind)} and slug = {q(slug)};")
     (ROOT / "migrations" / target).write_text("\n".join(out) + "\n")
 
-# The minerals guide. The website carries the same file, so people can read it before the backend is online.
-guide = json.loads((ROOT.parent / "packages/ui/src/lib/minerals.json").read_text())
+# The minerals guide.
+guide = json.loads((ROOT.parent / "supabase/content/minerals.json").read_text())
 
 
 def j(v: object) -> str:
     return q(json.dumps(v, ensure_ascii=False)) + "::jsonb"
 
 
-out = ["-- Made by scripts/content_to_sql.py from packages/ui/src/lib/minerals.json. Edit the text there, not here.", "set search_path = app, extensions;"]
+out = ["-- Made by scripts/content_to_sql.py from supabase/content/minerals.json. Edit the text there, not here.", "set search_path = app, extensions;"]
 for n, m in enumerate(guide["minerals"]):
     words = ", ".join(q(m[k]) for k in ("slug", "name", "also", "kind", "find", "looks", "tell"))
     out.append(f"insert into app.minerals (slug, name, also, kind, find, looks, tell, uses, mined, careful, pictures, sources, checked_on, sort) values ({words}, array[{', '.join(q(u) for u in m['uses'])}], {q(m['mined'])}, {q(m['careful'])}, {j(m['pictures'])}, {j(m['sources'])}, {q(guide['checked_on'])}, {n * 10});")

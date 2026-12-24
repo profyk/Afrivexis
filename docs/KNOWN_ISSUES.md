@@ -71,3 +71,10 @@
 | Google and Apple sign-in were tried only with stand-ins | Something may differ with real accounts, above all in the phone app | Follow [Integrations](INTEGRATIONS.md), then try both on the website, the portal and a phone |
 | No health worker has read the lessons on body, mind and hard days | They follow the World Health Organization, but wording for people in crisis matters | Ask a registered counsellor to read them before launch |
 | Support numbers in the lessons are for South Africa only | People elsewhere get a link to a directory | Add checked numbers for each country when it opens |
+
+## While the backend is not online
+
+- The website shows saved answers (`packages/ui/src/lib/saved.ts`). Text changed in the admin panel does not reach it, because there is no live admin panel yet.
+- Open tenders are as fresh as the last morning run. The tender service often fails for single notices or whole runs. The earlier list then stays, and tenders that have closed drop out by themselves.
+- A new public page needs nothing extra when its API address answers without an account: `scripts/saved_pages.py` finds it after the merge. An address with a question the page always asks, such as `?kind=eggs`, is saved for each choice the API lists.
+- If the repository becomes private, check that Vercel's free plan still builds the commits of the Saved pages workflow.

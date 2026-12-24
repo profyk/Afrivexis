@@ -20,7 +20,7 @@ TOPICS = ["minerals_find", "minerals_start", "invention"]
 
 @router.get("")
 async def guide(ctx: Public) -> dict[str, Any]:
-    """The whole guide in one answer, in the same shape as packages/ui/src/lib/minerals.json. It is small, and a phone can keep it."""
+    """The whole guide in one answer, in the same shape as supabase/content/minerals.json. It is small, and a phone can keep it."""
     await ctx.feature("minerals")
 
     async def work() -> dict[str, Any]:

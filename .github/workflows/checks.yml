@@ -95,6 +95,13 @@ jobs:
           for page in localhost:3000/ admin.localhost:3001/sign-in portal.localhost:3002/sign-in; do curl --fail --silent --output /dev/null --retry 15 --retry-delay 2 --retry-all-errors "http://$page"; done
       - run: pnpm --filter @afrivexis/e2e exec playwright install --with-deps chromium
       - run: pnpm e2e
+      - name: The website also opens every page without its backend
+        run: |
+          offline="env -u NEXT_PUBLIC_SITE_URL -u NEXT_PUBLIC_API_URL -u NEXT_PUBLIC_SUPABASE_URL -u NEXT_PUBLIC_SUPABASE_KEY NEXT_PUBLIC_VERCEL_PROJECT_PRODUCTION_URL=afrivexis.vercel.app" # Vercel sets this one
+          $offline pnpm --filter @afrivexis/web build
+          nohup $offline pnpm --filter @afrivexis/web exec next start -p 3010 > "$RUNNER_TEMP/offline.log" 2>&1 &
+          curl --fail --silent --output /dev/null --retry 15 --retry-delay 2 --retry-all-errors http://localhost:3010/
+          E2E_OFFLINE_URL=http://localhost:3010 pnpm --filter @afrivexis/e2e exec playwright test offline.spec.ts --no-deps
       - name: Logs of the servers
         if: failure()
         run: tail -n 80 "$RUNNER_TEMP"/{api,web,admin,portal}.log

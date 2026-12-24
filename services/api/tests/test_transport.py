@@ -279,3 +279,15 @@ async def test_every_kind_of_work_has_a_list_of_papers(anon):
     from app.routers.transport import Mode
     always = {x["mode"] for x in (await anon.get("/transport/rules"))["papers"] if x["applies"] == "always"}
     assert set(get_args(Mode)) <= always
+
+
+async def test_a_carrier_may_name_guarded_goods_but_never_sell_them():
+    p, org = await hauler("Careful Haulage")
+    make = f"/organisations/{org}/transport/services"
+    for text in ("We move explosives with a permit, and detonators on a second truck.", "Gold ore concentrate from the mine to the smelter.", "Rough diamonds under guard. We never sell or buy what we carry.", "Uranium ore in sealed containers, for buyers with a licence."):
+        assert (await p.call("POST", make, advert(description=text))).status_code == 201, text
+    for text in ("Gold bars for sale, collected from our depot.", "We sell dynamite and deliver it.", "Rough diamonds, priced per carat.", "Diesel allocation ready at the Rotterdam tank farm."):
+        r = await p.call("POST", make, advert(description=text))
+        assert r.status_code == 422 and "description" in r.text, text
+    t = (await p.post(make, advert()))["id"]
+    assert (await p.call("PUT", f"{make}/{t}", advert(title="Gold bars for sale"))).status_code == 422

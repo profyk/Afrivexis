@@ -437,7 +437,7 @@ Made by `scripts/reference.py`. 595 endpoints.
 
 | Method | Address | What it does |
 |---|---|---|
-| GET | `/api/v1/minerals` | The whole guide in one answer, in the same shape as packages/ui/src/lib/minerals.json. It is small, and a phone can keep it. |
+| GET | `/api/v1/minerals` | The whole guide in one answer, in the same shape as supabase/content/minerals.json. It is small, and a phone can keep it. |
 | GET | `/api/v1/desk/minerals` | Everything |
 | PUT | `/api/v1/desk/minerals/{slug}` | Change |
 | PUT | `/api/v1/desk/minerals/{slug}/places/{country}` | Put Place |

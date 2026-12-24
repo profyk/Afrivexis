@@ -26,7 +26,7 @@ const TRUE = [
 ];
 export default async function Credit() {
   const [g, m, wall] = await Promise.all([guide(), meta(), maybe<PageOf>("/credit?size=12", NONE)]);
-  if (CONNECTED && !m.features.credit) notFound();
+  if (!m.features.credit) notFound();
   const rules = g.rules.filter((r) => r.topic === "invention");
   return <div className="wrap py-8"><PageHead title="Get the credit you deserve" intro="Africans find, invent and know a great deal that the world uses without saying their names. Write yours down, with a date, before somebody else does.">{CONNECTED && <><Link className="btn btn-line" href="/credit/mine">My reports</Link><Link className="btn btn-main" href="/credit/new">Write my report</Link></>}</PageHead>
     {!CONNECTED && <div className="mb-8 max-w-[52rem]"><Note title="Sending a report opens soon">It needs accounts, which are not switched on yet. Until then, write down what you found or made, with the date and photos, and ask somebody you trust to sign it. Keep an invention secret.</Note></div>}
