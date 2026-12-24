@@ -12,7 +12,8 @@
 | The first tender import is slow | More than 10 minutes for a month of notices, then about a minute | It runs beside the other jobs, so emails are not held up |
 | Official tenders have no page of their own | "Official notice" opens the eTenders search page | Search there by the reference number, or open the documents listed on the notice |
 | The app has not run on a real phone | Small faults may appear in keyboards, links and sign-in | Make a `preview` build and test on a cheap Android phone and an iPhone |
-| No push notifications | The app shows alerts when opened. Email still arrives | On the [roadmap](ROADMAP.md) |
+| Phone notifications were never sent to a real phone | Tested with a stand-in for Expo. They are off | Follow the steps in [Integrations](INTEGRATIONS.md) and test on two phones |
+| A notification about a page that the app lacks opens the website | The person may have to sign in there | More pages in the app, see the [roadmap](ROADMAP.md) |
 | Video upload has not been tried with a real Mux account | Tested with stand-ins only | Nothing for now, uploads are switched off by choice. Before switching them on, follow the Mux steps in [Integrations](INTEGRATIONS.md), then upload one short video |
 | A picture that waits for a check is on a public address | Nobody can guess the address, and nothing links to it. The merchant could share it | Accepted. Refused pictures are deleted within a minute or two |
 | The automatic check can't see what a picture shows | Nudity, violence, children and ID papers get no warning | Accepted by Profy on 23 December 2026 (free checks only). A person looks at everything first |

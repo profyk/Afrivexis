@@ -12,12 +12,12 @@ import time
 from collections.abc import Awaitable, Callable
 from datetime import UTC, datetime, timedelta
 from typing import Any
-from urllib.parse import urlsplit
+from urllib.parse import urlencode, urlsplit
 from uuid import UUID
 
 import httpx
 
-from . import checks, files, invoices, mail, mux, payments, whatsapp
+from . import checks, files, invoices, mail, mux, payments, push, whatsapp
 from .config import settings
 from .context import write_audit
 from .db import Db, transaction
@@ -88,10 +88,15 @@ async def alerts() -> int:
             if found["total"]:
                 lines = "\n".join(f"• {r['title']} ({r['buyer_name']})" for r in found["items"])
                 more = f"\nand {found['total'] - 10} more" if found["total"] > 10 else ""
-                await notify(db, s["user_id"], "matches", f"{found['total']} new for “{s['name']}”", lines + more, f"/opportunities?search={s['id']}", f"search:{s['id']}:{now.isoformat()}")
+                await notify(db, s["user_id"], "matches", f"{found['total']} new for “{s['name']}”", lines + more, listing_link(s["filters"]), f"search:{s['id']}:{now.isoformat()}")
                 made += 1
             await db.run("update saved_searches set last_run_at = %(n)s where id = %(i)s", n=now, i=s["id"])
     return made
+
+
+def listing_link(filters: dict[str, Any]) -> str:
+    """The same search, newest first, on the website and in the app."""
+    return "/opportunities?" + urlencode({k: str(v).lower() if isinstance(v, bool) else v for k, v in filters.items() if v not in (None, "", False) and k not in ("sort", "page", "size") and (k, v) != ("status", "open")} | {"sort": "newest"})
 
 
 def listing_since(f: OppFilters) -> tuple[str, dict[str, Any]]:
@@ -210,7 +215,7 @@ async def delete_account(db: Db, uid: UUID) -> None:
     await db.run("update organisation_members set status = 'ended', ended_at = now() where user_id = %(u)s and status = 'active'", u=uid)
     await payments.leave(db, None, uid)
     for sql in ("delete from user_profiles where user_id = %(u)s", "delete from user_sectors where user_id = %(u)s", "delete from notifications where user_id = %(u)s", "delete from notification_preferences where user_id = %(u)s",
-                "delete from whatsapp_links where user_id = %(u)s", "delete from whatsapp_outbox where user_id = %(u)s", "delete from results where user_id = %(u)s", "delete from campaign_people where user_id = %(u)s", "delete from safety_signals where user_id = %(u)s", "delete from saved_opportunities where user_id = %(u)s and organisation_id is null", "delete from saved_searches where user_id = %(u)s and organisation_id is null", "delete from applications where user_id = %(u)s",
+                "delete from whatsapp_links where user_id = %(u)s", "delete from whatsapp_outbox where user_id = %(u)s", "delete from push_devices where user_id = %(u)s", "delete from results where user_id = %(u)s", "delete from campaign_people where user_id = %(u)s", "delete from safety_signals where user_id = %(u)s", "delete from saved_opportunities where user_id = %(u)s and organisation_id is null", "delete from saved_searches where user_id = %(u)s and organisation_id is null", "delete from applications where user_id = %(u)s",
                 "delete from credit_reports where user_id = %(u)s", "delete from skills_profiles where user_id = %(u)s", "delete from skills_entries where user_id = %(u)s", "delete from business_ideas where user_id = %(u)s", "delete from journey_progress where user_id = %(u)s", "delete from learning_progress where user_id = %(u)s",
                 "delete from support_tickets where user_id = %(u)s", "delete from billing_profiles where user_id = %(u)s", "delete from recovery_codes where user_id = %(u)s", "delete from mentor_profiles where user_id = %(u)s", "delete from follows where user_id = %(u)s", "delete from blocks where user_id = %(u)s or blocked_user = %(u)s", "delete from calendar_feeds where user_id = %(u)s",
                 "delete from person_connections where %(u)s in (from_user, to_user)", "delete from assistant_queries where user_id = %(u)s", "delete from event_registrations where user_id = %(u)s", "delete from group_members where user_id = %(u)s",
@@ -250,7 +255,7 @@ async def privacy() -> int:
     async with transaction() as db:  # retention, see docs/SECURITY.md
         await db.val("select set_config('app.retention_job', 'on', true)")
         for sql in ("delete from audit_logs where created_at < now() - interval '5 years'", "delete from invitations where status <> 'open' and created_at < now() - interval '90 days'", "update invitations set status = 'expired' where status = 'open' and expires_at < now()",
-                    "delete from idempotency_keys where created_at < now() - interval '2 days'", "delete from email_outbox where status in ('sent','suppressed') and created_at < now() - interval '90 days'", "delete from contact_messages where status in ('done','spam') and closed_at < now() - interval '24 months'", "delete from whatsapp_outbox where created_at < now() - interval '90 days'", "delete from safety_signals where created_at < now() - interval '12 months'", "delete from refused_media where created_at < now() - interval '24 months'", "delete from webhook_deliveries where created_at < now() - interval '30 days'",
+                    "delete from idempotency_keys where created_at < now() - interval '2 days'", "delete from email_outbox where status in ('sent','suppressed') and created_at < now() - interval '90 days'", "delete from contact_messages where status in ('done','spam') and closed_at < now() - interval '24 months'", "delete from whatsapp_outbox where created_at < now() - interval '90 days'", "delete from push_outbox where created_at < now() - interval '30 days'", "delete from push_devices d where last_seen_at < now() - interval '270 days' or not exists (select 1 from auth.sessions s where s.id = d.session_id)", "delete from safety_signals where created_at < now() - interval '12 months'", "delete from refused_media where created_at < now() - interval '24 months'", "delete from webhook_deliveries where created_at < now() - interval '30 days'",
                     "delete from notifications where created_at < now() - interval '12 months'", "delete from assistant_queries where created_at < now() - interval '12 months' and feedback is null",
                     "update support_access set status = 'ended' where status = 'approved' and ends_at < now()", "delete from auth.users u where email_confirmed_at is null and created_at < now() - interval '30 days' and not exists (select 1 from app.users a where a.id = u.id)"):
             await db.run(sql)
@@ -341,6 +346,6 @@ async def empty_trash() -> int:
 
 
 JOBS: dict[str, tuple[int, Callable[[], Awaitable[int]]]] = {  # name -> (seconds between runs, job)
-    "emails": (15, emails), "whatsapp": (15, whatsapp.send_due), "publish_scheduled": (30, scheduled), "close_expired": (60, close_expired), "alerts": (300, alerts), "announce": (60, announce), "webhooks": (20, webhooks), "support_desk": (60, support_desk),
+    "emails": (15, emails), "whatsapp": (15, whatsapp.send_due), "push": (10, push.send_due), "push_receipts": (300, push.receipts), "publish_scheduled": (30, scheduled), "close_expired": (60, close_expired), "alerts": (300, alerts), "announce": (60, announce), "webhooks": (20, webhooks), "support_desk": (60, support_desk),
     "reminders": (3600, reminders), "projects": (3600, follow_up), "expire_verification": (3600, expire_verification), "imports": (900, imports), "country_figures": (86400, country_figures.update), "privacy": (3600, privacy), "storage_trash": (60, empty_trash), "media_checks": (60, checks.due), "invoices": (3600, invoices.bill_plans), "payments": (60, payments.run), "late_plans": (3600, payments.late), "video_links": (3600, checks.links),
 }

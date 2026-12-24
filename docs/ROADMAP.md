@@ -14,13 +14,13 @@
 | 7 Programmes, events, API, webhooks | Done. Payments built, off |
 | 8 Tests, security, documents | Done on test computers. Launch steps remain |
 
-Added on top: one owner with staff by invitation, roles by region, a help desk with chat, one email design, offices and workforce, publishing without code, investor pages and due diligence, official publishers, sponsored campaigns, tender readiness, WhatsApp alerts, scam warnings, results, five languages, manufacturing and logistics details, and the phone app.
+Added on top: one owner with staff by invitation, roles by region, a help desk with chat, one email design, offices and workforce, publishing without code, investor pages and due diligence, official publishers, sponsored campaigns, tender readiness, WhatsApp alerts, phone notifications, scam warnings, results, five languages, manufacturing and logistics details, and the phone app.
 
 ## Next, in this order
 
 1. **Launch steps** in [LAUNCH.md](LAUNCH.md). Nothing here matters more.
 2. **Real tender import** in staging, then daily checks by a person.
-3. **Push notifications** in the app. Needs a place to store phone tokens and Apple and Google keys.
+3. **Phone notifications** on real phones. Built, waiting for the Expo, Google and Apple accounts, see [Integrations](INTEGRATIONS.md).
 4. **File upload** with a virus scanner.
 5. **Analytics** that respects privacy, and an error report service.
 6. **Open the payments**, built and switched off: company, VAT decision, terms and a Paystack account.

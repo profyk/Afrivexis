@@ -41,6 +41,7 @@ function conversation(id: string) { const c = at(`/conversations/${id}`); return
 function read(path: string, q: URLSearchParams): unknown {
   const [, a, b, c] = path.split("/");
   if (path === "/me") return me();
+  if (path === "/meta") { const m = at(path); return { ...m, features: { ...m.features, push: true } }; }
   if (path === "/opportunities") {
     const text = q.get("q") ?? "", s = sector(q.get("sector_id"));
     return paged(all().filter((o) => has(text, o.title, o.buyer_name, o.excerpt, o.location) && (!q.get("category") || o.category === q.get("category")) && (!s || o.sectors.includes(s)) && (!q.get("country") || o.country_code === q.get("country")) && (!q.get("region_id") || o.region_id === q.get("region_id")) && (!q.get("verified") || o.status === "verified_active")), q);
@@ -60,7 +61,7 @@ function read(path: string, q: URLSearchParams): unknown {
   if (path === "/opportunities/searches") return state.searches;
   if (path === "/impact/journey") return journey();
   if (path === "/me/notifications") return paged(notes(), q);
-  if (path === "/me/preferences") { const p = at(path); return { ...p, marketing: state.marketing, categories: p.categories.map((x: Row) => ({ ...x, ...state.prefs[x.category] })) }; }
+  if (path === "/me/preferences") { const p = at(path); return { ...p, marketing: state.marketing, categories: p.categories.map((x: Row) => ({ push: true, ...x, ...state.prefs[x.category] })) }; }
   if (path === "/events") return paged(at(path).items.map((e: Row) => ({ ...e, registered: state.events.includes(e.id) })), q);
   if (path === "/content") return paged(at("/content?kind=lesson").items.map((x: Row) => ({ ...x, completed: state.lessons.includes(x.id) })), new URLSearchParams("size=50"));
   if (a === "content" && b === "lesson") { const x = at(path); return { ...x, completed: state.lessons.includes(x.id) }; }
@@ -94,6 +95,7 @@ function write(method: string, path: string, body: Row): unknown {
     const sources = [...all().map((o) => ({ title: o.title, path: `/opportunities/${o.id}`, n: score(`${o.title} ${o.excerpt} ${o.sectors}`) })), ...at("/content?kind=lesson").items.map((x: Row) => ({ title: x.title, path: `/learn/${x.slug}`, n: score(`${x.title} ${x.summary} ${x.topic}`) }))].filter((x) => x.n).sort((x, y) => y.n - x.n).slice(0, 5);
     return { id: newId(), parts: [], sources, message: sources.length ? "These records match your question. Open them to read more." : "Nothing published here matches your question yet." };
   }
+  if (path === "/me/push") return { id: "demo-phone", quiet: true };
   return { ok: true }; // reports, blocks and feedback have nothing to show afterwards
 }
 

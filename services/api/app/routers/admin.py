@@ -437,6 +437,8 @@ async def flag(key: str, body: FlagIn, ctx: User):
     await ctx.require_staff("flags.manage")
     if key == "whatsapp" and (body.enabled or body.staff_preview) and not settings().whatsapp_ready:
         raise conflict("not_set_up", "Add the WhatsApp settings to the server first.")
+    if key == "push" and (body.enabled or body.staff_preview) and not settings().push_ready:
+        raise conflict("not_set_up", "Add EXPO_ACCESS_TOKEN to the server first.")
     if key == "billing" and body.enabled:
         async with ctx.db.system() as db:
             if (await db.val("select value ->> 'vat' from system_settings where key = 'pricing'")) == "undecided":

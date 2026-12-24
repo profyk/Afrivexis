@@ -11,7 +11,7 @@ from .config import settings
 from .db import close_pool, open_pool, pool
 from .jobs import JOBS
 
-SLOW = {"payments", "imports", "country_figures", "media_checks", "video_links"}  # these wait on outside services, so they must not hold up emails
+SLOW = {"payments", "imports", "country_figures", "media_checks", "video_links", "push", "push_receipts"}  # these wait on outside services, so they must not hold up emails
 log = logging.getLogger("afrivexis.worker")
 
 

@@ -82,6 +82,7 @@ Every feature is built. This table says what each needs to be useful to the publ
 | Written AI answers | An Anthropic key and a line in the privacy notice |
 | **Investor introductions (off)** | Lawyer |
 | **WhatsApp (off)** | Meta account, approved template, test |
+| **Phone notifications (off)** | Expo, Google and Apple accounts, then a test on two real phones, see [Integrations](INTEGRATIONS.md) |
 | **Paid plans (off)** | Company and bank details, a decision about VAT, a [Paystack account](INTEGRATIONS.md), the terms checked by the lawyer, and prices you have decided on |
 | **Sponsored placements (off)** | A written advertising policy |
 

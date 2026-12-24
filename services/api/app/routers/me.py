@@ -169,10 +169,10 @@ async def mark_read(body: ReadIn, ctx: User):
 
 @router.get("/preferences")
 async def preferences(ctx: User):
-    saved = {r["category"]: r for r in await ctx.db.all("select category, in_app, email, whatsapp from notification_preferences where user_id = %(u)s", u=ctx.uid)}
+    saved = {r["category"]: r for r in await ctx.db.all("select category, in_app, email, whatsapp, push from notification_preferences where user_id = %(u)s", u=ctx.uid)}
     marketing = await ctx.db.val("select granted from user_consents where user_id = %(u)s and document = 'marketing' order by id desc limit 1", u=ctx.uid)
-    return {"categories": [{"category": c, "label": label, "locked": c in ALWAYS, "in_app": saved.get(c, {}).get("in_app", True), "email": saved.get(c, {}).get("email", True), "whatsapp": saved.get(c, {}).get("whatsapp", False)} for c, label in CATEGORIES.items()],
-            "marketing": bool(marketing)}
+    return {"categories": [{"category": c, "label": label, "locked": c in ALWAYS, "in_app": saved.get(c, {}).get("in_app", True), "email": saved.get(c, {}).get("email", True), "whatsapp": saved.get(c, {}).get("whatsapp", False), "push": saved.get(c, {}).get("push", True)} for c, label in CATEGORIES.items()],
+            "marketing": bool(marketing), "phones": await ctx.db.val("select count(*) from push_devices where user_id = %(u)s", u=ctx.uid)}
 
 
 class PrefIn(In):
@@ -180,6 +180,7 @@ class PrefIn(In):
     in_app: bool
     email: bool
     whatsapp: bool = False
+    push: bool | None = None  # left as it was when a page does not send it
 
 
 class PrefsIn(In):
@@ -192,8 +193,8 @@ async def set_preferences(body: PrefsIn, ctx: User):
     for p in body.categories:
         if p.category in CATEGORIES and p.category not in ALWAYS:
             await ctx.db.run(
-                """insert into notification_preferences (user_id, category, in_app, email, whatsapp) values (%(u)s, %(c)s, %(i)s, %(e)s, %(w)s)
-                   on conflict (user_id, category) do update set in_app = excluded.in_app, email = excluded.email, whatsapp = excluded.whatsapp""", u=ctx.uid, c=p.category, i=p.in_app, e=p.email, w=p.whatsapp)
+                """insert into notification_preferences (user_id, category, in_app, email, whatsapp, push) values (%(u)s, %(c)s, %(i)s, %(e)s, %(w)s, coalesce(%(p)s::boolean, true))
+                   on conflict (user_id, category) do update set in_app = excluded.in_app, email = excluded.email, whatsapp = excluded.whatsapp, push = coalesce(%(p)s::boolean, notification_preferences.push)""", u=ctx.uid, c=p.category, i=p.in_app, e=p.email, w=p.whatsapp, p=p.push)
     if body.marketing is not None:
         await ctx.db.run("insert into user_consents (user_id, document, version, granted) values (%(u)s, 'marketing', '1', %(g)s)", u=ctx.uid, g=body.marketing)
     return await preferences(ctx)
