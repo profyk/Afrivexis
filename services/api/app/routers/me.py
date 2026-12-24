@@ -9,11 +9,10 @@ from uuid import UUID
 from fastapi import APIRouter
 from fastapi.responses import JSONResponse
 
-from ..context import Public, User, create_account, write_audit
-from ..db import transaction
+from ..context import BeforeTheCode, Public, User, create_account
 from ..errors import ApiError, conflict, invalid, not_found
-from ..jobs import delete_account
 from ..notify import ALWAYS, CATEGORIES, notify, security_mail, tell_owner
+from ..privacy import delete_account
 from ..publishing import legal_to_accept
 from .common import In, Long, Page, Reason, Short, Size, region_ok
 
@@ -273,7 +272,7 @@ class RecoverIn(In):
 
 
 @router.post("/recover")
-async def recover(body: RecoverIn, ctx: Public):
+async def recover(body: RecoverIn, ctx: BeforeTheCode):
     """After the password, one recovery code removes the lost authenticator. The person then sets up a new one, so an admin still can't work without it."""
     uid = ctx.uid
     await ctx.limit("recover", 5, 3600)
@@ -285,8 +284,7 @@ async def recover(body: RecoverIn, ctx: Public):
             await db.run("delete from auth.sessions where user_id = %(u)s and id::text <> %(s)s", u=uid, s=str((ctx.claims or {}).get("session_id")))
             await db.run("delete from recovery_codes where user_id = %(u)s", u=uid)
     if not good:
-        async with transaction() as db:  # its own transaction, so the refusal is kept
-            await write_audit(db, ctx.user, None, "account.recovery_refused", target=("user", uid), request_id=ctx.request_id, result="refused")
+        ctx.refused("account.recovery_refused", target=("user", uid))
         raise invalid("code", "This code is not right, or it was used before.")
     await ctx.audit("account.recovered", target=("user", uid))
     await security_mail(ctx.db, uid, "A recovery code was used on your account", "Two-step sign-in was removed and every other device was signed out. Set up your new authenticator now, then make new recovery codes.")
@@ -336,6 +334,18 @@ EXPORT = {
     "credit_reports": "select * from credit_reports where user_id = %(u)s order by created_at",
     "credit_steps": "select r.ref, e.step, e.kind, e.body, e.made_at, e.record, e.digest from credit_entries e join credit_reports r on r.id = e.report_id where r.user_id = %(u)s order by r.created_at, e.step",
     "credit_public": "select h.name, h.title, h.story, h.status, h.shown_at from credit_honours h join credit_reports r on r.id = h.report_id where r.user_id = %(u)s",
+    "results": "select kind, happened_on, amount, currency, people, jobs_kind, title, note, helped, check_status, created_at from results where user_id = %(u)s order by created_at",
+    "mentor_profile": "select headline, about, topics, country_code, availability, status, created_at from mentor_profiles where user_id = %(u)s",
+    "mentor_requests": "select message, status, created_at from mentor_requests where user_id = %(u)s order by created_at",
+    "investor_page": "select name, kind, about, offers, how_to_apply, apply_url, instruments, stages, country_codes, amount_min, amount_max, currency, facts, published, created_at from investor_profiles where user_id = %(u)s",
+    "requests_to_join": "select o.name, j.message, j.status, j.created_at from join_requests j join organisations o on o.id = j.organisation_id where j.user_id = %(u)s order by j.created_at",
+    "following": "select o.name, f.created_at from follows f join organisations o on o.id = f.organisation_id where f.user_id = %(u)s order by f.created_at",
+    "messages_to_us": "select ref, topic, message, status, created_at from contact_messages where user_id = %(u)s order by created_at",
+    "phones": "select platform, name, time_zone, created_at, last_seen_at from push_devices where user_id = %(u)s",
+    "notification_choices": "select category, in_app, email, whatsapp, push from notification_preferences where user_id = %(u)s",
+    "plans": "select plan_code, status, billing_interval, starts_at, ends_at, cancelled_at from subscriptions where user_id = %(u)s order by starts_at",
+    "payments": "select reference, purpose, amount_minor, currency, status, paid_at, created_at from payments where user_id = %(u)s order by created_at",
+    "cards": "select brand, last4, exp_month, exp_year, bank, created_at, removed_at from payment_cards where user_id = %(u)s",
     "staff_roles": "select role_code, created_at, ended_at from staff_roles where user_id = %(u)s order by created_at",
     "staff_access_to_your_details": "select action, reason, created_at from audit_logs where target_type = 'user' and target_id = %(u)s::text and action = 'staff.contact_revealed'",
 }

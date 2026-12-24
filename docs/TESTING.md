@@ -2,9 +2,9 @@
 
 | Command | Where | What it covers |
 |---|---|---|
-| `uv run pytest` | `services/api` | API, permissions, row-level security, closing dates, matching, webhooks, limits, workers. 1,101 tests, about two minutes. Run them in a terminal without the settings of a running system |
+| `uv run pytest` | `services/api` | API, permissions, row-level security, closing dates, matching, webhooks, limits, workers. 1,125 tests, about two minutes. Run them in a terminal without the settings of a running system |
 | `pnpm --filter @afrivexis/shared test` | anywhere | Forms, languages, CSV, text reader, next steps, sums, countries. 39 tests |
-| `pnpm e2e` | anywhere, with the local system running | The main journeys and every main page, in all three apps. 72 tests, about 6 minutes |
+| `pnpm e2e` | anywhere, with the local system running | The main journeys and every main page, in all three apps. 77 tests, about 6 minutes |
 | `E2E_OFFLINE_URL=… playwright test offline.spec.ts --no-deps` | `e2e`, with a website built without the `NEXT_PUBLIC_` settings | Every link opens a real page without the backend |
 | `pnpm --filter @afrivexis/web lint` and `types` | anywhere | Also for `@afrivexis/admin`, `@afrivexis/portal` and `@afrivexis/mobile` |
 
@@ -30,6 +30,8 @@ It shows whether the screens are clear and work on a phone or tablet, in light a
 - `test_sales.py` does the same for invoices from merchants to clients: own numbers, own bank details, limits on emails, and no access for our staff.
 - `test_push.py` checks that a phone gets nothing after signing out, nothing of the person who used it before, and nothing at night.
 - `test_countries.py` opens a merchant account in every African country and checks what a closed one refuses. A journey in `e2e/journeys.spec.ts` does it from Rwanda in a browser.
+- `test_sessions.py` tries a stolen password, a device that was signed out and a sign-in service that is down. `e2e/safety.spec.ts` does it in a browser, and also closes an account and sends a stranger to a business's private pages.
+- `test_resilience.py` checks that a slow service, a flood, or one bad record never stops the others, and that a new table is not forgotten when someone leaves.
 - `test_hardening.py` reads the database's own catalogue, so a new table can't forget the rules.
 - `e2e/pages.spec.ts` opens public, member, merchant, organisation and staff pages at 360 (phone), 768 (tablet, in dark mode), 1024 (small laptop) and 1280 pixels (computer), and fails on a sideways scroll, a console error or an accessibility fault that axe can find (WCAG 2.2 AA). It also checks that a choice of light or dark stays.
 

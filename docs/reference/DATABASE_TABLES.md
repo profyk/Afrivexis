@@ -12,25 +12,25 @@ Rules: r (select). Indexes: access_areas_pkey.
 
 `id` uuid required, `kind` text required, `user_id` uuid → users, `organisation_id` uuid → organisations, `parent_id` uuid → admin_cases, `reason_code` text, `details` text, `status` text required, `opened_by` uuid → users, `decided_by` uuid → users, `second_approver` uuid → users, `decision_note` text, `evidence` text, `created_at` timestamp with time zone required, `decided_at` timestamp with time zone
 
-Rules: cases_staff (select). Indexes: admin_cases_pkey.
+Rules: cases_staff (select). Indexes: admin_cases_organisation_id, admin_cases_pkey, admin_cases_user_id.
 
 ## api_keys
 
 `id` uuid required, `organisation_id` uuid required → organisations, `name` text required, `prefix` text required, `key_hash` text required, `scopes` text[] required, `created_by` uuid required → users, `last_used_at` timestamp with time zone, `expires_at` timestamp with time zone required, `revoked_at` timestamp with time zone, `created_at` timestamp with time zone required
 
-Rules: keys_read (select). Indexes: api_keys_key_hash_key, api_keys_pkey.
+Rules: keys_read (select). Indexes: api_keys_key_hash_key, api_keys_organisation_id, api_keys_pkey.
 
 ## applications
 
 `id` uuid required, `opportunity_id` uuid required → opportunities, `user_id` uuid required → users, `message` text required, `share_skills_profile` boolean required, `status` text required, `created_at` timestamp with time zone required, `updated_at` timestamp with time zone required
 
-Rules: apply_host (select), apply_host_edit (update), apply_own (all). Indexes: applications_opportunity_id_user_id_key, applications_pkey.
+Rules: apply_host (select), apply_host_edit (update), apply_own (all). Indexes: applications_opportunity_id_user_id_key, applications_pkey, applications_user_id.
 
 ## article_sources
 
 `id` uuid required, `article_id` uuid required → articles, `title` text required, `publisher` text, `url` text required, `accessed_on` date, `sort` integer required
 
-Rules: as_edit (all), as_read (select). Indexes: article_sources_pkey.
+Rules: as_edit (all), as_read (select). Indexes: article_sources_article_id, article_sources_pkey.
 
 ## articles
 
@@ -60,7 +60,7 @@ Rules: r (select). Indexes: awards_opp, awards_pkey.
 
 `id` uuid required, `bid_id` uuid required → bids, `title` text required, `assigned_to` uuid → users, `due_on` date, `done_at` timestamp with time zone, `done_by` uuid → users, `compliance_item_id` uuid → compliance_items, `mandatory` boolean required, `sort` integer required, `created_at` timestamp with time zone required
 
-Rules: bid_tasks_rw (all). Indexes: bid_tasks_pkey.
+Rules: bid_tasks_rw (all). Indexes: bid_tasks_bid_id, bid_tasks_pkey.
 
 ## bids
 
@@ -84,13 +84,13 @@ Rules: r (select). Indexes: billing_profiles_organisation_id_key, billing_profil
 
 `user_id` uuid required → users, `blocked_user` uuid required → users, `created_at` timestamp with time zone required
 
-Rules: own (all). Indexes: blocks_pkey.
+Rules: own (all). Indexes: blocks_blocked_user, blocks_pkey.
 
 ## business_ideas
 
 `id` uuid required, `user_id` uuid required → users, `name` text required, `problem` text, `customer` text, `solution` text, `evidence` text, `revenue` text, `costs` text, `next_test` text, `created_at` timestamp with time zone required, `updated_at` timestamp with time zone required
 
-Rules: own (all). Indexes: business_ideas_pkey.
+Rules: own (all). Indexes: business_ideas_pkey, business_ideas_user_id.
 
 ## calendar_feeds
 
@@ -108,37 +108,37 @@ Rules: r (select). Indexes: campaign_parts_pkey, parts_of.
 
 `campaign_id` uuid required → campaigns, `user_id` uuid required → users, `parts_done` uuid[] required, `joined_at` timestamp with time zone required, `completed_at` timestamp with time zone, `shared_contact_at` timestamp with time zone
 
-Rules: r (select). Indexes: campaign_people_pkey.
+Rules: r (select). Indexes: campaign_people_pkey, campaign_people_user_id.
 
 ## campaigns
 
 `id` uuid required, `organisation_id` uuid required → organisations, `slug` text required, `title` text required, `summary` text required, `audience` text, `topic` text required, `country_code` character(2) required → country_config, `starts_on` date required, `ends_on` date required, `status` text required, `offer_text` text, `offer_url` text, `licence_details` text, `review_note` text, `reviewed_by` uuid → users, `reviewed_at` timestamp with time zone, `created_by` uuid required → users, `created_at` timestamp with time zone required, `updated_at` timestamp with time zone required
 
-Rules: r (select). Indexes: campaigns_pkey, campaigns_slug_key.
+Rules: r (select). Indexes: campaigns_organisation_id, campaigns_pkey, campaigns_slug_key.
 
 ## clarifications
 
 `id` uuid required, `rfq_id` uuid required → rfqs, `organisation_id` uuid required → organisations, `question` text required, `asked_by` uuid required → users, `answer` text, `answered_by` uuid → users, `answered_at` timestamp with time zone, `shared` boolean required, `created_at` timestamp with time zone required
 
-Rules: cl_answer (update), cl_ask (insert), cl_read (select). Indexes: clarifications_pkey.
+Rules: cl_answer (update), cl_ask (insert), cl_read (select). Indexes: clarifications_organisation_id, clarifications_pkey, clarifications_rfq_id.
 
 ## cohort_members
 
 `id` uuid required, `cohort_id` uuid required → cohorts, `user_id` uuid required → users, `status` text required, `consented_at` timestamp with time zone, `milestones_done` integer[] required, `created_at` timestamp with time zone required
 
-Rules: cm_edit (update), cm_read (select). Indexes: cohort_members_cohort_id_user_id_key, cohort_members_pkey.
+Rules: cm_edit (update), cm_read (select). Indexes: cohort_members_cohort_id_user_id_key, cohort_members_pkey, cohort_members_user_id.
 
 ## cohorts
 
 `id` uuid required, `programme_id` uuid required → programmes, `name` text required, `starts_on` date, `ends_on` date, `milestones` text[] required, `created_at` timestamp with time zone required
 
-Rules: coh_edit (all), coh_read (select). Indexes: cohorts_pkey.
+Rules: coh_edit (all), coh_read (select). Indexes: cohorts_pkey, cohorts_programme_id.
 
 ## company_certifications
 
 `id` uuid required, `organisation_id` uuid required → organisations, `name` text required, `issuer` text, `number` text, `valid_until` date, `is_public` boolean required, `checked_on` date, `file_id` uuid → files, `created_at` timestamp with time zone required
 
-Rules: member_read (select), member_write (all). Indexes: company_certifications_pkey.
+Rules: member_read (select), member_write (all). Indexes: company_certifications_organisation_id, company_certifications_pkey.
 
 ## company_offerings
 
@@ -156,7 +156,7 @@ Rules: member_read (select), member_write (all). Indexes: company_details, compa
 
 `id` uuid required, `organisation_id` uuid required → organisations, `project` text required, `client_name` text, `year` integer, `description` text, `client_permission` boolean required, `is_public` boolean required, `created_at` timestamp with time zone required
 
-Rules: member_read (select), member_write (all). Indexes: company_references_pkey.
+Rules: member_read (select), member_write (all). Indexes: company_references_organisation_id, company_references_pkey.
 
 ## company_sectors
 
@@ -180,13 +180,13 @@ Rules: rw (all). Indexes: compliance_register_code_key, compliance_register_pkey
 
 `id` uuid required, `from_org` uuid required → organisations, `to_org` uuid required → organisations, `kind` text required, `purpose` text required, `opportunity_id` uuid → opportunities, `status` text required, `outcome` text, `outcome_note` text, `requested_by` uuid required → users, `decided_by` uuid → users, `created_at` timestamp with time zone required, `decided_at` timestamp with time zone
 
-Rules: conn_ask (insert), conn_read (select). Indexes: connections_pkey, one_live_connection.
+Rules: conn_ask (insert), conn_read (select). Indexes: connections_from_org, connections_pkey, connections_to_org, one_live_connection.
 
 ## contact_messages
 
 `id` uuid required, `ref` text required, `topic` text required, `name` text required, `email` text required, `message` text required, `user_id` uuid → users, `status` text required, `assigned_to` uuid → users, `due_on` date, `notes` text, `created_at` timestamp with time zone required, `closed_at` timestamp with time zone
 
-Rules: inbox (select), inbox_edit (update). Indexes: contact_messages_pkey, contact_messages_ref_key, contact_open.
+Rules: inbox (select), inbox_edit (update). Indexes: contact_messages_pkey, contact_messages_ref_key, contact_messages_user_id, contact_open.
 
 ## conversation_parties
 
@@ -198,7 +198,7 @@ Rules: party_read (select). Indexes: conversation_parties_conversation_id_user_i
 
 `conversation_id` uuid required → conversations, `user_id` uuid required → users, `read_at` timestamp with time zone required
 
-Rules: own (all). Indexes: conversation_reads_pkey.
+Rules: own (all). Indexes: conversation_reads_pkey, conversation_reads_user_id.
 
 ## conversations
 
@@ -252,7 +252,7 @@ Rules: r (select). Indexes: credit_reports_owner, credit_reports_pkey, credit_re
 
 `id` uuid required, `user_id` uuid required → users, `organisation_id` uuid → organisations, `kind` text required, `status` text required, `due_at` timestamp with time zone required, `completed_at` timestamp with time zone, `note` text, `created_at` timestamp with time zone required
 
-Rules: own (all). Indexes: data_requests_pkey.
+Rules: own (all). Indexes: data_requests_organisation_id, data_requests_pkey, data_requests_user_id.
 
 ## data_sources
 
@@ -264,13 +264,13 @@ Rules: src_edit (all), src_read (select). Indexes: data_sources_code_key, data_s
 
 `id` uuid required, `subject` text required, `investor_id` uuid → investor_profiles, `case_id` uuid → investment_cases, `reason` text required, `status` text required, `facts` jsonb required, `lead_user` uuid → users, `second_user` uuid → users, `message` text, `outcome_note` text, `created_at` timestamp with time zone required, `decided_at` timestamp with time zone, `expires_on` date
 
-Rules: r (select). Indexes: diligence_cases_pkey, one_open_diligence.
+Rules: r (select). Indexes: diligence_cases_case_id, diligence_cases_investor_id, diligence_cases_pkey, one_open_diligence.
 
 ## diligence_items
 
 `id` uuid required, `diligence_id` uuid required → diligence_cases, `title` text required, `guidance` text required, `required` boolean required, `owner_answer` text, `result` text, `source_checked` text, `note` text, `checked_by` uuid → users, `checked_at` timestamp with time zone, `sort` integer required
 
-Rules: r (select). Indexes: diligence_items_pkey.
+Rules: r (select). Indexes: diligence_items_diligence_id, diligence_items_pkey.
 
 ## diligence_templates
 
@@ -282,7 +282,7 @@ Rules: r (select), w (all). Indexes: diligence_templates_pkey.
 
 `id` uuid required, `user_id` uuid → users, `to_email` text required, `category` text required, `subject` text required, `body_text` text required, `link` text, `status` text required, `attempts` integer required, `next_attempt_at` timestamp with time zone required, `provider_id` text, `last_error` text, `created_at` timestamp with time zone required, `sent_at` timestamp with time zone, `template` text, `button` text, `stream` text required, `events` jsonb required, `invoice_id` uuid → invoices, `sales_invoice_id` uuid → sales_invoices, `from_name` text, `reply_to` text
 
-Rules: none, so only the system can reach it. Indexes: email_outbox_pkey, outbox_due, outbox_recent.
+Rules: none, so only the system can reach it. Indexes: email_outbox_invoice_id, email_outbox_pkey, email_outbox_sales_invoice_id, email_outbox_user_id, outbox_due, outbox_recent.
 
 ## email_suppressions
 
@@ -300,7 +300,7 @@ Rules: r (select), w (update). Indexes: email_templates_pkey.
 
 `event_id` uuid required → events, `user_id` uuid required → users, `status` text required, `created_at` timestamp with time zone required
 
-Rules: er_host (update), er_read (select). Indexes: event_registrations_pkey.
+Rules: er_host (update), er_read (select). Indexes: event_registrations_pkey, event_registrations_user_id.
 
 ## events
 
@@ -318,7 +318,7 @@ Rules: r (select), w (all). Indexes: extractives_adverts_org, extractives_advert
 
 `id` uuid required, `organisation_id` uuid required → organisations, `requirement_code` text required → extractives_requirements, `applies` boolean required, `details` text required, `number` text, `valid_until` date, `file_id` uuid → files, `status` text required, `source` text, `note` text, `confirmed_until` date, `reviewed_by` uuid → users, `reviewed_at` timestamp with time zone, `created_by` uuid required → users, `created_at` timestamp with time zone required
 
-Rules: r (select). Indexes: extractives_paper_confirmed, extractives_paper_waiting, extractives_papers_pkey, extractives_papers_queue.
+Rules: r (select). Indexes: extractives_paper_confirmed, extractives_paper_waiting, extractives_papers_organisation_id, extractives_papers_pkey, extractives_papers_queue.
 
 ## extractives_requirements
 
@@ -330,7 +330,7 @@ Rules: r (select). Indexes: extractives_requirements_pkey.
 
 `id` uuid required, `organisation_id` uuid required → organisations, `requirement_code` text required → farm_requirements, `applies` boolean required, `details` text required, `number` text, `valid_until` date, `file_id` uuid → files, `status` text required, `source` text, `note` text, `confirmed_until` date, `reviewed_by` uuid → users, `reviewed_at` timestamp with time zone, `created_by` uuid required → users, `created_at` timestamp with time zone required
 
-Rules: r (select). Indexes: farm_paper_confirmed, farm_paper_waiting, farm_papers_pkey, farm_papers_queue.
+Rules: r (select). Indexes: farm_paper_confirmed, farm_paper_waiting, farm_papers_organisation_id, farm_papers_pkey, farm_papers_queue.
 
 ## farm_produce
 
@@ -354,13 +354,13 @@ Rules: read_all (select), staff_flags (update). Indexes: feature_flags_pkey.
 
 `id` uuid required, `organisation_id` uuid → organisations, `user_id` uuid → users, `uploaded_by` uuid required → users, `purpose` text required, `path` text required, `filename` text required, `mime` text required, `size_bytes` integer required, `sha256` text required, `scanned_at` timestamp with time zone required, `is_public` boolean required, `created_at` timestamp with time zone required
 
-Rules: files_extractives (select), files_farming (select), files_read (select), files_transport (select). Indexes: files_path_key, files_pkey.
+Rules: files_extractives (select), files_farming (select), files_read (select), files_transport (select). Indexes: files_organisation_id, files_path_key, files_pkey, files_user_id.
 
 ## follows
 
 `user_id` uuid required → users, `organisation_id` uuid required → organisations, `created_at` timestamp with time zone required
 
-Rules: own (all). Indexes: follows_pkey.
+Rules: own (all). Indexes: follows_organisation_id, follows_pkey.
 
 ## gap_facts
 
@@ -378,13 +378,13 @@ Rules: everyone_reads (select). Indexes: gaps_pkey, gaps_sector, gaps_slug_key.
 
 `group_id` uuid required → groups, `user_id` uuid required → users, `created_at` timestamp with time zone required
 
-Rules: gm_own (all). Indexes: group_members_pkey.
+Rules: gm_own (all). Indexes: group_members_pkey, group_members_user_id.
 
 ## group_posts
 
 `id` uuid required, `group_id` uuid required → groups, `user_id` uuid required → users, `parent_id` uuid → group_posts, `body` text required, `removed_at` timestamp with time zone, `created_at` timestamp with time zone required
 
-Rules: gp_read (select), gp_write (insert). Indexes: group_posts_pkey, posts_group.
+Rules: gp_read (select), gp_write (insert). Indexes: group_posts_parent_id, group_posts_pkey, group_posts_user_id, posts_group.
 
 ## groups
 
@@ -414,7 +414,7 @@ Rules: r (select). Indexes: investment_cases_organisation_id_key, investment_cas
 
 `id` uuid required, `case_id` uuid required → investment_cases, `investor_id` uuid required → investor_profiles, `started_by` text required, `message` text required, `status` text required, `conversation_id` uuid → conversations, `outcome` text, `created_by` uuid required → users, `created_at` timestamp with time zone required, `decided_at` timestamp with time zone
 
-Rules: r (select). Indexes: investment_interests_case_id_investor_id_key, investment_interests_pkey.
+Rules: r (select). Indexes: investment_interests_case_id_investor_id_key, investment_interests_investor_id, investment_interests_pkey.
 
 ## investor_profiles
 
@@ -426,7 +426,7 @@ Rules: r (select). Indexes: investor_profiles_organisation_id_key, investor_prof
 
 `id` uuid required, `organisation_id` uuid required → organisations, `email` text required, `role_codes` text[] required, `token_hash` text required, `status` text required, `invited_by` uuid required → users, `expires_at` timestamp with time zone required, `created_at` timestamp with time zone required
 
-Rules: inv_read (select). Indexes: invitations_pkey, invitations_token_hash_key, one_open_invitation.
+Rules: inv_read (select). Indexes: invitations_organisation_id, invitations_pkey, invitations_token_hash_key, one_open_invitation.
 
 ## invoice_counters
 
@@ -450,13 +450,13 @@ Rules: none, so only the system can reach it. Indexes: job_runs_pkey.
 
 `id` uuid required, `organisation_id` uuid required → organisations, `user_id` uuid required → users, `message` text, `status` text required, `decided_by` uuid → users, `created_at` timestamp with time zone required, `decided_at` timestamp with time zone
 
-Rules: join_ask (insert), join_own (select). Indexes: join_requests_pkey, one_open_join_request.
+Rules: join_ask (insert), join_own (select). Indexes: join_requests_organisation_id, join_requests_pkey, join_requests_user_id, one_open_join_request.
 
 ## journey_progress
 
 `user_id` uuid required → users, `step_id` uuid required → journey_steps, `tasks_done` integer[] required, `notes` text, `completed_at` timestamp with time zone, `updated_at` timestamp with time zone required
 
-Rules: own (all). Indexes: journey_progress_pkey.
+Rules: own (all). Indexes: journey_progress_pkey, journey_progress_step_id.
 
 ## journey_steps
 
@@ -468,7 +468,7 @@ Rules: read_all (select). Indexes: journey_steps_pkey, journey_steps_position_ke
 
 `user_id` uuid required → users, `article_id` uuid required → articles, `completed_at` timestamp with time zone required
 
-Rules: own (all). Indexes: learning_progress_pkey.
+Rules: own (all). Indexes: learning_progress_article_id, learning_progress_pkey.
 
 ## legal_documents
 
@@ -498,13 +498,13 @@ Rules: mentor_edit (update), mentor_own (insert), mentor_read (select). Indexes:
 
 `id` uuid required, `mentor_id` uuid required → mentor_profiles, `user_id` uuid required → users, `message` text required, `status` text required, `created_at` timestamp with time zone required
 
-Rules: mreq (select), mreq_ask (insert), mreq_decide (update). Indexes: mentor_requests_pkey, one_open_mentor_request.
+Rules: mreq (select), mreq_ask (insert), mreq_decide (update). Indexes: mentor_requests_mentor_id, mentor_requests_pkey, mentor_requests_user_id, one_open_mentor_request.
 
 ## messages
 
 `id` uuid required, `conversation_id` uuid required → conversations, `sender_id` uuid required → users, `sender_org` uuid → organisations, `body` text required, `removed_at` timestamp with time zone, `created_at` timestamp with time zone required
 
-Rules: msg_read (select), msg_send (insert). Indexes: messages_conv, messages_pkey.
+Rules: msg_read (select), msg_send (insert). Indexes: messages_conv, messages_pkey, messages_sender.
 
 ## metric_definitions
 
@@ -516,7 +516,7 @@ Rules: read_all (select). Indexes: metric_definitions_pkey.
 
 `id` uuid required, `metric_code` text required → metric_definitions, `period_start` date required, `period_end` date required, `value` numeric required, `basis` text required, `evidence` text required, `organisation_id` uuid → organisations, `recorded_by` uuid required → users, `verified_by` uuid → users, `verified_at` timestamp with time zone, `created_at` timestamp with time zone required
 
-Rules: mo_read (select), mo_verify (update), mo_write (insert). Indexes: metric_observations_pkey.
+Rules: mo_read (select), mo_verify (update), mo_write (insert). Indexes: metric_observations_organisation_id, metric_observations_pkey.
 
 ## mineral_places
 
@@ -540,7 +540,7 @@ Rules: own (all). Indexes: notification_preferences_pkey.
 
 `id` uuid required, `user_id` uuid required → users, `category` text required, `title` text required, `body` text, `link` text, `dedupe_key` text, `read_at` timestamp with time zone, `created_at` timestamp with time zone required
 
-Rules: notif_mark (update), notif_read (select). Indexes: notifications_pkey, notifications_user, notifications_user_id_dedupe_key_key.
+Rules: notif_mark (update), notif_read (select). Indexes: notifications_pkey, notifications_unread, notifications_user, notifications_user_id_dedupe_key_key.
 
 ## offices
 
@@ -552,7 +552,7 @@ Rules: office_edit (all), office_public (select). Indexes: offices_parent, offic
 
 `id` uuid required, `ref` text required, `category` text required, `type` text required, `title` text required, `description` text required, `buyer_name` text required, `country_code` character(2) required → country_config, `region_id` uuid → country_regions, `location` text, `procurement_class` text, `published_on` date, `closes_at` timestamp with time zone, `timezone` text required, `status` text required, `value_min` numeric(18,2), `value_max` numeric(18,2), `currency` character(3), `eligibility` text, `submission_method` text, `submission_instructions` text, `contact_details` text, `details` jsonb required, `source_id` uuid required → data_sources, `source_url` text required, `source_reference` text, `source_published_at` timestamp with time zone, `captured_at` timestamp with time zone required, `last_checked_at` timestamp with time zone, `verified_at` timestamp with time zone, `verified_by` uuid → users, `confidence` text required, `submitted_by_org` uuid → organisations, `accepts_applications` boolean required, `first_published_at` timestamp with time zone, `created_by` uuid → users, `created_at` timestamp with time zone required, `updated_at` timestamp with time zone required, `search` tsvector, `for_groups` text[] required, `official` boolean required, `external_id` text, `own_offer` boolean required
 
-Rules: opp_read (select), opp_staff (all), opp_submit (insert). Indexes: opp_by_merchant, opp_first_published, opp_groups, opp_newest, opp_official_id, opp_open_category, opp_open_closing, opp_search, opp_sitemap, opp_title_trgm, opportunities_pkey, opportunities_ref_key.
+Rules: opp_read (select), opp_staff (all), opp_submit (insert). Indexes: opp_by_merchant, opp_first_published, opp_groups, opp_newest, opp_official_id, opp_open_category, opp_open_closing, opp_search, opp_sitemap, opp_title_trgm, opportunities_pkey, opportunities_ref_key, opportunities_source.
 
 ## opportunity_documents
 
@@ -582,13 +582,13 @@ Rules: opp_child_read (select), opp_child_submit (insert), opp_child_write (all)
 
 `id` uuid required, `organisation_id` uuid required → organisations, `case_id` uuid → project_cases, `registration_number` text, `people` uuid[] required, `created_at` timestamp with time zone required, `lifted_at` timestamp with time zone
 
-Rules: none, so only the system can reach it. Indexes: one_ban, org_bans_pkey.
+Rules: none, so only the system can reach it. Indexes: one_ban, org_bans_organisation_id, org_bans_pkey.
 
 ## organisation_members
 
 `id` uuid required, `organisation_id` uuid required → organisations, `user_id` uuid required → users, `status` text required, `started_at` timestamp with time zone required, `ended_at` timestamp with time zone
 
-Rules: members_read (select). Indexes: members_by_user, one_active_membership, organisation_members_pkey.
+Rules: members_read (select). Indexes: members_by_user, one_active_membership, organisation_members_organisation_id, organisation_members_pkey, organisation_members_user_id.
 
 ## organisations
 
@@ -606,7 +606,7 @@ Rules: partner_rw (all). Indexes: partners_pkey.
 
 `id` uuid required, `user_id` uuid → users, `organisation_id` uuid → organisations, `token` text required, `email` text required, `signature` text, `brand` text, `last4` text, `exp_month` integer, `exp_year` integer, `bank` text, `added_by` uuid → users, `created_at` timestamp with time zone required, `removed_at` timestamp with time zone
 
-Rules: none, so only the system can reach it. Indexes: one_card_org, one_card_user, payment_cards_pkey.
+Rules: none, so only the system can reach it. Indexes: one_card_org, one_card_user, payment_cards_organisation_id, payment_cards_pkey, payment_cards_user_id.
 
 ## payments
 
@@ -624,7 +624,7 @@ Rules: read_all (select). Indexes: permissions_pkey.
 
 `id` uuid required, `from_user` uuid required → users, `to_user` uuid required → users, `message` text, `status` text required, `created_at` timestamp with time zone required, `decided_at` timestamp with time zone
 
-Rules: pconn (select), pconn_ask (insert). Indexes: one_live_person_connection, person_connections_pkey.
+Rules: pconn (select), pconn_ask (insert). Indexes: one_live_person_connection, person_connections_from_user, person_connections_pkey, person_connections_to_user.
 
 ## plan_entitlements
 
@@ -642,13 +642,13 @@ Rules: out_read (select), out_write (insert). Indexes: procurement_outcomes_pkey
 
 `id` uuid required, `organisation_id` uuid required → organisations, `name` text required, `description` text required, `sponsor_name` text, `is_public` boolean required, `status` text required, `starts_on` date, `ends_on` date, `created_by` uuid required → users, `created_at` timestamp with time zone required, `updated_at` timestamp with time zone required
 
-Rules: prog_edit (all), prog_read (select). Indexes: programmes_pkey.
+Rules: prog_edit (all), prog_read (select). Indexes: programmes_organisation_id, programmes_pkey.
 
 ## project_cases
 
 `id` uuid required, `project_id` uuid → projects, `organisation_id` uuid → organisations, `reason` text required, `details` text required, `opened_side` text required, `opened_by` uuid → users, `answer` text, `answered_at` timestamp with time zone, `answer_due` timestamp with time zone required, `status` text required, `outcome` text, `measure` text, `measure_org` uuid → organisations, `held_at` timestamp with time zone, `held_org` uuid → organisations, `note` text, `decided_by` uuid → users, `decided_at` timestamp with time zone, `second_by` uuid → users, `second_note` text, `appeal` text, `appealed_at` timestamp with time zone, `appeal_by` uuid → users, `appeal_result` text, `appeal_note` text, `created_at` timestamp with time zone required, `updated_at` timestamp with time zone required
 
-Rules: r (select). Indexes: one_open_case, project_cases_measure, project_cases_org, project_cases_pkey, project_cases_waiting.
+Rules: r (select). Indexes: one_open_case, project_cases_measure, project_cases_org, project_cases_pkey, project_cases_project_id, project_cases_waiting.
 
 ## project_events
 
@@ -678,13 +678,13 @@ Rules: r (select). Indexes: push_device, push_due, push_notice, push_outbox_pkey
 
 `quotation_id` uuid required → quotations, `file_id` uuid required → files
 
-Rules: qf_read (select), qf_write (all). Indexes: quotation_files_pkey.
+Rules: qf_read (select), qf_write (all). Indexes: quotation_files_file_id, quotation_files_pkey.
 
 ## quotation_items
 
 `id` uuid required, `quotation_id` uuid required → quotations, `rfq_item_id` uuid required → rfq_items, `unit_price` numeric(18,4) required, `note` text
 
-Rules: qi_read (select), qi_write (all). Indexes: quotation_items_pkey, quotation_items_quotation_id_rfq_item_id_key.
+Rules: qi_read (select), qi_write (all). Indexes: quotation_items_pkey, quotation_items_quotation_id_rfq_item_id_key, quotation_items_rfq_item_id.
 
 ## quotations
 
@@ -702,7 +702,7 @@ Rules: r (select), w (all). Indexes: readiness_items_pkey.
 
 `id` uuid required, `user_id` uuid required → users, `code_hash` text required, `created_at` timestamp with time zone required, `used_at` timestamp with time zone
 
-Rules: none, so only the system can reach it. Indexes: recovery_codes_code_hash_key, recovery_codes_pkey, recovery_codes_user.
+Rules: none, so only the system can reach it. Indexes: recovery_codes_code_hash_key, recovery_codes_pkey, recovery_codes_user, recovery_codes_user_id.
 
 ## refunds
 
@@ -726,13 +726,13 @@ Rules: r (select), w (all). Indexes: results_org, results_pkey, results_user.
 
 `id` uuid required, `rfq_id` uuid required → rfqs, `organisation_id` uuid required → organisations, `status` text required, `invited_by` uuid → users, `created_at` timestamp with time zone required
 
-Rules: inv_buyer (all), inv_supplier (select), inv_supplier_reply (update). Indexes: rfq_invitations_pkey, rfq_invitations_rfq_id_organisation_id_key.
+Rules: inv_buyer (all), inv_supplier (select), inv_supplier_reply (update). Indexes: rfq_invitations_organisation_id, rfq_invitations_pkey, rfq_invitations_rfq_id_organisation_id_key.
 
 ## rfq_items
 
 `id` uuid required, `rfq_id` uuid required → rfqs, `description` text required, `quantity` numeric(14,3) required, `unit` text required, `sort` integer required
 
-Rules: r (select), w (all). Indexes: rfq_items_pkey.
+Rules: r (select), w (all). Indexes: rfq_items_pkey, rfq_items_rfq_id.
 
 ## rfq_sectors
 
@@ -762,7 +762,7 @@ Rules: read_all (select). Indexes: roles_pkey.
 
 `id` bigint required, `organisation_id` uuid → organisations, `user_id` uuid → users, `target_type` text required, `target_id` uuid required, `code` text required, `created_at` timestamp with time zone required
 
-Rules: r (select). Indexes: safety_signals_pkey, safety_signals_target_type_target_id_code_key, signals_org.
+Rules: r (select). Indexes: safety_signals_pkey, safety_signals_target_type_target_id_code_key, safety_signals_user_id, signals_org.
 
 ## sales_clients
 
@@ -792,25 +792,25 @@ Rules: r (select). Indexes: sales_invoices_client, sales_invoices_credits, sales
 
 `id` uuid required, `invoice_id` uuid required → sales_invoices, `organisation_id` uuid required → organisations, `paid_on` date required, `amount_minor` bigint required, `how` text required, `reference` text, `created_by` uuid → users, `created_at` timestamp with time zone required
 
-Rules: r (select). Indexes: sales_payments_invoice, sales_payments_pkey.
+Rules: r (select). Indexes: sales_payments_invoice, sales_payments_organisation_id, sales_payments_pkey.
 
 ## saved_opportunities
 
 `id` uuid required, `user_id` uuid required → users, `organisation_id` uuid → organisations, `opportunity_id` uuid required → opportunities, `stage` text required, `notes` text, `remind` boolean required, `created_at` timestamp with time zone required, `updated_at` timestamp with time zone required
 
-Rules: own_or_team (all). Indexes: saved_opportunities_pkey, saved_personal, saved_team.
+Rules: own_or_team (all). Indexes: saved_opportunities_opportunity_id, saved_opportunities_pkey, saved_opportunities_user_id, saved_personal, saved_team.
 
 ## saved_searches
 
 `id` uuid required, `user_id` uuid required → users, `organisation_id` uuid → organisations, `name` text required, `filters` jsonb required, `frequency` text required, `last_run_at` timestamp with time zone required, `created_at` timestamp with time zone required
 
-Rules: own_or_team (all). Indexes: saved_searches_pkey.
+Rules: own_or_team (all). Indexes: saved_searches_due, saved_searches_organisation_id, saved_searches_pkey, saved_searches_user_id.
 
 ## sector_facts
 
 `id` uuid required, `sector_id` uuid required → sectors, `code` text required, `kind` text required, `country_code` character(2), `title` text required, `body` text required, `source_name` text required, `source_url` text required, `checked_on` date required, `check_again_on` date required, `sort` integer required, `active` boolean required, `updated_by` uuid → users, `updated_at` timestamp with time zone required
 
-Rules: everyone_reads (select). Indexes: sector_facts_code_key, sector_facts_of, sector_facts_pkey.
+Rules: everyone_reads (select). Indexes: sector_facts_code_key, sector_facts_of, sector_facts_pkey, sector_facts_sector_id.
 
 ## sector_fields
 
@@ -876,7 +876,7 @@ Rules: r (select), w (all). Indexes: site_redirects_pkey.
 
 `id` uuid required, `user_id` uuid required → users, `kind` text required, `title` text required, `organisation` text, `started_on` date, `ended_on` date, `description` text, `url` text, `verification_status` text required, `created_at` timestamp with time zone required
 
-Rules: own (all), skills_entries_shared (select). Indexes: skills_entries_pkey.
+Rules: own (all), skills_entries_shared (select). Indexes: skills_entries_pkey, skills_entries_user_id.
 
 ## skills_profiles
 
@@ -888,7 +888,7 @@ Rules: own (all), skills_shared (select). Indexes: skills_profiles_pkey.
 
 `id` uuid required, `source_id` uuid required → data_sources, `started_at` timestamp with time zone required, `finished_at` timestamp with time zone, `status` text required, `fetched` integer required, `created` integer required, `updated` integer required, `unchanged` integer required, `duplicates` integer required, `failed` integer required, `error` text
 
-Rules: runs_read (select). Indexes: source_import_runs_pkey.
+Rules: runs_read (select). Indexes: import_runs_latest, source_import_runs_pkey.
 
 ## source_records
 
@@ -900,7 +900,7 @@ Rules: records_read (select). Indexes: source_records_pkey, source_records_sourc
 
 `id` uuid required, `organisation_id` uuid required → organisations, `placement` text required, `title` text required, `body` text required, `url` text required, `starts_on` date required, `ends_on` date required, `status` text required, `approved_by` uuid → users, `created_at` timestamp with time zone required
 
-Rules: sp_edit (all), sp_read (select). Indexes: sponsored_placements_pkey.
+Rules: sp_edit (all), sp_read (select). Indexes: sponsored_placements_organisation_id, sponsored_placements_pkey.
 
 ## staff_announcements
 
@@ -924,7 +924,7 @@ Rules: sp_dir (select), sp_manage (all). Indexes: staff_profiles_pkey.
 
 `id` uuid required, `user_id` uuid required → users, `role_code` text required → roles, `granted_by` uuid → users, `created_at` timestamp with time zone required, `ended_at` timestamp with time zone, `office_id` uuid → offices, `reviewed_at` timestamp with time zone, `reviewed_by` uuid → users
 
-Rules: staff_roles_read (select). Indexes: one_active_staff_role, one_owner, staff_roles_pkey.
+Rules: staff_roles_read (select). Indexes: one_active_staff_role, one_owner, staff_roles_pkey, staff_roles_user_id.
 
 ## staff_tasks
 
@@ -954,13 +954,13 @@ Rules: read_all (select), staff_plans (update). Indexes: subscription_plans_pkey
 
 `id` uuid required, `user_id` uuid → users, `organisation_id` uuid → organisations, `plan_code` text required → subscription_plans, `status` text required, `origin` text required, `note` text, `starts_at` timestamp with time zone required, `ends_at` timestamp with time zone, `granted_by` uuid → users, `billing_interval` text required, `founding_number` integer, `locked_price_minor` integer, `locked_currency` character(3), `auto_renew` boolean required, `card_id` uuid → payment_cards, `cancelled_at` timestamp with time zone, `renewal_notice_for` date
 
-Rules: sub_read (select). Indexes: one_sub_org, one_sub_user, subscriptions_founding_number_key, subscriptions_pkey.
+Rules: sub_read (select). Indexes: one_sub_org, one_sub_user, subscriptions_founding_number_key, subscriptions_organisation_id, subscriptions_pkey, subscriptions_user_id.
 
 ## support_access
 
 `id` uuid required, `organisation_id` uuid required → organisations, `staff_id` uuid required → users, `reason` text required, `status` text required, `approved_by` uuid → users, `starts_at` timestamp with time zone, `ends_at` timestamp with time zone, `created_at` timestamp with time zone required
 
-Rules: support_ask (insert), support_decide (update), support_read (select). Indexes: support_access_pkey.
+Rules: support_ask (insert), support_decide (update), support_read (select). Indexes: support_access_organisation_id, support_access_pkey.
 
 ## support_messages
 
@@ -978,7 +978,7 @@ Rules: r (select), w (all). Indexes: support_replies_pkey.
 
 `id` uuid required, `ref` text required, `user_id` uuid → users, `name` text required, `email` text required, `organisation_id` uuid → organisations, `guest_keys` text[] required, `channel` text required, `place` text required, `category` text required, `subject` text required, `status` text required, `priority` text required, `country_code` character(2) → country_config, `office_id` uuid → offices, `assigned_to` uuid → users, `first_reply_due` timestamp with time zone, `first_replied_at` timestamp with time zone, `solved_at` timestamp with time zone, `rating` integer, `rating_note` text, `customer_read_at` timestamp with time zone required, `last_customer_at` timestamp with time zone required, `last_staff_at` timestamp with time zone, `customer_told_at` timestamp with time zone, `created_at` timestamp with time zone required, `updated_at` timestamp with time zone required
 
-Rules: r (select), u (update). Indexes: support_tickets_pkey, support_tickets_ref_key, tickets_member, tickets_mine, tickets_open, tickets_recent.
+Rules: r (select), u (update). Indexes: support_tickets_organisation_id, support_tickets_pkey, support_tickets_ref_key, tickets_member, tickets_mine, tickets_open, tickets_recent.
 
 ## system_settings
 
@@ -1002,13 +1002,13 @@ Rules: everyone_reads (select). Indexes: trade_areas_pkey.
 
 `id` uuid required, `code` text required, `topic` text required, `area_code` text → trade_areas, `country_code` character(2), `audience` text required, `title` text required, `body` text required, `source_url` text required, `checked_on` date required, `check_again_on` date required, `sort` integer required, `active` boolean required, `updated_by` uuid → users, `updated_at` timestamp with time zone required, `produce` text[] required
 
-Rules: everyone_reads (select). Indexes: trade_rules_code_key, trade_rules_pkey.
+Rules: everyone_reads (select). Indexes: trade_rules_area_code, trade_rules_code_key, trade_rules_pkey.
 
 ## transport_papers
 
 `id` uuid required, `organisation_id` uuid required → organisations, `requirement_code` text required → transport_requirements, `applies` boolean required, `details` text required, `number` text, `valid_until` date, `file_id` uuid → files, `status` text required, `source` text, `note` text, `confirmed_until` date, `reviewed_by` uuid → users, `reviewed_at` timestamp with time zone, `created_by` uuid required → users, `created_at` timestamp with time zone required
 
-Rules: r (select). Indexes: transport_paper_confirmed, transport_paper_waiting, transport_papers_pkey, transport_papers_queue.
+Rules: r (select). Indexes: transport_paper_confirmed, transport_paper_waiting, transport_papers_organisation_id, transport_papers_pkey, transport_papers_queue.
 
 ## transport_requirements
 
@@ -1038,7 +1038,7 @@ Rules: r (select), w (all). Indexes: ui_strings_pkey.
 
 `id` bigint required, `user_id` uuid required → users, `document` text required, `version` text required, `granted` boolean required, `created_at` timestamp with time zone required
 
-Rules: own (all). Indexes: user_consents_pkey.
+Rules: own (all). Indexes: user_consents_pkey, user_consents_user_id.
 
 ## user_profiles
 
@@ -1068,31 +1068,31 @@ Rules: self (select), self_edit (update). Indexes: users_email_key, users_pkey.
 
 `id` uuid required, `organisation_id` uuid required → organisations, `level` integer required, `status` text required, `statement` text, `response` text, `requested_by` uuid → users, `assigned_to` uuid → users, `reason_code` text, `decision_note` text, `decided_by` uuid → users, `decided_at` timestamp with time zone, `expires_on` date, `appeal_of` uuid → verification_cases, `created_at` timestamp with time zone required, `updated_at` timestamp with time zone required
 
-Rules: ver_read (select). Indexes: one_open_verification, verification_cases_pkey.
+Rules: ver_read (select). Indexes: one_open_verification, verification_cases_organisation_id, verification_cases_pkey.
 
 ## verification_checks
 
 `id` uuid required, `case_id` uuid required → verification_cases, `check_type` text required, `what_was_checked` text required, `method` text required, `result` text required, `evidence_note` text, `checked_by` uuid → users, `checked_at` timestamp with time zone required
 
-Rules: checks_read (select). Indexes: verification_checks_pkey.
+Rules: checks_read (select). Indexes: verification_checks_case_id, verification_checks_pkey.
 
 ## verification_files
 
 `case_id` uuid required → verification_cases, `file_id` uuid required → files
 
-Rules: verfiles_read (select). Indexes: verification_files_pkey.
+Rules: verfiles_read (select). Indexes: verification_files_file_id, verification_files_pkey.
 
 ## webhook_deliveries
 
 `id` uuid required, `endpoint_id` uuid required → webhook_endpoints, `event` text required, `payload` jsonb required, `status` text required, `attempts` integer required, `next_attempt_at` timestamp with time zone required, `last_error` text, `response_code` integer, `created_at` timestamp with time zone required
 
-Rules: deliveries_read (select). Indexes: deliveries_due, webhook_deliveries_pkey.
+Rules: deliveries_read (select). Indexes: deliveries_due, webhook_deliveries_endpoint_id, webhook_deliveries_pkey.
 
 ## webhook_endpoints
 
 `id` uuid required, `organisation_id` uuid required → organisations, `url` text required, `secret` text required, `events` text[] required, `active` boolean required, `failures` integer required, `created_by` uuid required → users, `created_at` timestamp with time zone required
 
-Rules: hooks_read (select). Indexes: webhook_endpoints_pkey.
+Rules: hooks_read (select). Indexes: webhook_endpoints_organisation_id, webhook_endpoints_pkey.
 
 ## webhook_events
 

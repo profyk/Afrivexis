@@ -1,13 +1,16 @@
 """Who is asking, and what they may do. Every router receives a Ctx."""
 from __future__ import annotations
 
+import asyncio
 import json
+import logging
 import time
 import uuid
 from collections.abc import AsyncIterator
 from typing import Annotated, Any
 from uuid import UUID
 
+import httpx
 import jwt
 from fastapi import Depends, Request
 
@@ -16,33 +19,74 @@ from .config import settings
 from .db import Db, transaction
 from .errors import ApiError, forbidden, not_found
 
-_jwks: jwt.PyJWKClient | None = None
+log = logging.getLogger("afrivexis.context")
 
 
-def decode_token(token: str) -> dict[str, Any]:
+
+class Keys:
+    """The public keys that sign-in tokens are checked with. Kept for ten minutes, and fetched without holding up other people."""
+
+    def __init__(self) -> None:
+        self.known: dict[str, Any] = {}
+        self.fetched = self.tried = float("-inf")
+        self.lock = asyncio.Lock()
+
+    async def find(self, kid: str) -> Any:
+        old = lambda: time.monotonic() - self.fetched > 600  # noqa: E731
+        if kid not in self.known or old():
+            async with self.lock:
+                # Anyone can invent a key name, so an unknown one makes us ask at most once every ten seconds.
+                if (kid not in self.known or old()) and time.monotonic() - self.tried > 10:
+                    self.tried = time.monotonic()
+                    try:
+                        await self.fetch()
+                    except (httpx.HTTPError, ValueError, KeyError, TypeError, jwt.PyJWTError):
+                        log.warning("the sign-in service does not give its keys")
+        if kid in self.known:  # also while the sign-in service is down, because its keys rarely change
+            return self.known[kid]
+        if old():
+            raise ApiError(503, "sign_in_unavailable", "We can’t check your sign-in right now. Please try again in a moment.")
+        raise jwt.InvalidTokenError("unknown key")
+
+    async def fetch(self) -> None:
+        async with httpx.AsyncClient(timeout=5) as c:
+            r = await c.get(f"{settings().supabase_url}/auth/v1/.well-known/jwks.json", headers={"apikey": settings().supabase_secret_key} if settings().supabase_secret_key else {})
+        r.raise_for_status()
+        self.known = {k["kid"]: jwt.PyJWK.from_dict(k).key for k in r.json()["keys"] if k.get("alg") in ("ES256", "RS256")}
+        self.fetched = time.monotonic()
+
+
+keys = Keys()
+
+
+async def decode_token(token: str) -> dict[str, Any]:
     """Checks a Supabase access token: signature, expiry, issuer and audience."""
-    global _jwks
     s = settings()
     try:
-        alg = jwt.get_unverified_header(token).get("alg")
+        head = jwt.get_unverified_header(token)
+        alg = head.get("alg")
         if alg == "HS256":
             if not s.supabase_jwt_secret:
                 raise jwt.InvalidTokenError("shared-secret tokens are not accepted")
             key: Any = s.supabase_jwt_secret
         elif alg in ("ES256", "RS256"):
-            _jwks = _jwks or jwt.PyJWKClient(f"{s.supabase_url}/auth/v1/.well-known/jwks.json", cache_keys=True, lifespan=600)
-            key = _jwks.get_signing_key_from_jwt(token).key
+            key = await keys.find(str(head.get("kid")))
         else:
             raise jwt.InvalidTokenError("unexpected algorithm")
-        return jwt.decode(
-            token, key, algorithms=[alg], audience="authenticated", issuer=f"{s.supabase_url}/auth/v1", options={"require": ["exp", "sub"]}
-        )
-    except jwt.PyJWTError as e:
+        claims = jwt.decode(token, key, algorithms=[alg], audience="authenticated", issuer=f"{s.supabase_url}/auth/v1", options={"require": ["exp", "sub", "session_id"]})
+        UUID(claims["sub"]), UUID(claims["session_id"])
+        return claims
+    except (jwt.PyJWTError, ValueError, TypeError) as e:
         raise ApiError(401, "sign_in_required", "Please sign in again.") from e
 
 
 class Ctx:
     def __init__(self, db: Db, request: Request, claims: dict[str, Any] | None, user: dict[str, Any] | None, gate: dict[str, Any] | None = None):
+        # Someone who turned on two-step sign-in and gave only the password is still a visitor. Otherwise a stolen password would be enough.
+        half = bool(user and user["has_second_step"] and (claims or {}).get("aal") != "aal2")
+        self.half_signed_in = (user, claims) if half else None
+        if half:
+            claims = user = None
         self.db, self.request, self.claims, self.maybe_user = db, request, claims, user
         self.request_id: str = request.state.request_id
         works = bool(user and user["account_kind"] == "staff" and user["status"] == "active")
@@ -58,6 +102,8 @@ class Ctx:
 
     @property
     def user(self) -> dict[str, Any]:
+        if self.half_signed_in:
+            raise ApiError(403, "two_step_required", "Enter the code from your authenticator app to finish signing in.")
         if not self.maybe_user:
             raise ApiError(401, "sign_in_required", "Please sign in.")
         return self.maybe_user
@@ -94,19 +140,22 @@ class Ctx:
                 raise ApiError(403, "confirm_sign_in", "Your work session is over. Please confirm it’s you to go on.")
             if not self.staff:
                 raise ApiError(403, "two_step_required", "Complete two-step sign-in to use staff tools.")
-            async with transaction() as db:  # its own transaction, so the refusal is kept
-                await write_audit(db, self.maybe_user, None, "staff.refused", request_id=self.request_id, changes={"needed": list(perms)}, result="refused")
+            self.refused("staff.refused", changes={"needed": list(perms)})
             raise forbidden()
         raise not_found("This page")
 
     def require_recent_sign_in(self) -> None:
-        if time.time() - self.signed_in_at > settings().reauth_minutes * 60:
+        if self.user and time.time() - self.signed_in_at > settings().reauth_minutes * 60:
             raise ApiError(403, "confirm_sign_in", "For your safety, please confirm your password or code again.")
 
     async def audit(
         self, action: str, *, org: UUID | None = None, target: tuple[str, Any] | None = None, changes: dict[str, Any] | None = None, reason: str | None = None
     ) -> None:
         await write_audit(self.db, self.user, org, action, target=target, changes=changes, reason=reason, request_id=self.request_id)
+
+    def refused(self, action: str, **more: Any) -> None:
+        """Records a refusal. The error that follows undoes everything else of this request, so this is written after that, by itself."""
+        self.db.after_error.append(lambda db: write_audit(db, self.maybe_user, None, action, request_id=self.request_id, result="refused", **more))
 
     async def limit(self, name: str, count: int, seconds: int) -> None:
         who = str(self.maybe_user["id"]) if self.maybe_user else client_ip(self.request)
@@ -157,7 +206,9 @@ def client_ip(request: Request) -> str:
     return request.client.host if request.client else "unknown"
 
 
-USER_SQL = """select u.*, a.email as auth_email, a.email_confirmed_at from auth.users a left join app.users u on u.id = a.id where a.id = %(id)s"""
+USER_SQL = """select u.*, a.email as auth_email, a.email_confirmed_at, exists (select 1 from auth.mfa_factors f where f.user_id = a.id and f.status = 'verified') as has_second_step,
+    exists (select 1 from auth.sessions s where s.id = %(session)s and s.user_id = a.id and (s.not_after is null or s.not_after > now())) as session_open
+    from auth.users a left join app.users u on u.id = a.id where a.id = %(id)s"""
 
 
 async def create_account(db: Db, uid: UUID, email: str, name: str, country: str | None, marketing: bool, versions: dict[str, str]) -> None:
@@ -173,9 +224,11 @@ async def create_account(db: Db, uid: UUID, email: str, name: str, country: str 
 
 
 async def _load_user(db: Db, claims: dict[str, Any]) -> dict[str, Any] | None:
-    uid = UUID(claims["sub"])
-    row = await db.one(USER_SQL, id=uid)
-    if not row or not row["email_confirmed_at"]:
+    uid, session = UUID(claims["sub"]), UUID(claims["session_id"])
+    row = await db.one(USER_SQL, id=uid, session=session)
+    if not row or not row["session_open"]:  # signed out from another device, or by our team: the token itself would live on for up to an hour
+        raise ApiError(401, "sign_in_required", "You were signed out. Please sign in again.")
+    if not row["email_confirmed_at"]:
         raise ApiError(403, "email_not_confirmed", "Please confirm your email address first.")
     if row["id"] is None:
         # First visit after confirming the email. The sign-up form stored these answers.
@@ -183,7 +236,7 @@ async def _load_user(db: Db, claims: dict[str, Any]) -> dict[str, Any] | None:
         versions = await db.val("select value from system_settings where key = 'legal_versions'")
         if meta.get("adult") is True and meta.get("accepted_terms") == versions["terms"] and str(meta.get("display_name", "")).strip():
             await create_account(db, uid, row["auth_email"], str(meta["display_name"]).strip(), meta.get("country"), meta.get("marketing") is True, versions)
-            row = await db.one(USER_SQL, id=uid)
+            row = await db.one(USER_SQL, id=uid, session=session)
         else:
             return None
     assert row
@@ -200,18 +253,26 @@ async def _load_user(db: Db, claims: dict[str, Any]) -> dict[str, Any] | None:
 
 async def _context(request: Request) -> AsyncIterator[Ctx]:
     header = request.headers.get("authorization", "")
-    claims = decode_token(header[7:]) if header.lower().startswith("bearer ") else None
+    claims = await decode_token(header[7:]) if header.lower().startswith("bearer ") else None
     async with transaction() as db:
         user = await _load_user(db, claims) if claims else None
         gate = await db.one("""select coalesce((select locked_at is not null or status = 'left' from staff_profiles where user_id = %(u)s), false) as locked,
             coalesce((select (value ->> 'session_hours')::int from system_settings where key = 'staff_security'), 12) as hours""", u=user["id"]) if user and user["account_kind"] == "staff" else None
         ctx = Ctx(db, request, claims, user, gate)
-        await db.become_user(str(user["id"]) if user else None, ctx.staff)
+        await db.become_user(str(ctx.maybe_user["id"]) if ctx.maybe_user else None, ctx.staff)
         yield ctx
 
 
 # scope="function" commits before the response is sent, so a failed commit is never reported as success.
 _Any = Annotated[Ctx, Depends(_context, scope="function")]
+
+
+async def _before_the_code(ctx: _Any) -> Ctx:
+    """Only for the way back in after losing the phone: the password was right, and the code can't be given."""
+    if ctx.half_signed_in:
+        (ctx.maybe_user, ctx.claims), ctx.half_signed_in = ctx.half_signed_in, None
+        await ctx.db.become_user(str(ctx.uid), False)
+    return ctx
 
 
 async def _signed_in(ctx: _Any) -> Ctx:
@@ -223,6 +284,7 @@ async def _signed_in(ctx: _Any) -> Ctx:
 
 
 Public = _Any
+BeforeTheCode = Annotated[Ctx, Depends(_before_the_code, scope="function")]
 User = Annotated[Ctx, Depends(_signed_in, scope="function")]
 
 

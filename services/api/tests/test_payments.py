@@ -7,7 +7,7 @@ import httpx
 import psycopg
 import pytest
 
-from app import invoices, jobs, payments, paystack
+from app import invoices, payments, paystack, privacy
 from app.config import Settings, settings
 from app.db import transaction
 from scripts import stand_in_paystack as bank
@@ -361,7 +361,7 @@ async def test_a_closed_account_is_never_charged_and_its_card_is_forgotten(shop)
     assert await payments.collect() == 0
     token = (await sql("select token from payment_cards where user_id = %(u)s", u=p.id))[0]["token"]
     async with transaction() as db:
-        await jobs.delete_account(db, p.id)
+        await privacy.delete_account(db, p.id)
     await payments.forget_cards()
     assert token in bank.gone and not await sql("select 1 from payment_cards where user_id = %(u)s", u=p.id)
     assert not await sql("select 1 from subscriptions where user_id = %(u)s and status = 'active'", u=p.id) and len(await pays(user_id=p.id)) == 1

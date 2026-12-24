@@ -1,6 +1,6 @@
 import AsyncStorage from "@react-native-async-storage/async-storage";
 import { getLocales } from "expo-localization";
-import { router, useFocusEffect } from "expo-router";
+import { router, useFocusEffect, usePathname } from "expo-router";
 import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import { ApiError, BUILT_IN, makeApi, translator, type Api, type ApiOptions, type Row, type T } from "@afrivexis/shared";
 import { API } from "./env";
@@ -32,8 +32,15 @@ export function AppProvider({ children }: { children: ReactNode }) {
   const loadMeta = useCallback(async () => {
     try { const m = await api("/meta"); setMeta(m); AsyncStorage.setItem("meta", JSON.stringify(m)); } catch { const old = await AsyncStorage.getItem("meta"); if (old) setMeta(JSON.parse(old)); }
   }, [api]);
+  const path = usePathname(), at = useRef(path);
+  useEffect(() => { at.current = path; }, [path]);
   const reloadMe = useCallback(async () => {
-    try { setMe(await api("/me")); } catch (e) { setMe(null); if (e instanceof ApiError && e.code === "finish_sign_up") router.replace("/welcome"); }
+    try { setMe(await api("/me")); } catch (e) {
+      const code = e instanceof ApiError ? e.code : ""; setMe(null);
+      if (code === "finish_sign_up") router.replace("/welcome");
+      if (code === "two_step_required" && at.current !== "/sign-in") router.push("/sign-in"); // the password was given, the code not yet
+      if (code === "sign_in_required") await supabase.auth.signOut({ scope: "local" }); // ended from another device
+    }
   }, [api]);
   const setLang = useCallback((c: string) => {
     setLangState(c); AsyncStorage.setItem("lang", c);

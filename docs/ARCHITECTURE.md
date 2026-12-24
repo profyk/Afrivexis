@@ -23,7 +23,8 @@ flowchart TB
 - **One backend decides.** The website, app and partner API use the same rules. The browser never talks to the database.
 - **The database checks again.** Each request runs as a limited database role with the person's identity, and row-level security filters every table. A mistake in one endpoint doesn't open another company's data.
 - **Public reads that skip row-level security name their own condition.** Search, public counts and sitemaps run as the system role because it lets the indexes work. Each query asks for public records only, and tests cover it.
-- **Slow work waits in the database.** Emails, alerts, webhooks and imports are rows that the worker picks up. A crash loses nothing, and two workers can't do the same job twice.
+- **Slow work waits in the database.** Emails, alerts, webhooks and imports are rows that the worker picks up. A crash loses nothing, and two workers can't do the same job twice. Each record is its own piece of work (`app/batch.py`), so one that fails never stops the others. The job then shows as failed on the System health page, with the reason.
+- **Nobody waits for somebody else's slow answer.** While a request waits for Paystack, Anthropic, storage or a video service, it gives its database connection back (`db.away()`). One question to the database may take 20 seconds (`STATEMENT_SECONDS`). When all connections are busy for ten seconds, people get "busy, try again" instead of a page that hangs.
 - **Settings live in the database.** Features, prices, limits, countries, wording and legal documents change without a release.
 
 ## Folders
@@ -78,10 +79,11 @@ Set `DB_POOL_MAX` so that API copies × pool size stays below 70% of the databas
 
 ### Known limits of today's design
 
-- Request limits are counted in memory until `REDIS_URL` is set. Set it before the second API copy.
+- Request limits are counted in memory until `REDIS_URL` is set. Set it before the second API copy. If Redis stops, each copy counts for itself.
 - Public counts are kept for five minutes in each API copy.
 - Lists stop at 10,000 results and say "More than 10,000".
 - Messages refresh every 20 seconds, not instantly.
+- Emails leave at about seven a second, below the limit of [Resend](https://resend.com/docs/api-reference/rate-limit) for one account. Ask them for more before sending to 100,000 members in a day.
 - The worker runs each job in one place at a time. Alerts for millions of saved searches will need batches across several workers.
 - The database is in one region.
 

@@ -11,7 +11,7 @@ from app import files
 from app.db import transaction
 from app.main import app
 
-from .conftest import Person, listing, organisation, sign_up, sql, staff
+from .conftest import Person, listing, organisation, sign_up, signed_in, sql, staff
 from .test_staff import make_office
 
 
@@ -275,6 +275,8 @@ async def test_all_55_member_states_are_listed():
 async def test_a_locked_account_closes_at_once():
     boss, p, ceo = await staff("super_admin"), await staff("support"), await staff("chief_executive")
     await ceo.post(f"/admin/staff/{p.id}/lock", {"reason": "Lost laptop"})
+    assert (await p.call("GET", "/me")).status_code == 401  # signed out on every device, at once
+    await signed_in(p)
     assert (await p.call("GET", "/desk/support")).json()["error"]["code"] == "staff_locked"
     assert (await p.get("/me"))["staff"]["locked"]
     assert (await ceo.call("POST", f"/admin/staff/{boss.id}/lock", {"reason": "Take over"})).status_code == 403
@@ -287,6 +289,8 @@ async def test_a_manager_cannot_bring_back_or_change_the_owner():
     boss, hr, p = await staff("super_admin"), await staff("people_manager"), await staff("support")
     body = {"job_title": "Helper", "status": "left"}
     await hr.put(f"/admin/staff/{p.id}", body)
+    assert (await p.call("GET", "/desk/support")).status_code == 401
+    await signed_in(p)
     assert (await p.call("GET", "/desk/support")).status_code == 403
     assert (await hr.call("PUT", f"/admin/staff/{p.id}", {**body, "status": "active"})).status_code == 403
     assert (await hr.call("PUT", f"/admin/staff/{boss.id}", {"job_title": "Nobody"})).status_code == 403
@@ -359,7 +363,8 @@ async def test_owner_script():
         await recover(b.email)
     assert "Done" in await transfer(a.email, b.email)
     assert "Done" in await recover(b.email)
-    assert not (await a.get("/me"))["staff"]
+    a.aal = "aal2"
+    assert not (await (await signed_in(a)).get("/me"))["staff"]
 
 
 async def test_research_still_works_for_an_office():

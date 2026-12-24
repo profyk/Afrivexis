@@ -105,5 +105,5 @@ async def sponsored(placement: str, ctx: Public):
         return []
     async with ctx.db.system() as db:
         return await db.all(
-            """select s.id, s.title, s.body, s.url, o.name as sponsor from sponsored_placements s join organisations o on o.id = s.organisation_id
+            """select s.id, s.title, s.body, s.url, o.name as sponsor from sponsored_placements s join organisations o on o.id = s.organisation_id and o.status = 'active'
                where s.placement = %(p)s and s.status = 'approved' and current_date between s.starts_on and s.ends_on order by random() limit 1""", p=placement)

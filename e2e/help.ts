@@ -65,3 +65,9 @@ export async function remember(browser: Browser, who: string, staff: boolean) {
 /** Types a part of a country's name and takes the first match, as a person would. */
 export async function country(box: Locator, typed: string) { await expect(box).toHaveRole("combobox"); await expect(box).toHaveAttribute("aria-expanded", /./); await box.fill(typed); await box.press("Enter"); await expect(box).toHaveAttribute("aria-expanded", "false"); }
 export const dialog = (page: Page) => page.getByRole("dialog");
+/** Fills in the sign-up form and the code from the email. The country comes first, because its list shows that the page is ready. Without one, the country already chosen stays. */
+export async function join(p: Page, who: string, to: string, from: string | false = "South Africa") {
+  if (from) await country(p.getByLabel("Country"), from); await p.getByLabel("Your name").fill(who); await p.getByLabel("Email").fill(to); await p.getByLabel("Password").fill(PASSWORD);
+  await p.getByLabel("I am 18 or older").check(); await p.getByLabel(/I accept the/).check();
+  await p.getByRole("main").getByRole("button", { name: /^(Join free|Next: confirm your email)$/ }).click(); await p.getByLabel("Code from the email").fill(await emailCode(to));
+}

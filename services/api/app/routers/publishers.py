@@ -6,7 +6,7 @@ from typing import Annotated, Any, Literal
 from urllib.parse import urlsplit
 from uuid import UUID
 
-from fastapi import APIRouter, Header, Request
+from fastapi import APIRouter, Header
 from pydantic import Field, StringConstraints
 
 from ..context import Ctx, Public, User, write_audit
@@ -226,9 +226,9 @@ async def grant(org: UUID, body: GrantIn, ctx: User):
 
 # ---------- A government system can post by itself ----------
 @partner.post("/notices", status_code=201)
-async def system_post(request: Request, body: PostIn, ctx: Public, x_api_key: Annotated[str | None, Header()] = None):
+async def system_post(body: PostIn, ctx: Public, x_api_key: Annotated[str | None, Header()] = None):
     """Send the same `external_id` again to change a notice."""
-    key = await api_key(request, x_api_key, "notices:write")
+    key = await api_key(ctx, x_api_key, "notices:write")
     if not body.external_id:
         raise invalid("external_id", "Send your own number for this notice.")
     return await save(ctx, await _publisher(ctx, key["organisation_id"]), body, None)
@@ -241,8 +241,8 @@ class SystemCancel(In):
 
 
 @partner.post("/notices/cancel")
-async def system_cancel(request: Request, body: SystemCancel, ctx: Public, x_api_key: Annotated[str | None, Header()] = None):
-    key = await api_key(request, x_api_key, "notices:write")
+async def system_cancel(body: SystemCancel, ctx: Public, x_api_key: Annotated[str | None, Header()] = None):
+    key = await api_key(ctx, x_api_key, "notices:write")
     async with ctx.db.system() as db:
         await db.val("select set_config('app.note', %(n)s, true)", n=body.reason)
         o = await db.one("update opportunities set status = 'cancelled', last_checked_at = now() where submitted_by_org = %(o)s and official and external_id = %(e)s returning id, title", o=key["organisation_id"], e=body.external_id)

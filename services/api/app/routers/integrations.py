@@ -1,4 +1,5 @@
 """API keys and webhooks for organisations, the partner API, inbound provider events and billing."""
+import asyncio
 import base64
 import binascii
 import hashlib
@@ -12,7 +13,7 @@ from uuid import UUID
 
 from fastapi import APIRouter, Header, Query, Request
 
-from .. import mux, payments, paystack
+from .. import mux, payments, paystack, ratelimit
 from ..config import Settings, settings
 from ..context import Ctx, Public, User
 from ..db import transaction
@@ -97,7 +98,8 @@ class HookIn(In):
 async def add_hook(org: UUID, body: HookIn, ctx: User):
     await _allowed(ctx, org)
     try:
-        safe_address(body.url)
+        async with ctx.db.away():
+            await asyncio.to_thread(safe_address, body.url)
     except (ValueError, OSError) as e:
         raise invalid("url", "Use a public https address that is already online.") from e
     if not body.events:
@@ -134,10 +136,9 @@ async def billing(org: UUID, ctx: User):
 
 
 # ---------- Partner API ----------
-async def api_key(request: Request, authorization: str | None, scope: str) -> dict[str, Any]:
-    from .. import ratelimit
+async def api_key(ctx: Ctx, authorization: str | None, scope: str) -> dict[str, Any]:
     token = (authorization or "").removeprefix("Bearer ").strip()
-    async with transaction() as db:
+    async with ctx.db.system() as db:
         k = await db.one("select k.id, k.organisation_id, k.scopes from api_keys k join organisations o on o.id = k.organisation_id and o.status = 'active' where k.key_hash = %(h)s and k.revoked_at is null and k.expires_at > now()", h=hashlib.sha256(token.encode()).hexdigest()) if token.startswith("afx_") else None
         if not k:
             raise ApiError(401, "bad_key", "This API key is missing, wrong or no longer valid.")
@@ -152,17 +153,17 @@ async def api_key(request: Request, authorization: str | None, scope: str) -> di
 
 
 @partner.get("/opportunities")
-async def partner_opps(request: Request, ctx: Public, f: Annotated[OppFilters, Query()], page: Page = 1, size: Size = 50, x_api_key: Annotated[str | None, Header()] = None):
+async def partner_opps(ctx: Public, f: Annotated[OppFilters, Query()], page: Page = 1, size: Size = 50, x_api_key: Annotated[str | None, Header()] = None):
     """Public finds only, always with the source and its credit line."""
-    await api_key(request, x_api_key, "opportunities:read")
+    await api_key(ctx, x_api_key, "opportunities:read")
     data = await find(ctx.db, f, page, size)
     data["credits"] = [r["attribution"] for r in await ctx.db.all("select distinct attribution from data_sources where name = any(%(n)s) and attribution is not null", n=list({r["source_name"] for r in data["items"]}))]
     return data
 
 
 @partner.get("/companies")
-async def partner_companies(request: Request, ctx: Public, country: str | None = None, page: Page = 1, size: Size = 50, x_api_key: Annotated[str | None, Header()] = None):
-    await api_key(request, x_api_key, "companies:read")
+async def partner_companies(ctx: Public, country: str | None = None, page: Page = 1, size: Size = 50, x_api_key: Annotated[str | None, Header()] = None):
+    await api_key(ctx, x_api_key, "companies:read")
     return await ctx.db.page("select *, count(*) over() as total_ from public_companies where (%(c)s::text is null or country_code = %(c)s) order by name", page, size, c=country)
 
 

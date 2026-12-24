@@ -4,7 +4,7 @@ from datetime import UTC, date, datetime, timedelta
 import psycopg
 import pytest
 
-from app import invoices, jobs
+from app import invoices, jobs, privacy
 from app.db import transaction
 
 from .conftest import member, organisation, sign_up, sql, staff
@@ -222,7 +222,7 @@ async def test_paid_plans_are_billed_once_for_each_period(ready):
         # Someone who deletes their account leaves the tax record behind, and nothing else.
         await person.put("/me/invoice-details", {"name": "P", "address": "Somewhere 1"})
         async with transaction() as db:
-            await jobs.delete_account(db, uid)
+            await privacy.delete_account(db, uid)
         assert (await sql("select count(*) as n from invoices where user_id = %(u)s and kind = 'invoice'", u=uid))[0]["n"] == 1 and not await sql("select 1 from billing_profiles where user_id = %(u)s", u=uid)
     finally:
         await sql("update feature_flags set enabled = false where key = 'billing' returning 1")

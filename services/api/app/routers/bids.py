@@ -8,7 +8,6 @@ from fastapi import APIRouter, Response
 
 from .. import projects as jobs
 from ..context import Ctx, Public, User
-from ..db import transaction
 from ..errors import ApiError, conflict, not_found
 from ..matching import KINDS, company_facts, details, score
 from ..notify import notify
@@ -263,7 +262,7 @@ def ics(events: list[tuple[str, datetime, datetime, str, str]]) -> str:
 @router.get("/calendar/{token}.ics", include_in_schema=False)
 async def feed(token: str, ctx: Public):
     await ctx.limit("calendar", 60, 3600)
-    async with transaction() as db:
+    async with ctx.db.system() as db:
         uid = await db.val("select c.user_id from calendar_feeds c join users u on u.id = c.user_id and u.status = 'active' where token_hash = %(h)s", h=hashlib.sha256(token.encode()).hexdigest())
         if not uid:
             raise not_found("This calendar")

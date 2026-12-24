@@ -1,5 +1,5 @@
 import { expect, test, type Page } from "@playwright/test";
-import { ADMIN, as, code, country, dialog, emailCode, link, PASSWORD, PORTAL, signIn, SITE, unique } from "./help";
+import { ADMIN, as, code, country, dialog, emailCode, join, link, PASSWORD, PORTAL, signIn, SITE, unique } from "./help";
 
 /** The journeys that must always work, done the way a person does them. */
 /** Opens a merchant account. The portal first asks about similar names. Gives back the address of the account. */
@@ -7,12 +7,6 @@ const KIND: Record<string, RegExp> = { individual: /^Individual/, informal: /^In
 async function start(p: Page, name: string, kind = "registered", category = "Manufacturer") {
   await p.goto("/orgs/new"); await p.getByRole("radio", { name: KIND[kind] }).check(); await p.getByLabel("Name", { exact: true }).fill(name); await p.getByRole("button", { name: "Next" }).click(); await p.getByRole("checkbox", { name: category, exact: true }).check(); await p.getByRole("button", { name: "Next" }).click(); await p.getByRole("button", { name: "Open the account" }).click();
   const done = p.waitForURL(/\/portal\?org=[0-9a-f-]{36}/); await p.getByRole("button", { name: "None of these. Create mine" }).click({ timeout: 2500 }).catch(() => {}); await done; return `${PORTAL}/orgs/${new URL(p.url()).searchParams.get("org")}`;
-}
-/** Fills in the sign-up form and the code from the email. The country comes first, because its list shows that the page is ready. Without one, the country already chosen stays. */
-async function join(p: Page, who: string, to: string, from: string | false = "South Africa") {
-  if (from) await country(p.getByLabel("Country"), from); await p.getByLabel("Your name").fill(who); await p.getByLabel("Email").fill(to); await p.getByLabel("Password").fill(PASSWORD);
-  await p.getByLabel("I am 18 or older").check(); await p.getByLabel(/I accept the/).check();
-  await p.getByRole("main").getByRole("button", { name: /^(Join free|Next: confirm your email)$/ }).click(); await p.getByLabel("Code from the email").fill(await emailCode(to));
 }
 const day = (n: number) => new Date(Date.now() + n * 864e5).toISOString().slice(0, 10);
 const orgUrl = async (p: Page, name: string) => { await p.goto("/orgs"); return (await p.getByRole("main").getByRole("link", { name }).first().getAttribute("href"))!; };

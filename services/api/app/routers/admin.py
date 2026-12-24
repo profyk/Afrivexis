@@ -619,7 +619,7 @@ async def health(ctx: User):
     for name, purpose, ready, setting in CONNECTIONS(s):
         checks.append({"name": name, "purpose": purpose, "connected": ready, "setting": setting})
     try:
-        async with httpx.AsyncClient(timeout=5) as c:
+        async with ctx.db.away(), httpx.AsyncClient(timeout=5) as c:
             auth_ok = (await c.get(f"{s.supabase_url}/auth/v1/health", headers={"apikey": s.supabase_secret_key})).status_code == 200
     except httpx.HTTPError:
         auth_ok = False

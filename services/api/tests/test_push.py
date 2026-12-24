@@ -8,7 +8,7 @@ from zoneinfo import ZoneInfo
 import httpx
 import pytest
 
-from app import jobs, notify, push
+from app import jobs, notify, privacy, push
 from app.config import settings
 from app.db import transaction
 
@@ -16,11 +16,7 @@ from .conftest import Person, sign_up, sql, staff
 
 
 class Phone(Person):
-    """A person whose sign-in is a real session, as on a phone."""
-    session = ""
-
-    def token(self, **extra):
-        return super().token(session_id=self.session, **extra)
+    """One of the devices of a person, with its own sign-in."""
 
 
 async def phone(p, token=None, **more):
@@ -151,7 +147,7 @@ async def test_nothing_is_sent_when_it_should_stop(expo, why):
         await sql("update push_outbox set created_at = now() - interval '3 days' where user_id = %(u)s returning id", u=p.id)
     else:
         async with transaction() as db:
-            await jobs.delete_account(db, uuid.UUID(p.id))
+            await privacy.delete_account(db, uuid.UUID(p.id))
     await push.send_due()
     assert not expo.to(p) and await state(p) == ([] if why == "deleted" else ["stopped"])
 

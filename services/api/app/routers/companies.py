@@ -322,8 +322,9 @@ async def upload(org: UUID, ctx: User, file: UploadFile, purpose: Literal["logo"
     await ctx.limit("upload", 60, 3600)
     data = await file.read(settings().max_upload_mb * 1024 * 1024 + 1)
     name, mime = files.check_type(file.filename or "file", data, images_only=purpose == "logo")
-    await files.scan(data)
-    path, sha = await files.store(data, mime, f"org/{org}/{purpose}")
+    async with ctx.db.away():
+        await files.scan(data)
+        path, sha = await files.store(data, mime, f"org/{org}/{purpose}")
     async with ctx.db.system() as db:
         row = await db.insert("files", "id, filename, mime, size_bytes, created_at", organisation_id=org, uploaded_by=ctx.uid, purpose=purpose, path=path, filename=name, mime=mime, size_bytes=len(data), sha256=sha, scanned_at=datetime.now(UTC), is_public=purpose == "logo")
         if purpose == "logo":
@@ -346,7 +347,8 @@ async def open_file(fid: UUID, ctx: Public):
         raise not_found("This file")
     if not f["is_public"]:
         await ctx.audit("file.opened", org=f["organisation_id"], target=("file", fid))
-    return {"url": await files.link(f, 3600 if f["is_public"] else 60)}
+    async with ctx.db.away():
+        return {"url": await files.link(f, 3600 if f["is_public"] else 60)}
 
 
 @router.delete("/organisations/{org}/files/{fid}")

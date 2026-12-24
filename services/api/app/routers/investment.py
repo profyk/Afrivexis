@@ -352,7 +352,7 @@ async def cases(ctx: User, page_id: UUID | None = None, sector_id: UUID | None =
 async def _matches(ctx: Ctx, c: dict[str, Any]) -> list[dict[str, Any]]:
     async with ctx.db.system() as db:
         full = await db.one(CASES.replace("where c.published and c.check_expires_on >= current_date", "where c.id = %(i)s"), i=c["id"])
-        found = await db.all(f"select {PUBLIC} from investor_profiles where published and check_expires_on >= current_date and organisation_id is distinct from %(o)s", o=c["organisation_id"])  # noqa: S608
+        found = await db.all(f"select {PUBLIC} from investor_profiles where published and app.org_active(organisation_id) and check_expires_on >= current_date and organisation_id is distinct from %(o)s", o=c["organisation_id"])  # noqa: S608
     assert full
     rows = [{**v, "fit": fit(v, full)} for v in found]
     return sorted((r for r in rows if len(r["fit"]["does_not_fit"]) <= 1), key=lambda r: len(r["fit"]["does_not_fit"]))[:30]
@@ -388,7 +388,7 @@ async def contact(body: ContactIn, ctx: User):
     await ctx.feature("investment")
     await ctx.limit("investment_contact", 10, 86400)
     async with ctx.db.system() as db:
-        v = await db.one("select * from investor_profiles where id = %(v)s and check_expires_on >= current_date", v=body.investor_id)
+        v = await db.one("select * from investor_profiles where id = %(v)s and check_expires_on >= current_date and app.org_active(organisation_id)", v=body.investor_id)
         c = await db.one("select * from investment_cases where id = %(c)s and check_expires_on >= current_date and published", c=body.case_id)
     if not v or not c:
         raise not_found("This page")
@@ -479,7 +479,7 @@ async def suggestions(ctx: User):
     await ctx.require_staff("diligence.do")
     async with ctx.db.system() as db:
         companies = await db.all(CASES)
-        investors = await db.all("select * from investor_profiles where published and check_expires_on >= current_date")
+        investors = await db.all("select * from investor_profiles where published and app.org_active(organisation_id) and check_expires_on >= current_date")
         met = {(r["case_id"], r["investor_id"]) for r in await db.all("select case_id, investor_id from investment_interests")}
     out = [{"case_id": c["id"], "investor_id": v["id"], "company": c["company"], "title": c["title"], "investor": v["name"], "fit": fit(v, c)} for c in companies for v in investors if (c["id"], v["id"]) not in met and v["organisation_id"] != c["organisation_id"]]
     return sorted((x for x in out if x["fit"]["fits"] and not x["fit"]["does_not_fit"]), key=lambda x: -len(x["fit"]["fits"]))[:100]
@@ -495,7 +495,7 @@ async def suggest(body: SuggestIn, ctx: User):
     await ctx.require_staff("diligence.do")
     async with ctx.db.system() as db:
         c = await db.one("select c.*, o.name from investment_cases c join organisations o on o.id = c.organisation_id where c.id = %(c)s and c.published and c.check_expires_on >= current_date", c=body.case_id)
-        v = await db.one("select * from investor_profiles where id = %(v)s and published and check_expires_on >= current_date", v=body.investor_id)
+        v = await db.one("select * from investor_profiles where id = %(v)s and published and check_expires_on >= current_date and app.org_active(organisation_id)", v=body.investor_id)
     if not c or not v:
         raise not_found("This pair")
     await notify_org(ctx.db, c["organisation_id"], "investment.manage", "connections", f"You may want to talk to {v['name']}", "Their stated criteria fit your case. You decide whether to write. This is not a recommendation.", f"/orgs/{c['organisation_id']}/investment")
@@ -567,9 +567,18 @@ async def one(did: UUID, ctx: User):
     return d
 
 
+async def _not_your_own(ctx: Ctx, d: dict[str, Any]) -> None:
+    """Nobody on the team checks a page or a business that they are part of."""
+    async with ctx.db.system() as db:
+        if await db.val("""select 1 from investor_profiles v where v.id = %(v)s and v.user_id = %(u)s union all select 1 from organisation_members m where m.user_id = %(u)s and m.status = 'active'
+              and m.organisation_id in (select organisation_id from investor_profiles where id = %(v)s union all select organisation_id from investment_cases where id = %(c)s)""", v=d["investor_id"], c=d["case_id"], u=ctx.uid):
+            raise forbidden("You are linked to this page or business, so someone else must check it.")
+
+
 @desk.post("/{did}/take")
 async def take(did: UUID, ctx: User):
     await ctx.require_staff("diligence.do")
+    await _not_your_own(ctx, await _get(ctx, did))
     async with ctx.db.system() as db:
         if not await db.run("update diligence_cases set lead_user = %(u)s, status = 'in_progress' where id = %(d)s and status in ('waiting','in_progress','needs_information')", u=ctx.uid, d=did):
             raise conflict("not_open", "This check is not open.")
@@ -658,6 +667,7 @@ async def second(did: UUID, body: FinishIn, ctx: User):
         raise conflict("not_ready", "This check is not waiting for a second reviewer.")
     if d["lead_user"] == ctx.uid:
         raise forbidden("Someone other than the first reviewer must decide.")
+    await _not_your_own(ctx, d)
     return await _close(ctx, d, body.outcome, body.note, second=ctx.uid)
 
 

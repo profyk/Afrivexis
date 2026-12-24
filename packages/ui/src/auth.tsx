@@ -4,7 +4,7 @@ import { useRouter, useSearchParams } from "next/navigation";
 import { useEffect, useState, type FormEvent, type ReactNode } from "react";
 import { AFRICAN_COUNTRIES, type Row } from "@afrivexis/shared";
 import { BASE, START } from "./lib/places";
-import { supabase } from "./lib/supabase";
+import { secondStep, supabase } from "./lib/supabase";
 import { Act, useApp } from "./client";
 import { Form } from "./form";
 import { CONNECTED } from "./lib/env";
@@ -32,7 +32,7 @@ export function SignIn({ join = true }: { join?: boolean }) {
   const { t, place } = useApp(), next = safeNext(useSearchParams().get("next"), START[place]);
   const [factor, setFactor] = useState<string | null>(null), [problem, setProblem] = useState(""), [busy, setBusy] = useState(false), [email, setEmail] = useState(""), [confirm, setConfirm] = useState(false);
   const go = () => arrive(next);
-  useEffect(() => { supabase().auth.mfa.getAuthenticatorAssuranceLevel().then(async ({ data }: { data: Row | null }) => { if (data?.currentLevel === "aal1" && data.nextLevel === "aal2") setFactor((await supabase().auth.mfa.listFactors()).data?.totp[0]?.id ?? null); }); }, []);
+  useEffect(() => { void secondStep().then(setFactor); }, []);
   async function submit(e: FormEvent<HTMLFormElement>) {
     e.preventDefault(); setBusy(true); setProblem("");
     const f = new FormData(e.currentTarget), a = supabase().auth;
@@ -40,9 +40,9 @@ export function SignIn({ join = true }: { join?: boolean }) {
     const { error } = await a.signInWithPassword({ email: email.trim(), password: String(f.get("password")) });
     if (error && /not confirmed/i.test(error.message)) { await a.resend({ type: "signup", email: email.trim() }); setBusy(false); return setConfirm(true); }
     if (error) { setBusy(false); return setProblem(say(error.message)); }
-    const { data } = await a.mfa.getAuthenticatorAssuranceLevel();
+    const second = await secondStep();
     setBusy(false);
-    if (data?.nextLevel === "aal2" && data.currentLevel !== "aal2") setFactor((await a.mfa.listFactors()).data?.totp[0]?.id ?? null); else go();
+    if (second) setFactor(second); else go();
   }
   if (!CONNECTED) return <div className="space-y-5"><Note title="Sign-in opens soon">Accounts are not switched on yet. This is how the page will look.</Note>{place !== "admin" && <Providers or="or use your email" />}<fieldset disabled className="space-y-5 opacity-70"><Text name="email" type="email" label={t("auth.email")} /><Text name="password" type="password" label={t("auth.password")} /><button type="button" className="btn btn-main w-full">{t("auth.sign_in")}</button></fieldset></div>;
   if (confirm) return <EmailCode email={email.trim()} back={() => setConfirm(false)} done={() => arrive(next === START[place] && place === "site" ? "/welcome" : next)} />;
@@ -88,8 +88,7 @@ export function Returned() {
     const a = supabase().auth, { data } = await a.getSession();
     if (!data.session) return setProblem(true);
     let next = START[place]; try { next = safeNext(sessionStorage.getItem("next"), next); } catch { /* storage can be switched off */ }
-    const level = (await a.mfa.getAuthenticatorAssuranceLevel()).data;
-    if (level?.nextLevel === "aal2" && level.currentLevel !== "aal2") return arrive(`/sign-in?next=${encodeURIComponent(next)}`);
+    if (await secondStep()) return arrive(`/sign-in?next=${encodeURIComponent(next)}`);
     try { await api("/me"); } catch { return arrive("/welcome"); } // someone new still has to give their age and accept the terms
     sessionStorage.removeItem("next"); arrive(next);
   })(); }, [api, place]);
@@ -110,10 +109,27 @@ export function ConfirmEmail() {
   }}>{kind === "recovery" ? "Choose a new password" : "Confirm my email"}</Act>{problem && <p><Link className="link" href="/sign-in">Sign in</Link> or <Link className="link" href="/reset-password">reset your password</Link></p>}</div>;
 }
 
+/** After the link in the email. With two-step sign-in on, the email alone is not enough to change the password. */
+function NewPassword() {
+  const { place } = useApp(), router = useRouter(), [factor, setFactor] = useState<string | null>(), [problem, setProblem] = useState(""), [busy, setBusy] = useState(false);
+  useEffect(() => { void secondStep().then(setFactor); }, []);
+  async function save(f: FormData) {
+    const a = supabase().auth, password = String(f.get("password"));
+    if (password.length < MIN) return setProblem(`Use at least ${MIN} characters.`);
+    if (factor) { const { error } = await a.mfa.challengeAndVerify({ factorId: factor, code: String(f.get("code")).trim() }); if (error) return setProblem("That code did not work. Use the newest one."); setFactor(null); }
+    const { error } = await a.updateUser({ password });
+    if (error) return setProblem(say(error.message));
+    await a.signOut({ scope: "others" }); router.replace(START[place]);
+  }
+  if (factor === undefined) return <div className="skeleton h-40" />;
+  return <form className="space-y-5" onSubmit={async (e) => { e.preventDefault(); const f = new FormData(e.currentTarget); setBusy(true); setProblem(""); await save(f); setBusy(false); }}><Problem>{problem}</Problem><Text name="password" type="password" label="New password" autoComplete="new-password" required help={`At least ${MIN} characters. Other devices will be signed out.`} />
+    {factor && <><Text name="code" label="Six-digit code" help="Open your authenticator app." inputMode="numeric" autoComplete="one-time-code" required /><p className="text-[.95rem] text-soft">Lost your phone? <Link className="link" href="/recover">Use a recovery code</Link>, then ask for a new link.</p></>}
+    <button className="btn btn-main w-full" disabled={busy}>Save new password</button></form>;
+}
+
 export function ResetPassword() {
-  const { place } = useApp(), step = useSearchParams().get("step"), router = useRouter();
-  const [sent, setSent] = useState(false), [problem, setProblem] = useState("");
-  if (step === "new") return <form className="space-y-5" onSubmit={async (e) => { e.preventDefault(); const password = String(new FormData(e.currentTarget).get("password")); if (password.length < MIN) return setProblem(`Use at least ${MIN} characters.`); const { error } = await supabase().auth.updateUser({ password }); if (error) return setProblem(say(error.message)); await supabase().auth.signOut({ scope: "others" }); router.replace(START[place]); }}><Problem>{problem}</Problem><Text name="password" type="password" label="New password" autoComplete="new-password" required help={`At least ${MIN} characters. Other devices will be signed out.`} /><button className="btn btn-main w-full">Save new password</button></form>;
+  const step = useSearchParams().get("step"), [sent, setSent] = useState(false);
+  if (step === "new") return <NewPassword />;
   if (sent) return <Note tone="good" title="Check your email">If an account uses that address, a link is on its way. It works for one hour.</Note>;
   return <form className="space-y-5" onSubmit={async (e) => { e.preventDefault(); await supabase().auth.resetPasswordForEmail(String(new FormData(e.currentTarget).get("email")).trim(), { redirectTo: location.origin }); setSent(true); }}><Text name="email" type="email" label="Email" autoComplete="email" required /><button className="btn btn-main w-full">Send me a link</button></form>;
 }
