@@ -5,6 +5,7 @@ on:
   pull_request:
   schedule: [{ cron: "0 4 * * 1" }] # new weaknesses in libraries appear even when our code stands still
   workflow_call:
+  workflow_dispatch: # the Saved pages workflow starts the checks for its own pull request
 permissions: { contents: read }
 concurrency: { group: "checks-${{ github.workflow }}-${{ github.ref }}", cancel-in-progress: "${{ github.event_name == 'pull_request' }}" } # never stop a database update halfway
 env: { SUPABASE_TELEMETRY_DISABLED: "1", NEXT_TELEMETRY_DISABLED: "1", EXPO_NO_TELEMETRY: "1" }

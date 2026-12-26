@@ -31,4 +31,5 @@ Each step waits for the one before. Production accepts only the `main` branch. I
 
 - Actions are pinned to an exact version, and jobs can only read the repository.
 - Dependabot proposes updates once they are seven days old. Checks run on each one.
-- Protect `main` in GitHub: require a pull request, one approval and the four checks. This is a setting you turn on.
+- `main` is protected in GitHub: every change needs a pull request and the four checks, for the owner too. Nobody can overwrite or delete it. No approval is required while one person owns the project, because GitHub does not let people approve their own work. Require one approval when a second developer joins.
+- The Saved pages workflow follows the same rule. It opens its own pull request, starts the checks and lets GitHub merge it when they pass. If one stays open, a check failed: read it, and the next refresh replaces it.

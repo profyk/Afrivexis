@@ -32,7 +32,7 @@ jobs:
     if: needs.due.outputs.go == 'yes'
     runs-on: ubuntu-latest
     timeout-minutes: 100
-    permissions: { contents: write }
+    permissions: { contents: write, pull-requests: write, actions: write }
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
       - uses: ./.github/actions/stack
@@ -43,7 +43,10 @@ jobs:
       - name: Save the public pages
         working-directory: services/api
         run: uv run python -m scripts.saved_pages $([ "${{ github.event_name }}" != push ] && [ -f "$RUNNER_TEMP/complete" ] && echo --tenders)
-      - name: Put them on main
+      # main is protected, so this change goes through a pull request and the same checks as any other. It merges by itself once they pass, and stays open when one fails.
+      # GitHub starts no checks for a pull request that a workflow opens, so they are started here.
+      - name: Offer them to main
+        env: { GH_TOKEN: "${{ github.token }}", BRANCH: claude/saved-pages }
         run: |
           git add packages/ui/src/saved
           if git diff --cached --quiet; then echo "Nothing changed."; exit 0; fi
@@ -51,4 +54,9 @@ jobs:
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
           git commit -m "Refresh the saved public pages"
           git pull --rebase origin main
-          git push origin HEAD:main
+          git push --force origin "HEAD:refs/heads/$BRANCH"
+          if [ -z "$(gh pr list --head "$BRANCH" --base main --state open --json number --jq '.[].number')" ]; then
+            gh pr create --head "$BRANCH" --base main --title "Refresh the saved public pages" --body "Made by the Saved pages workflow. It merges by itself when every check passes."
+          fi
+          gh pr merge "$BRANCH" --auto --squash
+          gh workflow run checks.yml --ref "$BRANCH"
