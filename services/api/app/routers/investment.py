@@ -8,7 +8,9 @@ from typing import Any, Literal
 from uuid import UUID
 
 from fastapi import APIRouter
+from pydantic import Field
 
+from .. import files
 from ..context import Ctx, Public, User
 from ..errors import conflict, forbidden, invalid, not_found
 from ..notify import notify, notify_org
@@ -360,8 +362,8 @@ async def _matches(ctx: Ctx, c: dict[str, Any]) -> list[dict[str, Any]]:
 
 async def _interests(ctx: Ctx, case: UUID | None = None, investor: UUID | None = None) -> list[dict[str, Any]]:
     async with ctx.db.system() as db:
-        return await db.all("""select i.id, i.started_by, i.message, i.status, i.outcome, i.conversation_id, i.created_at, v.name as investor, v.slug as investor_slug, v.kind, c.title, o.name as company from investment_interests i
-            join investor_profiles v on v.id = i.investor_id join investment_cases c on c.id = i.case_id join organisations o on o.id = c.organisation_id where (i.case_id = %(c)s or i.investor_id = %(v)s) order by i.created_at desc""", c=case, v=investor)
+        return await db.all("""select i.id, i.started_by, i.message, i.status, i.outcome, i.conversation_id, i.created_at, i.investor_id, i.deck_sent_at, i.deck_opened_at, f.filename as deck, v.name as investor, v.slug as investor_slug, v.kind, c.title, o.name as company from investment_interests i
+            join investor_profiles v on v.id = i.investor_id join investment_cases c on c.id = i.case_id join organisations o on o.id = c.organisation_id left join files f on f.id = i.deck_file_id where (i.case_id = %(c)s or i.investor_id = %(v)s) order by i.created_at desc""", c=case, v=investor)
 
 
 @router.get("/pages/{pid}/contacts")
@@ -409,6 +411,84 @@ async def contact(body: ContactIn, ctx: User):
         await _tell(ctx, v, f"A business wrote to you: {c['title']}", body.message[:500], "/investment")
     await ctx.audit("investment.contacted", org=c["organisation_id"], target=("investment_contact", row["id"]))
     return row
+
+
+# ---------- Pitch decks ----------
+class DeckIn(In):
+    file_id: UUID
+    investor_ids: list[UUID] = Field(min_length=1, max_length=10)
+    message: Text
+
+
+@router.post("/organisations/{org}/deck", status_code=201)
+async def send_deck(org: UUID, body: DeckIn, ctx: User):
+    """The business picks each investor itself, from those whose stated wishes match its case. Someone who said no is left in peace."""
+    c = await _case(ctx, org)
+    if not (c["published"] and _in_date(c)):
+        raise conflict("check_needed", "You can send your pitch deck once your business case is checked and published.")
+    if not await ctx.db.val("select 1 from files where id = %(f)s and organisation_id = %(o)s and purpose = 'pitch_deck'", f=body.file_id, o=org):
+        raise not_found("This file")
+    chosen, matches = set(body.investor_ids), {v["id"]: v for v in await _matches(ctx, c)}
+    if chosen - matches.keys():
+        raise invalid("investor_ids", "Choose investors from your list of matches.")
+    if any([await ctx.db.val("select app.runs_investor(%(v)s)", v=v) for v in chosen]):
+        raise forbidden("You run both sides of this introduction.")
+    await ctx.limit("pitch_deck", 10, 86400)
+    sent = []
+    async with ctx.db.system() as db:
+        for v in chosen:
+            # A new contact, or a newer deck for someone who has not said no.
+            if await db.val("""insert into investment_interests (case_id, investor_id, started_by, message, created_by, deck_file_id, deck_sent_at) values (%(c)s, %(v)s, 'business', %(m)s, %(u)s, %(f)s, now())
+                on conflict (case_id, investor_id) do update set deck_file_id = excluded.deck_file_id, deck_sent_at = now(), deck_opened_at = null
+                where investment_interests.status in ('pending','accepted') and investment_interests.deck_file_id is distinct from excluded.deck_file_id returning id""", c=c["id"], v=v, m=body.message, u=ctx.uid, f=body.file_id):
+                sent.append(v)
+        people = await db.all("select id, name, user_id, organisation_id from investor_profiles where id = any(%(v)s)", v=sent)
+    for v in people:
+        await _tell(ctx, v, f"A pitch deck for you: {c['title']}", body.message[:500], "/investment")
+    await ctx.audit("investment.deck_sent", org=org, target=("investment_case", c["id"]), changes={"investors": len(sent)})
+    return {"sent": len(sent), "skipped": [matches[v]["name"] for v in chosen if v not in sent]}
+
+
+async def _deck(ctx: Ctx, iid: UUID) -> dict[str, Any]:
+    await ctx.feature("investment")
+    i = await ctx.db.one("select * from investment_interests where id = %(i)s and deck_file_id is not null", i=iid)
+    if not i:
+        raise not_found("This pitch deck")
+    return i
+
+
+@router.get("/contacts/{iid}/deck")
+async def open_deck(iid: UUID, ctx: User):
+    """The link lasts one minute. The business sees when the investor opened the deck for the first time, and the investor knows that."""
+    i = await _deck(ctx, iid)
+    investor = await ctx.db.val("select app.runs_investor(%(v)s)", v=i["investor_id"])
+    if investor:
+        await _investor(ctx, i["investor_id"])  # only while the investor's own check is in date
+        if i["status"] not in ("pending", "accepted"):
+            raise not_found("This pitch deck")
+    async with ctx.db.system() as db:
+        f = await db.one("select * from files where id = %(f)s", f=i["deck_file_id"])
+    if not f:
+        raise not_found("This pitch deck")
+    async with ctx.db.away():
+        url = await files.link(f)
+    if investor:
+        async with ctx.db.system() as db:
+            await db.run("update investment_interests set deck_opened_at = coalesce(deck_opened_at, now()) where id = %(i)s", i=iid)
+    await ctx.audit("file.opened", org=f["organisation_id"], target=("file", f["id"]))
+    return {"url": url}
+
+
+@router.delete("/contacts/{iid}/deck")
+async def take_back_deck(iid: UUID, ctx: User):
+    i = await _deck(ctx, iid)
+    async with ctx.db.system() as db:
+        org = await db.val("select organisation_id from investment_cases where id = %(c)s", c=i["case_id"])
+    await ctx.require(org, "investment.manage")
+    async with ctx.db.system() as db:
+        await db.run("update investment_interests set deck_file_id = null, deck_sent_at = null, deck_opened_at = null where id = %(i)s", i=iid)
+    await ctx.audit("investment.deck_taken_back", org=org, target=("investment_contact", iid))
+    return {"ok": True}
 
 
 class AnswerIn(In):

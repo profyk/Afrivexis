@@ -36,6 +36,15 @@ An analyst records the source, date and result of each check. A different person
 4. After acceptance, a private conversation opens.
 5. Either side can stop and report. Afrivexis asks later what happened, and counts only what members confirm.
 
+## Pitch decks
+
+1. A business with a checked and published case uploads its deck as a PDF. The virus scan runs first.
+2. It chooses up to ten investors from its own matches and writes a message. There is no way to send a deck to everyone.
+3. Only a chosen investor whose check is in date can open it, through a link that lasts one minute. The business sees the date of the first opening, and the investor is told so.
+4. The business can take the deck back or send a newer one. Whoever said no never gets another.
+
+Staff check the facts of the case, not the deck. The investor reads that beside it. Pitch decks follow the same switch as introductions, `investment`, and need uploads to be on.
+
 ## Deeper due diligence
 
 A longer check for a one-off fee is prepared in the price list. The amount is not set. The customer pays for the work and gets the same honest result either way.
