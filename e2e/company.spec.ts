@@ -34,7 +34,7 @@ test("search engines find each page at one address", async ({ request }) => {
 test("a visitor writes to the company", async ({ page }) => {
   await page.goto(`${COMPANY}/contact?topic=partnership`);
   await page.getByLabel("Your name").fill("Demo Partner");
-  await page.getByLabel("Your email").fill("partner@demo.test");
+  await page.getByLabel("Your email").fill("partner@example.com");
   await page.getByLabel("Your message").fill("We would like to work with you.");
   await page.getByRole("button", { name: "Send message" }).click();
   await expect(page.getByText("We have your message")).toBeVisible();
