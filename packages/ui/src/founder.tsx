@@ -1,5 +1,5 @@
 import type { Row } from "@afrivexis/shared";
-import Link from "@afrivexis/ui/link";
+import Link from "./link";
 
 /** The founder's photo, portrait, 4 by 5. A new one gets a new file name, because browsers keep the old file. Set to null to show the panel alone. */
 const PHOTO: string | null = "/brand/founder.webp";

@@ -32,7 +32,8 @@ export async function link(to: string): Promise<string> {
   }, { timeout: 15_000 }).not.toBe("");
   return url;
 }
-/** The three apps. Each keeps its own sign-in. */
+/** The company website has no sign-in. The other three each keep their own. */
+export const COMPANY = process.env.E2E_COMPANY_URL ?? "http://company.localhost:3003";
 export const SITE = process.env.E2E_URL ?? "http://localhost:3000", ADMIN = process.env.E2E_ADMIN_URL ?? "http://admin.localhost:3001", PORTAL = process.env.E2E_PORTAL_URL ?? "http://portal.localhost:3002";
 export async function signIn(page: Page, email: string, secret?: string, at = SITE) {
   await page.goto(`${at}/sign-in`);

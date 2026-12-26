@@ -1,7 +1,7 @@
 import { createServerClient } from "@supabase/ssr";
 import { NextResponse, type NextRequest } from "next/server";
 import { API, CONNECTED, SUPABASE_KEY, SUPABASE_URL } from "./lib/env";
-import { BASE, owner, START, type Place } from "./lib/places";
+import { BASE, isPublic, owner, START, type Place } from "./lib/places";
 
 const PRIVATE = /^\/(account|orgs|messages|admin|saved|notifications|welcome|rfqs\/|impact\/(journey|ideas|skills|results)|investment\/mine|people|credit\/(new|mine))/;
 /** Pages that only work with the backend. Everything else opens from the saved answers. */
@@ -23,7 +23,7 @@ async function redirectFor(path: string) {
 /** Runs before every page of an app: sends people to the right address, asks them to sign in, and sets the security rules. */
 export const makeProxy = (place: Place) => async function proxy(request: NextRequest) {
   const { pathname, search } = request.nextUrl, here = place === "site" ? request.url : BASE[place] || request.url;
-  if (place !== "site" && pathname === "/") return NextResponse.redirect(new URL(START[place], here));
+  if (!isPublic(place) && pathname === "/") return NextResponse.redirect(new URL(START[place], here));
   const at = owner(pathname, place);
   if (at !== place) {
     // The other app has not taken over its address yet, so sending people there would bring them straight back.
@@ -31,9 +31,9 @@ export const makeProxy = (place: Place) => async function proxy(request: NextReq
     return NextResponse.redirect(BASE[at] + pathname + search);
   }
   // The pages to sign in and join can already be seen, with their form switched off.
-  if (!CONNECTED && place !== "site" && PRIVATE.test(START[place]) && pathname === START[place]) return NextResponse.redirect(new URL("/sign-in", here));
+  if (!CONNECTED && !isPublic(place) && PRIVATE.test(START[place]) && pathname === START[place]) return NextResponse.redirect(new URL("/sign-in", here));
   if (!CONNECTED && !/^\/sign-(in|up)$/.test(pathname) && (PRIVATE.test(pathname) || NEEDS_BACKEND.test(pathname))) return NextResponse.redirect(new URL(`/soon?for=${pathname.split("/")[1]}`, here));
-  const to = place === "site" && await redirectFor(pathname);
+  const to = isPublic(place) && await redirectFor(pathname);
   if (to) return NextResponse.redirect(new URL(to, here), 308);
 
   // Every page gets its own code, so only our scripts can run. Videos play in a frame from their own site, and only the portal sends video files.
@@ -55,7 +55,7 @@ export const makeProxy = (place: Place) => async function proxy(request: NextReq
   } else if (PRIVATE.test(pathname)) return signIn(here, pathname + search);
 
   response.headers.set("content-security-policy", csp);
-  if (place !== "site") response.headers.set("x-robots-tag", "noindex");
+  if (!isPublic(place)) response.headers.set("x-robots-tag", "noindex");
   if (PRIVATE.test(pathname)) { response.headers.set("x-robots-tag", "noindex"); response.headers.set("cache-control", "private, no-store"); }
   return response;
 };

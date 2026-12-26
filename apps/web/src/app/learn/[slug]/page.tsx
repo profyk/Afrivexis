@@ -1,4 +1,4 @@
-import { Article, articleMeta } from "@/components/article";
+import { Article, articleMeta } from "@afrivexis/ui/article";
 import { LessonDone } from "@/components/lesson-done";
 type P = { params: Promise<{ slug: string }> };
 export const generateMetadata = async ({ params }: P) => articleMeta("lesson", (await params).slug);
