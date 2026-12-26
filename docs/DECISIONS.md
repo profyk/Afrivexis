@@ -77,3 +77,4 @@
 | The feed algorithm is its own folder and its own worker on Railway | Profy, 24 December 2026 | It can grow, fail and be released without touching the backend |
 | Nobody can pay for a higher place. Chosen topics always count more than what was learned. Nothing is learned from health, belief or origin | Build | People can trust why something is there |
 | Similar people count from five up, and each person can see, erase and switch off what was learned | Build | Nobody can be recognised in a group |
+| One phone app for customers, merchants and investors, with a choice of account at the top | Profy, 27 December 2026 | One sign-in and one app to update, also for people who both buy and sell |

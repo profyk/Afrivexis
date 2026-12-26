@@ -7,4 +7,6 @@ export * from "./i18n";
 export * from "./labels";
 export * from "./gaps";
 export * from "./looks";
+export * from "./merchants";
+export * from "./accounts";
 export * from "./prose";

@@ -1,7 +1,7 @@
 import { existsSync, readdirSync, readFileSync } from "node:fs";
 import { join } from "node:path";
 import { describe, expect, it } from "vitest";
-import { ago, FEED_SHOW, feedFacts, feedLabel, feedNotice, feedSave, feedShare, feedShows, learnedText, pointsText, topicFields, topicsChosen, topicsFrom, topicWords, weightFields, weightsFrom, AFRICA, AFRICAN_COUNTRIES, findCountry, flagEmoji, homeOf, big, blocks, BUILT_IN, clean, daysLeft, device, en, LOOK, LOOK_DARK, missing, money, nextSteps, parseCsv, plural, salesNeeded, sides, translator, typed, type Field } from "../src";
+import { accountsOf, ago, checkInDate, peopleWaiting, waitingFor, FEED_SHOW, feedFacts, feedLabel, feedNotice, feedSave, feedShare, feedShows, learnedText, pointsText, topicFields, topicsChosen, topicsFrom, topicWords, weightFields, weightsFrom, AFRICA, AFRICAN_COUNTRIES, findCountry, flagEmoji, homeOf, big, blocks, BUILT_IN, clean, daysLeft, device, en, LOOK, LOOK_DARK, missing, money, nextSteps, parseCsv, plural, salesNeeded, sides, translator, typed, type Field } from "../src";
 
 describe("writing format", () => {
   it("keeps the text that follows a heading without an empty line", () => expect(blocks("## One\nFirst line\nsecond line\n\nNext")).toEqual([{ kind: "heading", text: "One" }, { kind: "text", text: "First line second line" }, { kind: "text", text: "Next" }]));
@@ -93,4 +93,16 @@ describe("the news feed", () => {
   it("shares the address of whoever wrote the news", () => { expect(feedShare(news, "https://a.test")).toBe("New road\nhttps://example.org/road"); expect(feedShare(tender, "https://a.test")).toBe("Chairs\nhttps://a.test/opportunities/1"); });
   it("tells how old a post is", () => expect(["2027-01-01T09:59:50Z", "2027-01-01T09:15:00Z", "2027-01-01T04:00:00Z", "2026-12-31T04:00:00Z", "2026-12-28T04:00:00Z"].map((x) => ago(x, now))).toEqual(["Just now", "45 min ago", "6 h ago", "Yesterday", "4 days ago"]));
   it("offers only what is switched on", () => { expect(feedShows({})).not.toContain("offers"); expect(feedShows({ farming: true, showcases: true, events: true })).toEqual(Object.keys(FEED_SHOW)); });
+});
+describe("accounts in the app", () => {
+  const me = { display_name: "Demo Person", organisations: [{ id: "a", name: "Demo Works", company_types: ["manufacturer"] }, { id: "b", name: "Demo Fund", company_types: ["investor"] }, { id: "c", name: "Demo Group", company_types: ["retailer", "investor"] }, { id: "d", name: "Demo New", company_types: null }] };
+  it("gives each way of working its own account", () => expect(accountsOf(me).map((a) => a.key)).toEqual(["me", "merchant:a", "investor:b", "merchant:c", "investor:c", "merchant:d"]));
+  it("puts what closes first at the top and leaves out what is over", () => {
+    const now = Date.parse("2026-12-27T10:00:00Z"), ask = (id: string, closes_at: string, more = {}) => ({ id, rfq_id: id, title: id, buyer: "Demo Buyer", status: "invited", rfq_status: "open", closes_at, ...more });
+    const list = waitingFor("a", [{ kind: "opportunity", id: "p", detail: "work", title: "Job", waiting: 2, link: "/x" }, { kind: "rfq", id: "q", title: "Board", waiting: 0, link: "/y" }], [ask("late", "2026-12-30T10:00:00Z"), ask("soon", "2026-12-28T10:00:00Z"), ask("over", "2026-12-26T10:00:00Z"), ask("done", "2026-12-29T10:00:00Z", { status: "quoted" })], now);
+    expect(list.map((x) => x.key)).toEqual(["rfq:soon", "rfq:late", "opportunity:p"]);
+    expect(peopleWaiting(list)).toBe(4);
+    expect(waitingFor("a")).toEqual([]);
+  });
+  it("trusts an investor page only while its check is in date", () => { expect(checkInDate({ check_expires_on: "2026-12-27" }, "2026-12-27")).toBe(true); expect(checkInDate({ check_expires_on: "2026-12-26" }, "2026-12-27")).toBe(false); expect(checkInDate({})).toBe(false); });
 });

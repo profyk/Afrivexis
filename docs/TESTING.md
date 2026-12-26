@@ -19,6 +19,7 @@ Start the feed worker for the browser tests (`uv run python -m feed_worker.worke
 
 - **Android file:** the [App test version](../.github/workflows/app-test-version.yml) workflow makes `Afrivexis-Test.apk`. It installs beside the real app under its own name.
 - **One web page:** see the first lines of `apps/mobile/demo/one-page.mjs`.
+- **Its own test:** `APP_FILE=/tmp/afrivexis-test.html pnpm --filter @afrivexis/e2e phone` walks through the three accounts in light and dark, on a small phone, and checks that words are easy to read and nothing stands past the edge. GitHub runs it on every change.
 - **Records:** `apps/mobile/demo/data.json` holds answers of the real backend after `scripts.demo`. When the API changes, read them again.
 
 It shows whether the screens are clear and work on a phone or tablet, in light and dark mode. On an Android phone, **Send me a test** shows a real notification that the phone makes itself. It does **not** test sending from our server, real sign-in, email, search, permissions or speed.

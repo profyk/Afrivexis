@@ -1,9 +1,8 @@
 "use client";
 import { useRouter, useSearchParams } from "next/navigation";
 import { useState, type ReactNode } from "react";
-import { categoryLook, CATEGORY, count, day, ORG_KIND, plural, type Look, type Row } from "@afrivexis/shared";
+import { CATEGORIES, categoriesOf, categoryLook, CATEGORY, count, day, ORG_KIND, plural, POST_FILTERS, postable, POSTED, type Look, type Row } from "@afrivexis/shared";
 import Link from "@afrivexis/ui/link";
-import { CATEGORIES, categoriesOf, postable, POSTED } from "@/lib/merchants";
 import { useApp, useLoad, View } from "@afrivexis/ui/client";
 import { Icon, Tile } from "@afrivexis/ui/icon";
 import { SignIn } from "@afrivexis/ui/auth";
@@ -92,11 +91,10 @@ function Kinds({ o }: { o: Row }) {
 }
 
 const Posts = ({ list }: { list: Row[] }) => <ul className="rows">{list.map((p) => { const k = POSTED[p.kind], look = p.kind === "opportunity" ? categoryLook(p.detail) : k; return <li key={p.kind + p.id} className="flex flex-wrap items-center gap-x-4 gap-y-2 py-4"><Tile icon={look.icon} look={look.look} /><div className="min-w-0 flex-1 basis-56"><Link className="font-semibold hover:underline" href={p.link}>{p.title}</Link><p className="text-soft">{[p.kind === "opportunity" ? CATEGORY[p.detail] : k.label, `added ${day(p.created_at)}`].join(", ")}</p></div><div className="flex flex-wrap items-center gap-2">{!!p.waiting && <Badge tone="warn">{p.waiting} waiting for you</Badge>}{p.answers !== null && k.answer && <span className="text-soft">{plural(p.answers, ...k.answer)}</span>}<Status value={p.status} /></div></li>; })}</ul>;
-const SHOW: [string, string, (p: Row) => boolean][] = [["all", "All", () => true], ["waiting", "Waiting for you", (p) => p.waiting > 0], ["live", "Live", (p) => ["verified_active", "unverified_lead", "open", "published", "live", "active"].includes(p.status)], ["review", "In review", (p) => ["under_review", "in_review"].includes(p.status)], ["draft", "Drafts and hidden", (p) => ["draft", "hidden"].includes(p.status)]];
 export const MyPosts = () => <Inside title="My posts" intro="Everything this account has posted, and who answered." path="/portal/posts" action={<Link className="btn btn-main" href="/portal/post">Post something</Link>}>{(o) => <PostList id={o.id} />}</Inside>;
 function PostList({ id }: { id: string }) {
-  const l = useLoad(`/organisations/${id}/posts`), [show, set] = useState("all"), pick = SHOW.find(([k]) => k === show)![2];
-  return <View from={l}>{(d) => !d.items.length ? <Empty title="Nothing posted yet"><Link className="btn btn-main mt-3" href="/portal/post">Post something</Link></Empty> : <><div role="group" aria-label="Show" className="mb-4 flex flex-wrap gap-2">{SHOW.map(([k, label, f]) => <button key={k} type="button" aria-pressed={show === k} className="btn btn-line btn-small aria-pressed:bg-navy aria-pressed:text-white" onClick={() => set(k)}>{label} ({d.items.filter(f).length})</button>)}</div>{d.items.some(pick) ? <Posts list={d.items.filter(pick)} /> : <p className="text-soft">None now.</p>}</>}</View>;
+  const l = useLoad(`/organisations/${id}/posts`), [show, set] = useState("all"), pick = POST_FILTERS.find(([k]) => k === show)![2];
+  return <View from={l}>{(d) => !d.items.length ? <Empty title="Nothing posted yet"><Link className="btn btn-main mt-3" href="/portal/post">Post something</Link></Empty> : <><div role="group" aria-label="Show" className="mb-4 flex flex-wrap gap-2">{POST_FILTERS.map(([k, label, f]) => <button key={k} type="button" aria-pressed={show === k} className="btn btn-line btn-small aria-pressed:bg-navy aria-pressed:text-white" onClick={() => set(k)}>{label} ({d.items.filter(f).length})</button>)}</div>{d.items.some(pick) ? <Posts list={d.items.filter(pick)} /> : <p className="text-soft">None now.</p>}</>}</View>;
 }
 
 export const InvestorDesk = () => <Inside title="Your investor page" intro="You write and publish it. Everyday details change at once. Key facts are checked first." path="/portal/investors">{(o) => <Investor o={o} />}</Inside>;

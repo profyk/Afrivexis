@@ -32,6 +32,13 @@ jobs:
         run: pnpm --filter @afrivexis/mobile types && pnpm --filter @afrivexis/mobile lint
       - name: App bundles for Android and iPhone
         run: pnpm --filter @afrivexis/mobile exec expo export --platform android --platform ios
+      - name: A walk through the app as a customer, a merchant and an investor
+        env: { EXPO_PUBLIC_DEMO: "1" }
+        run: |
+          pnpm --filter @afrivexis/mobile exec expo export --clear --platform web --output-dir "$RUNNER_TEMP/app"
+          node apps/mobile/demo/one-page.mjs "$RUNNER_TEMP/app" "$RUNNER_TEMP/app.html"
+          pnpm --filter @afrivexis/e2e exec playwright install --with-deps chromium
+          APP_FILE="$RUNNER_TEMP/app.html" pnpm --filter @afrivexis/e2e phone
 
   api:
     name: Backend and database
