@@ -9,7 +9,7 @@ const shown = (page: Page, text: string | RegExp) => page.getByText(text).filter
 const press = (page: Page, role: "button" | "link" | "radio" | "tab", name: string | RegExp) => page.getByRole(role, { name }).filter({ visible: true }).and(front(page)).first().click();
 /** The screens along the bottom. */
 const tab = (page: Page, name: string) => page.getByRole("tablist").getByText(name, { exact: true }).click();
-const use = async (page: Page, name: RegExp) => { await press(page, "button", /Change account/); await press(page, "radio", name); };
+const use = async (page: Page, name: RegExp) => { await press(page, "button", /Change account/); await press(page, "radio", name); await expect(page.getByRole("dialog")).toHaveCount(0); };
 /** Nothing may stand past the right edge, and every colour must be easy to read. */
 async function look(page: Page, screen: string) {
   await page.waitForTimeout(300);
@@ -43,6 +43,6 @@ test("an investor reads a business case and answers a business", async ({ page }
   await tab(page, "My page"); await expect(shown(page, "What you look for")).toBeVisible(); await look(page, "my page");
 });
 test("the chosen account is kept, and someone can go back to their own", async ({ page }) => {
-  await use(page, /Demo Furniture Works/); await tab(page, "Account"); await expect(page.getByRole("radio", { name: /Demo Furniture Works/ }).filter({ visible: true })).toBeChecked(); await look(page, "account");
+  await use(page, /Demo Furniture Works/); await tab(page, "Account"); await expect(page.getByRole("radio", { name: /Demo Furniture Works/ }).filter({ visible: true }).and(front(page))).toBeChecked(); await look(page, "account");
   await press(page, "radio", /Personal: search/); await expect(shown(page, /^Hello,/)).toBeVisible(); await expect(page.getByRole("tablist").getByText("Learn", { exact: true })).toBeVisible();
 });
