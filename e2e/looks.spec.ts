@@ -9,7 +9,7 @@ for (const [name, who, address] of PAGES) test(`a picture of ${name}`, async ({ 
   for (const [size, view, colorScheme] of [["wide", WIDE, "light"], ["dark", WIDE, "dark"], ["phone", PHONE, "light"]] as const) {
     await page.setViewportSize(view); await page.emulateMedia({ colorScheme }); await page.goto(address);
     if (name === "merchant-home") await page.locator("main a[href^='/orgs/']:not([href='/orgs/new'])").first().click();
-    await page.waitForFunction(() => !document.querySelector(".skeleton")); await expect(page.locator("h1")).toHaveCount(1);
+    await page.waitForLoadState("networkidle"); await page.waitForFunction(() => !document.querySelector(".skeleton")); await expect(page.locator("h1")).toHaveCount(1);
     await page.screenshot({ path: `looks/${name}-${size}.png`, fullPage: true });
   }
 });

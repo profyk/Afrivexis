@@ -1,5 +1,5 @@
 "use client";
-import Link, { useGo } from "./link";
+import Link from "./link";
 import { usePathname } from "next/navigation";
 import type { ReactNode } from "react";
 import { useState } from "react";
@@ -19,7 +19,7 @@ export function Area({ title, nav, children, top, icons = {}, desk }: AreaProps)
   const here = nav.filter((n) => path === n.href || path.startsWith(`${n.href}/`)).sort((a, b) => b.href.length - a.href.length)[0];
   const groups = [...new Set(nav.map((n) => n.group ?? ""))], look = desk ? DESK : HOME;
   const item = (n: NavItem) => <li key={n.href}><Link href={n.href} aria-current={here?.href === n.href ? "page" : undefined} className={`flex min-h-10 items-center gap-3 rounded-[9px] px-3 py-2 text-[.95rem] ${look.item}`}>{n.icon && <Icon name={n.icon} className="size-5 opacity-80" />}<span className="min-w-0 grow">{n.label}</span>{!!n.count && <span className={`rounded-full px-2 text-[.8rem] font-semibold tabular-nums ${look.count}`}>{n.count}</span>}</Link></li>;
-  return <div className={`area min-h-[calc(100dvh-4rem)] bg-mist ${desk ? "lg:grid lg:grid-cols-[17rem_minmax(0,1fr)]" : ""}`}><div className={desk ? "contents" : "wrap grid gap-x-8 py-5 lg:grid-cols-[15.5rem_minmax(0,1fr)] lg:py-8"}>
+  return <div className={`area min-h-[calc(100dvh-4rem)] bg-mist ${desk ? "lg:grid lg:grid-cols-[17rem_minmax(0,1fr)]" : ""}`}><div className={desk ? "contents" : "wrap grid grid-cols-[minmax(0,1fr)] gap-x-8 py-5 lg:grid-cols-[15.5rem_minmax(0,1fr)] lg:py-8"}>
     <aside className={desk ? "on-navy bg-navy text-white" : "mb-5 lg:mb-0"}><div className={`flex flex-col lg:sticky lg:top-16 ${desk ? "px-3 py-3 lg:h-[calc(100dvh-4rem)] lg:py-5" : "card !p-3 lg:!top-[5.5rem] lg:max-h-[calc(100dvh-7rem)]"}`}>
       <div className="flex items-center gap-3 px-2"><span aria-hidden="true" className={`font-head flex size-10 shrink-0 items-center justify-center rounded-[10px] font-semibold ${desk ? "bg-gold text-on-gold" : "bg-navy text-white"}`}>{initials(typeof title === "string" ? title : me?.display_name)}</span><div className="min-w-0 grow"><div className="font-head truncate font-semibold leading-tight">{title}</div>{here && <div className={`truncate text-[.875rem] lg:hidden ${look.quiet}`}>{here.label}</div>}</div>
         <button type="button" className={`inline-flex min-h-11 items-center gap-2 rounded-[9px] border px-3 text-[.925rem] font-semibold lg:hidden ${desk ? "border-white/40" : "border-edge"}`} aria-expanded={open} aria-controls="area" onClick={() => setOpenOn(open ? null : path)}><Icon name={open ? "close-outline" : "menu-outline"} className="size-5" />{open ? "Close" : "Pages"}</button></div>

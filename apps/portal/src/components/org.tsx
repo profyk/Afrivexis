@@ -4,7 +4,7 @@ import Link from "@afrivexis/ui/link";
 import { useRouter, useSearchParams } from "next/navigation";
 import { useEffect, useState, type ComponentType, type ReactNode } from "react";
 import { AFRICA, countryName, abroad, CATEGORIES, clean, COMPANY_TYPE, count, day, INSTITUTION, JOB_WORDS, money, ORG_KIND, organisationForm, plural, words, type Field, type Row } from "@afrivexis/shared";
-import { Area, FormButton, Gate, Head, Hero, type NavItem } from "@afrivexis/ui/area";
+import { Area, FormButton, Gate, Hero, type NavItem } from "@afrivexis/ui/area";
 import { Lines, Panel, Stat } from "@afrivexis/ui/charts";
 import { Act, Loading, useApp, useLoad, View } from "@afrivexis/ui/client";
 import { Nation } from "@afrivexis/ui/flag";
