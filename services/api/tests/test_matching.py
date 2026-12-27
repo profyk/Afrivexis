@@ -8,6 +8,7 @@ from app.jobs import JOBS
 
 from .conftest import member, organisation, sign_up, sql
 from .test_business import published
+from .test_international import open_seller
 
 NEED = {"title": "Fertiliser for maize", "country_code": "NG", "amount": 20, "unit": "tonne", "budget": 900000, "currency": "ZAR"}
 REASONS = '[{"what": "item", "fits": "yes", "text": "Offers NPK.", "label": "said", "side": "both"}, {"what": "price", "fits": "yes", "text": "The starting price fits your budget.", "label": "estimate", "side": "buyer"}]'
@@ -105,6 +106,54 @@ async def test_the_page_opens_on_the_side_where_something_waits():
     assert (await factory.get(f"/organisations/{seller}/matches?side=auto"))["side"] == "seller"
     await farmer.post(f"/matches/{m}/state", {"organisation_id": buyer, "state": "dismissed"})
     assert (await farmer.get(f"/organisations/{buyer}/matches?side=auto"))["side"] == "seller"  # nothing waits, so its own kind decides
+
+
+async def from_abroad(n, buyer) -> tuple[str, str]:
+    """A seller in India whose product fits the same need, as the worker would write it."""
+    _, org, pid = await open_seller()
+    [m] = await sql("""insert into business_matches (need_id, buyer_org, seller_org, offer_kind, offer_id, points, closeness, reasons, rules_version, need_version, near)
+        values (%(n)s, %(b)s, %(s)s, 'product', %(f)s, 95, 'close', %(r)s::jsonb, 1, 1, 'abroad') returning id""", n=n, b=buyer, s=org, f=pid, r=REASONS)
+    return str(m["id"]), org
+
+
+async def test_africa_comes_first_and_sellers_abroad_wait_behind_a_good_match():
+    farmer, buyer, *_, m, n = await pair()
+    away, _ = await from_abroad(n, buyer)
+    at = f"/organisations/{buyer}/matches"
+    ids = lambda page: [x["id"] for x in page["items"]]  # noqa: E731
+    page = await farmer.get(at)
+    assert ids(page) == [m] and page["more_abroad"] == 1 and (await farmer.get(f"/organisations/{buyer}/needs"))["needs"][0]["matches"] == 1
+    page = await farmer.get(at + "?abroad=true")
+    assert ids(page) == [m, away] and page["items"][1]["near"] == "abroad"  # more points, and still second
+    await farmer.post(f"/matches/{away}/state", {"organisation_id": buyer, "state": "saved"})
+    assert ids(await farmer.get(at + "?view=saved")) == [away]  # what somebody saved does not disappear
+    await farmer.post(f"/matches/{away}/state", {"organisation_id": buyer, "state": "seen"})
+    await farmer.post(f"/matches/{m}/state", {"organisation_id": buyer, "state": "dismissed"})
+    page = await farmer.get(at)
+    assert ids(page) == [away] and page["more_abroad"] == 0  # nobody in Africa is left
+
+
+async def test_the_message_counts_a_seller_abroad_only_when_nobody_in_africa_fits():
+    farmer, buyer, *_, m, n = await pair()
+    away, _ = await from_abroad(n, buyer)
+    told = lambda: sql("select title from notifications where user_id = %(u)s and category = 'business_matches' order by created_at", u=farmer.id)  # noqa: E731
+    await match_notices.tell(MORNING)
+    assert [r["title"] for r in await told()] == ["1 business offers what you need"]
+    assert (await sql("select buyer_told_at from business_matches where id = %(m)s", m=away))[0]["buyer_told_at"] is None
+    await sql("update business_matches set state = 'gone' where id = %(m)s returning id", m=m)
+    await match_notices.tell(MORNING + timedelta(days=1))
+    assert len(await told()) == 2
+
+
+async def test_how_far_to_look_is_kept_with_the_need():
+    owner = await sign_up()
+    org = await organisation(owner)
+    n = (await owner.post(f"/organisations/{org}/needs", NEED))["id"]
+    look = lambda: owner.get(f"/organisations/{org}/needs")  # noqa: E731
+    assert (await look())["needs"][0]["look"] == "abroad"
+    await owner.put(f"/organisations/{org}/needs/{n}", NEED | {"look": "country"})
+    assert (await look())["needs"][0]["look"] == "country"
+    assert (await owner.call("POST", f"/organisations/{org}/needs", NEED | {"look": "moon"})).status_code == 422
 
 
 async def test_a_match_that_may_no_longer_be_seen_is_gone_at_once():

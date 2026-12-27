@@ -54,6 +54,17 @@ def test_a_seller_who_forgot_the_countries_is_worth_a_look_and_never_more():
     assert full and full.closeness == "look"
 
 
+def test_how_near_a_seller_is_never_changes_the_points():
+    here, africa, away = (compare(need(), offer(country=c, international=i)) for c, i in (("NG", False), ("ZA", False), ("CN", True)))
+    assert [r.near for r in (here, africa, away)] == ["country", "africa", "abroad"] and africa.points == away.points
+
+
+def test_the_buyer_says_how_far_to_look():
+    away, africa, here = offer(country="CN", international=True), offer(), offer(country="NG")
+    assert [compare(need(look="africa"), o) is not None for o in (away, africa, here)] == [False, True, True]
+    assert [compare(need(look="country"), o) is not None for o in (away, africa, here)] == [False, False, True]
+
+
 def test_codes_and_numbers_are_not_words():
     assert READ.read("Fertiliser NPK x20b 50kg").names == ["fertiliser"]
 

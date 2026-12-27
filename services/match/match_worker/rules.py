@@ -54,6 +54,7 @@ class Result(NamedTuple):
     points: int
     closeness: str
     reasons: list[dict[str, Any]]
+    near: str             # country, africa or abroad. It decides the order, never the points
 
 
 def measure(amount: float | None, unit: str | None) -> tuple[str, float] | None:
@@ -120,6 +121,10 @@ def compare(n: Need, o: Offer, around: Around, today: date) -> Result | None:
         return None
     if n.kind == "service" and o.kind != "service" or n.kind == "product" and o.kind not in ("product", "produce"):
         return None
+    near = "abroad" if o.facts.get("international") else "country" if o.country == n.country else "africa"
+    look = n.facts.get("look") or "abroad"
+    if n.kind != "transport" and (look == "country" and near != "country" or look == "africa" and near == "abroad"):
+        return None  # the buyer said how far to look
     out: list[dict[str, Any]] = []
     points = 0
     if o.kind == "transport":
@@ -178,4 +183,4 @@ def compare(n: Need, o: Offer, around: Around, today: date) -> Result | None:
     points = min(points, 100)
     if points < LOOK:
         return None
-    return Result(points, "close" if points >= CLOSE and sure else "look", out)
+    return Result(points, "close" if points >= CLOSE and sure else "look", out, near)

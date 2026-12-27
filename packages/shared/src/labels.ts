@@ -125,6 +125,8 @@ export const READY: Record<string, { label: string; tone: Tone }> = { ready: { l
 export const NEED_KIND = { product: "A product or material", service: "A service", transport: "Transport for a load" };
 export const NEED_UNIT: Record<string, [one: string, many: string]> = { kg: ["kg", "kg"], tonne: ["tonne", "tonnes"], litre: ["litre", "litres"], each: ["piece", "pieces"], m: ["metre", "metres"], m2: ["m²", "m²"], m3: ["m³", "m³"], hour: ["hour", "hours"], day: ["day", "days"], month: ["month", "months"] };
 export const NEED_OFTEN = { once: "Once", weekly: "Every week", monthly: "Every month", seasonal: "Every season", yearly: "Every year" };
+/** How far to look. Africa always comes first, also when a business looks everywhere. */
+export const HOW_FAR = { abroad: "Africa first, then abroad", africa: "Only in Africa", country: "Only in the country where we need it" };
 export const SEEN_BY = { matches: "Only businesses that fit", public: "Everybody, on our page", private: "Only our team. We do not compare it" };
 export const GOAL = { find_buyers: "Find buyers", find_suppliers: "Find suppliers", export: "Sell in other countries", import: "Buy from other countries", find_partners: "Find partners", find_transport: "Find transport", find_investors: "Find investors", grow_capacity: "Produce more" };
 /** How sure a reason for a match is. */

@@ -33,3 +33,11 @@ async def test_the_team_teaches_and_removes_a_word():
     await boss.delete("/admin/matching/words/pompe solaire")
     await boss.delete("/admin/matching/words/pompe solaire", 404)
     assert len(await sql("select 1 from audit_logs where starts_with(action, 'matching.word')")) >= 2
+
+
+async def test_the_team_sees_which_needs_only_a_seller_abroad_can_meet():
+    boss, (*_, n) = await staff("super_admin"), await pair()
+    before = (await boss.get("/admin/matching"))["numbers"]["only_abroad"]
+    await sql("update business_matches set near = 'abroad' where need_id = %(n)s returning id", n=n)
+    now = await boss.get("/admin/matching")
+    assert now["numbers"]["only_abroad"] == before + 1 and next(x for x in now["nobody"] if x["id"] == n)["abroad"] is True

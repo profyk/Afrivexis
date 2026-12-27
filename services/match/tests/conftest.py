@@ -53,6 +53,15 @@ async def business(country: str = "ZA", *sectors: str, published: bool = True) -
     return org
 
 
+async def abroad(country: str = "CN", *sectors: str) -> uuid.UUID:
+    """A checked seller outside Africa with a plan, who may show products."""
+    org = await business(country, *sectors)
+    await sql("update organisations set international = true, supplies = true, buys = false, registration_number = 'T-1', official_url = 'https://example.com' where id = %(o)s", o=org)
+    await sql("insert into verification_cases (organisation_id, level, status, decided_at, expires_on) values (%(o)s, 2, 'approved', now(), current_date + 300)", o=org)
+    await sql("insert into subscriptions (organisation_id, plan_code) values (%(o)s, 'international')", o=org)
+    return org
+
+
 async def product(org: uuid.UUID, name: str = "NPK fertilizer, 50 kg bags", reach: tuple = ("NG",), kind: str = "product", **kw) -> uuid.UUID:
     vals = {"organisation_id": org, "kind": kind, "name": name, "delivers_to": list(reach), **kw}
     return (await sql(f"insert into company_offerings ({', '.join(vals)}) values ({', '.join(f'%({k})s' for k in vals)}) returning id", **vals))[0]["id"]

@@ -10,6 +10,7 @@ from pydantic import Field
 from ..context import Ctx, User
 from ..errors import conflict, invalid, not_found
 from ..forbidden import refuse
+from ..match_notices import NOT_YET
 from ..medicine import refuse_medicine
 from ..scam import note
 from .common import In, Short
@@ -18,7 +19,7 @@ router = APIRouter(tags=["business matching"])
 Country = Annotated[str, Field(pattern="^[A-Z]{2}$")]
 UNITS = Literal["kg", "tonne", "litre", "each", "m", "m2", "m3", "hour", "day", "month"]
 GOALS = Literal["find_buyers", "find_suppliers", "export", "import", "find_partners", "find_transport", "find_investors", "grow_capacity"]
-MINE = """n.id, n.kind, n.title, n.details, n.sector_id, n.amount::float8 as amount, n.unit, n.how_often, n.country_code, n.place, n.from_country, n.budget::float8 as budget, n.currency, n.needed_by, n.visibility,
+MINE = """n.id, n.kind, n.title, n.details, n.sector_id, n.amount::float8 as amount, n.unit, n.how_often, n.country_code, n.place, n.from_country, n.budget::float8 as budget, n.currency, n.needed_by, n.visibility, n.look,
     case when n.state = 'open' and n.expires_on < current_date then 'ended' else n.state end as state, n.expires_on, n.created_at, n.updated_at"""
 SHOWN = "n.id, n.kind, n.title, n.details, n.amount::float8 as amount, n.unit, n.how_often, n.country_code, n.place, n.from_country, n.needed_by, n.created_at"  # never the budget
 MOST, DAYS = 100, 90
@@ -39,6 +40,7 @@ class NeedIn(In):
     currency: Annotated[str, Field(pattern="^[A-Z]{3}$")] | None = None
     needed_by: date | None = None
     visibility: Literal["public", "matches", "private"] = "matches"
+    look: Literal["country", "africa", "abroad"] = "abroad"  # Africa always comes first
 
 
 class StateIn(In):
@@ -92,7 +94,7 @@ async def mine(org: UUID, ctx: User):
     await ctx.require(org, "org.read")
     needs = await ctx.db.all(f"select {MINE} from business_needs n where n.organisation_id = %(o)s order by n.state = 'open' desc, n.created_at desc", o=org)  # noqa: S608
     async with ctx.db.system() as db:
-        found = {r["need_id"]: r["n"] for r in await db.all("select need_id, count(*) as n from business_matches where buyer_org = %(o)s and state = 'open' and buyer_state <> 'dismissed' group by need_id", o=org)}
+        found = {r["need_id"]: r["n"] for r in await db.all(f"select m.need_id, count(*) as n from business_matches m where m.buyer_org = %(o)s and m.state = 'open' and m.buyer_state <> 'dismissed' and not {NOT_YET} group by m.need_id", o=org)}  # noqa: S608
     for n in needs:
         n["matches"] = found.get(n["id"], 0)
     return {"needs": needs, "goals": await ctx.db.all("select goal, countries, note from business_goals where organisation_id = %(o)s order by goal", o=org),
