@@ -21,9 +21,10 @@ export function Area({ title, nav, children, top }: { title: ReactNode; nav: Nav
     <div className="min-w-0">{children}</div></div>;
 }
 export function Gate({ children }: { children: (me: Row) => ReactNode }) {
-  const { me, signedIn } = useApp(), path = usePathname();
+  const { me, signedIn, place } = useApp(), path = usePathname();
   if (signedIn === false) return <div className="wrap py-16"><Empty title="Please sign in to see this"><Link className="btn btn-main mt-3" href={`/sign-in?next=${encodeURIComponent(path)}`}>Sign in</Link></Empty></div>;
   if (!me) return <div className="wrap py-10"><div className="skeleton h-10 w-60" /><div className="skeleton mt-6 h-40" /></div>;
+  if (me.account_kind === "staff" && place !== "admin") return <div className="wrap py-16"><Empty title="This is an admin account"><p>It is only for running Afrivexis. To use Afrivexis as a customer, business or investor, sign out and join with another email address.</p><Link className="btn btn-main mt-3" href="/admin">Open the admin panel</Link></Empty></div>;
   return <>{children(me)}</>;
 }
 export function Head({ title, intro, children }: { title: string; intro?: ReactNode; children?: ReactNode }) { return <div className="mb-6 flex flex-wrap items-end justify-between gap-4"><div className="max-w-2xl"><h1 className="!text-[1.6rem]">{title}</h1>{intro && <p className="mt-1.5 text-soft">{intro}</p>}</div>{children && <div className="flex flex-wrap gap-2">{children}</div>}</div>; }

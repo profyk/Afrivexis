@@ -118,8 +118,8 @@ async def legal(slug: str) -> str:
         return (await db.val("select value from system_settings where key = 'legal_versions'"))[slug]
 
 
-async def staff(*roles: str, office: str | None = None, aal: str = "aal2") -> Person:
-    p = await sign_up(f"Staff {roles[0]}", aal=aal)
+async def staff(*roles: str, office: str | None = None, aal: str = "aal2", person: Person | None = None) -> Person:
+    p = person or await sign_up(f"Staff {roles[0]}", aal=aal)
     await p.get("/me")
     async with transaction() as db:
         await db.run("update users set account_kind = 'staff' where id = %(u)s", u=p.id)
@@ -144,6 +144,14 @@ async def member(owner: Person, org: str, *roles: str) -> Person:
         for r in roles:
             await db.run("insert into member_roles values (%(m)s, %(r)s)", m=m["id"], r=r)
     return p
+
+
+async def staff_in_a_business(org: str, p: Person) -> None:
+    """The database refuses this. The tests do it anyway, to prove that nobody could check their own business even then."""
+    async with transaction() as db:
+        await db.run("alter table organisation_members disable trigger admin_stays_apart")
+        await db.insert("organisation_members", organisation_id=org, user_id=p.id)
+        await db.run("alter table organisation_members enable trigger admin_stays_apart")
 
 
 async def grant(org: str, plan: str) -> None:

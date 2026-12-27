@@ -224,6 +224,7 @@ async def records(org: UUID, ctx: User):
     """Read-only, only while an Owner's approval is running, and logged each time."""
     if not ctx.staff or not await ctx.db.val("select app.support_open(%(o)s)", o=org):
         raise forbidden("An Owner of this organisation has not approved access, or the 60 minutes are over.")
+    ctx.role_checked = True
     await ctx.audit("support_access.viewed", org=org, target=("organisation", org))
     return {"company": await ctx.db.one("select * from company_profiles where organisation_id = %(o)s", o=org), "offerings": await ctx.db.all("select * from company_offerings where organisation_id = %(o)s", o=org),
             "rfqs": await ctx.db.all("select id, title, status, visibility, closes_at, created_at from rfqs where organisation_id = %(o)s order by created_at desc", o=org), "quotations": await ctx.db.all("select id, rfq_id, status, submitted_at from quotations where organisation_id = %(o)s order by created_at desc", o=org),

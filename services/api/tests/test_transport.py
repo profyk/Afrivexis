@@ -5,7 +5,7 @@ import pytest
 
 from app.db import transaction
 
-from .conftest import member, organisation, sign_up, sql, staff
+from .conftest import member, organisation, sign_up, sql, staff, staff_in_a_business
 from .test_staff import make_office
 
 ROAD = ("za_operator", "za_drivers", "za_council", "za_injury")
@@ -158,8 +158,7 @@ async def test_reviewers_need_a_source_a_date_and_the_newest_paper_and_never_che
     await send(p, org, "za_operator", valid_until=str(date.today() + timedelta(days=20)))
     assert (await reviewer.call("POST", f"/desk/transport/{x['id']}", good)).json()["error"]["code"] == "changed"
     x = next(x for x in await reviewer.get("/desk/transport") if x["organisation_id"] == org)
-    async with transaction() as db:
-        await db.insert("organisation_members", organisation_id=org, user_id=reviewer.id)
+    await staff_in_a_business(org, reviewer)
     assert (await reviewer.call("POST", f"/desk/transport/{x['id']}", good | {"version": x["created_at"]})).status_code == 403
 
 

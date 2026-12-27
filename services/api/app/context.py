@@ -4,6 +4,7 @@ from __future__ import annotations
 import asyncio
 import json
 import logging
+import re
 import time
 import uuid
 from collections.abc import AsyncIterator
@@ -89,6 +90,7 @@ class Ctx:
             claims = user = None
         self.db, self.request, self.claims, self.maybe_user = db, request, claims, user
         self.request_id: str = request.state.request_id
+        self.role_checked = False  # turns true once this request confirmed that the person's role opens what they ask for
         works = bool(user and user["account_kind"] == "staff" and user["status"] == "active")
         # A locked account, a day-old sign-in or a missing second step closes every staff tool, whatever the roles say.
         self.staff_locked = works and bool(gate and gate["locked"])
@@ -125,7 +127,9 @@ class Ctx:
             raise not_found("This organisation")
 
     async def staff_can(self, perm: str) -> bool:
-        return self.staff and bool(await self.db.val("select app.staff_can(%(p)s)", p=perm))
+        good = self.staff and bool(await self.db.val("select app.staff_can(%(p)s)", p=perm))
+        self.role_checked = self.role_checked or good
+        return good
 
     async def staff_countries(self, perm: str) -> list[str] | None:
         """The countries this person may work on. None means all of them."""
@@ -253,6 +257,9 @@ async def _load_user(db: Db, claims: dict[str, Any]) -> dict[str, Any] | None:
     return row
 
 
+STAFF_PATHS = ("/api/v1/admin/", "/api/v1/desk/", "/api/v1/research/")
+
+
 async def _context(request: Request) -> AsyncIterator[Ctx]:
     header = request.headers.get("authorization", "")
     claims = await decode_token(header[7:]) if header.lower().startswith("bearer ") else None
@@ -263,6 +270,10 @@ async def _context(request: Request) -> AsyncIterator[Ctx]:
         ctx = Ctx(db, request, claims, user, gate)
         await db.become_user(str(ctx.maybe_user["id"]) if ctx.maybe_user else None, ctx.staff)
         yield ctx
+        # The last lock on the staff tools: a tool that forgot to ask for a permission gives nothing back and saves nothing.
+        if request.url.path.startswith(STAFF_PATHS) and not ctx.role_checked:
+            log.error("a staff tool did not check the role: %s %s", request.method, request.url.path)
+            raise forbidden()
 
 
 # scope="function" commits before the response is sent, so a failed commit is never reported as success.
@@ -277,11 +288,19 @@ async def _before_the_code(ctx: _Any) -> Ctx:
     return ctx
 
 
+# What an admin account may change: the staff tools, and its own sign-in and settings. Everything else belongs to customers, so a new page is closed to admins until it is added here.
+_ADMIN_MAY = re.compile(r"/api/v1/((admin|desk|research|staff-invitations|support)/|me$|me/(?!plan/|whatsapp|results|invoice-details|calendar)"
+                        r"|impact/observations|investment/checks/|results/[^/]+/check$|events$|events/[^/]+/(status|attendance)$)")
+ADMIN_ONLY = "This is an admin account. It is only for running Afrivexis. Use a separate account, with another email address, as a customer, business or investor."
+
+
 async def _signed_in(ctx: _Any) -> Ctx:
     if ctx.claims and not ctx.maybe_user:
         raise ApiError(403, "finish_sign_up", "Please finish signing up.")
     if ctx.user["status"] != "active":
         raise ApiError(403, "account_suspended", "Your account is suspended. You can read the reason and appeal from your account page.")
+    if ctx.user["account_kind"] == "staff" and ctx.request.method not in ("GET", "HEAD") and not _ADMIN_MAY.match(ctx.request.url.path):
+        raise ApiError(403, "admin_account_only", ADMIN_ONLY)
     return ctx
 
 
