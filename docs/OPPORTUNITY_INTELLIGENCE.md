@@ -105,7 +105,36 @@ Each is one or more small pull requests with tests, and leaves Afrivexis working
 | 8 | Staff page: quality of matches, complaints, cost | |
 | 9 | Full test with the journeys of the prompt, speed and safety | |
 
+| 10 | Property: needs, listings from checked agents, matching by place and budget | Profy's yes, a lawyer for each country, the virus scanner for pictures |
+| 11 | Vehicles for work: trucks, tractors, buses, machines and fleets | Profy's yes, and step 10 working |
+
 To undo a step, switch `business_matching` off. The tables can stay.
+
+## Property and vehicles (proposal, not decided)
+
+Someone says "a house near the beach in Kenya or Cape Town, up to one million dollars". Afrivexis shows homes that fit, with pictures and the reasons, and connects the buyer to the agent.
+
+**What is new.** A home is one of a kind, so it is matched by facts and not by words: country, town, near the sea, kind (home, land, shop, warehouse, office, farm), buy or rent, bedrooms, size, price and form of ownership. A budget in dollars is compared with a price in another currency at the official rate of a named day, marked as an estimate. A private person can also have such a need. Today only a business can.
+
+**Who may advertise.** Only agents, developers and owners we have checked, one country at a time.
+
+| Country | What we check | What the buyer is told |
+|---|---|---|
+| South Africa | A valid Fidelity Fund certificate | People from abroad can buy. They keep proof of the money they bring in, and usually borrow at most about half the price |
+| Kenya | Registration and this year's practising certificate from the Estate Agents Registration Board | Someone who is not a citizen can only lease land, for at most 99 years. The rules for land near the beach still need a Kenyan lawyer |
+
+A lawyer in each country confirms these before the first advert.
+
+**Rules**
+- Pictures come from the advertiser, who confirms the right to use them. We never copy them from other websites.
+- An advert ends after 30 days unless the agent confirms that the home is still available.
+- No deposits, rent or purchase money go through Afrivexis. The buyer is told never to pay before a visit and a lawyer's check of the owner.
+- The budget stays private. The agent sees only that the home is within it, and no contact details before the buyer agrees.
+- The same picture or address from two advertisers goes to our team first.
+
+**Order.** Business property first (warehouses, farms, factories, shops), then homes in South Africa, then Kenya. Vehicles follow for work only: they use the same facts, and transport companies and farmers are already here.
+
+**Go on only if** ten checked agents in one city bring 200 real adverts. An empty property page would harm trust.
 
 ## Risks
 
