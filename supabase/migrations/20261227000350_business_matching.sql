@@ -103,6 +103,7 @@ create table app.business_matches (
 );
 create index business_matches_buyer on app.business_matches (buyer_org, state, points desc, id);
 create index business_matches_seller on app.business_matches (seller_org, state, points desc, id);
+create index business_matches_new on app.business_matches (created_at);
 create index business_matches_offer on app.business_matches (offer_id);
 create index business_matches_tell_buyer on app.business_matches (buyer_org) where state = 'open' and buyer_told_at is null;
 create index business_matches_tell_seller on app.business_matches (seller_org) where state = 'open' and seller_told_at is null;
@@ -113,6 +114,7 @@ create table app.match_feedback (
 );
 create index match_feedback_org on app.match_feedback (organisation_id);
 create index match_feedback_user on app.match_feedback (user_id);
+create index match_feedback_new on app.match_feedback (created_at);
 
 -- ---------- From a match to a deal ----------
 alter table app.connections add column match_id uuid references app.business_matches on delete set null;

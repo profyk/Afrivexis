@@ -1,6 +1,6 @@
 """Decides whether a business can give what another one needs, and says why. No database here, so every rule is easy to test.
 
-The points are 40 for the thing itself, 20 for reaching the country, 15 for the industry, 15 for amount and price, 5 for the date and 5 for the goals.
+The points are 40 for the thing itself, 20 for reaching the country (5 when nobody said), 15 for the industry, 15 for amount and price, 5 for the date and 5 for the goals.
 Payment, sponsoring and the level of checks are not here on purpose: they never change a match."""
 from __future__ import annotations
 
@@ -145,6 +145,7 @@ def compare(n: Need, o: Offer, around: Around, today: date) -> Result | None:
             points += 14
             out.append(reason("reach", "partly", "Works in this country. Ask about delivery.", "said"))
         else:
+            points += 5  # exactly the right thing is worth a look, also when a seller forgot to say where it delivers
             out.append(reason("reach", "unknown", "Ask whether they deliver to this country.", "unknown"))
     if not n.sectors or not o.sectors:
         out.append(reason("industry", "unknown", "The industry is not filled in.", "unknown"))

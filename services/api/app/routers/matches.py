@@ -72,7 +72,7 @@ async def matches(org: UUID, ctx: User, side: Side = "buyer", view: Literal["ope
         offers = {r["id"]: r for r in await db.all("select id, kind, name, price_from::float8 as price_from, currency, price_unit, minimum_order, lead_time_days, slug from match_source where id = any(%(i)s)", i=[r["offer_id"] for r in rows])}
         others = {r["id"]: r for r in await db.all("""select o.id, o.name, o.country_code, o.verification_level, o.verified_on, o.caution_note as caution, c.slug from organisations o left join public_companies c on c.id = o.id where o.id = any(%(i)s)""",
                                                    i=list({r["seller_org" if side == "buyer" else "buyer_org"] for r in rows}))}
-        talks = {(r["from_org"], r["to_org"]): r for r in await db.all("select distinct on (least(from_org, to_org), greatest(from_org, to_org)) id, from_org, to_org, status from connections where %(o)s in (from_org, to_org) and status in ('pending','accepted') and (from_org = any(%(i)s) or to_org = any(%(i)s)) order by least(from_org, to_org), greatest(from_org, to_org), status", o=org, i=list(others))}
+        talks = {(r["from_org"], r["to_org"]): r for r in await db.all("select distinct on (least(from_org, to_org), greatest(from_org, to_org)) id, from_org, to_org, status, purpose from connections where %(o)s in (from_org, to_org) and status in ('pending','accepted') and (from_org = any(%(i)s) or to_org = any(%(i)s)) order by least(from_org, to_org), greatest(from_org, to_org), status", o=org, i=list(others))}
     out = []
     for r in rows:
         other = r["seller_org" if side == "buyer" else "buyer_org"]
@@ -80,7 +80,7 @@ async def matches(org: UUID, ctx: User, side: Side = "buyer", view: Literal["ope
             continue
         talk = talks.get((org, other)) or talks.get((other, org))
         out.append({"id": r["id"], "side": side, "need": needs[r["need_id"]], "offer": offers[r["offer_id"]], "other": others[other], "points": r["points"], "closeness": r["closeness"], "state": r[f"{side}_state"], "created_at": r["created_at"],
-                    "reasons": [{k: v for k, v in x.items() if k != "side"} for x in r["reasons"] if x["side"] in ("both", side)], "connection": {"id": talk["id"], "status": talk["status"], "incoming": talk["to_org"] == org} if talk else None})
+                    "reasons": [{k: v for k, v in x.items() if k != "side"} for x in r["reasons"] if x["side"] in ("both", side)], "connection": {"id": talk["id"], "status": talk["status"], "incoming": talk["to_org"] == org, "purpose": talk["purpose"]} if talk else None})
     return found | {"items": out}
 
 

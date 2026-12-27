@@ -112,7 +112,7 @@ async def test_from_a_match_to_a_deal():
     [d] = await farmer.get(f"/organisations/{buyer}/deals")
     assert d["stage"] == "contacted" and str(d["match_id"]) == m
     assert (await farmer.call("PUT", f"/organisations/{buyer}/deals/{c}", {"stage": "won"})).status_code == 409
-    assert (await factory.get(f"/organisations/{seller}/matches?side=seller"))["items"][0]["connection"] == {"id": c, "status": "pending", "incoming": True}
+    assert (await factory.get(f"/organisations/{seller}/matches?side=seller"))["items"][0]["connection"] == {"id": c, "status": "pending", "incoming": True, "purpose": "We need 20 tonnes by March."}
     await factory.post(f"/connections/{c}/answer", {"answer": "accepted"})
     await farmer.put(f"/organisations/{buyer}/deals/{c}", {"stage": "negotiating", "note": "They want half first"})
     [other] = await factory.get(f"/organisations/{seller}/deals")

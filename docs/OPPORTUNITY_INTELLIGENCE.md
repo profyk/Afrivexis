@@ -2,7 +2,7 @@
 
 A plan, written on 27 December 2026 after reading the code, and approved by Profy the same day. It answers phase 0 and phase 1 of the master prompt.
 
-**State:** steps 1 to 3 are built for the merchant portal, behind the switch `business_matching`, which is off. The phone app comes next.
+**State:** steps 1 to 3 are built for the merchant portal and the phone app, and the staff page of step 8, behind the switch `business_matching`, which is off.
 
 **The idea:** a business says what it has, what it needs and what it wants to achieve. Afrivexis finds the businesses that fit, tells both sides why, and lets them decide to talk. A farmer in Nigeria who needs fertiliser hears about a fertiliser company in South Africa that delivers there, and the company hears about the farmer.
 
@@ -77,7 +77,7 @@ Only additions. Existing records stay as they are.
 
 Products already had a minimum order, days to deliver and countries served. The form did not ask African sellers for the days, or services for their countries, and now it does. Counting use a month comes with step 7.
 
-New addresses: `/organisations/{id}/needs`, `/goals`, `/matches`, `/deals` and `/blocks`. The staff page comes with step 8. A new switch, `business_matching`, starts **off**.
+New addresses: `/organisations/{id}/needs`, `/goals`, `/matches`, `/deals` and `/blocks`. The staff page uses `/admin/matching`. A new switch, `business_matching`, starts **off**.
 
 **One program does the matching.** `services/match` has its own folder, libraries and release, like the feed worker. Profy asked for this on 27 December 2026, so that it can grow and fail alone. It works as the database role `match_worker`, which can't read people, email addresses, phone numbers, messages, files or payments.
 

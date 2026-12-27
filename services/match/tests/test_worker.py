@@ -158,7 +158,7 @@ async def test_a_hundred_thousand_offers_are_fast():
     start = time.perf_counter()
     assert await compare.need(n) == 1
     popular = time.perf_counter() - start
-    offer = await product(factory, "Thing42")
+    offer = await product(factory, "Fertiliser")
     start = time.perf_counter()
     await compare.offer(offer)
     new_offer = time.perf_counter() - start

@@ -47,6 +47,13 @@ def test_a_shared_word_is_not_enough(wants, has):
     assert r is None or r.closeness == "look"
 
 
+def test_a_seller_who_forgot_the_countries_is_worth_a_look_and_never_more():
+    bare = compare(need(sectors=()), offer(reach=(), sectors=()))
+    assert bare and bare.closeness == "look"
+    full = compare(need(amount=20, unit="tonne"), offer(reach=(), minimum_order="10 tonnes"))
+    assert full and full.closeness == "look"
+
+
 def test_codes_and_numbers_are_not_words():
     assert READ.read("Fertiliser NPK x20b 50kg").names == ["fertiliser"]
 
