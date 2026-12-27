@@ -3,7 +3,7 @@ import { ADMIN, as, PORTAL, SITE } from "./help";
 
 /** Pictures of the main signed-in pages, kept with each run so that a person can look at the design. */
 const WIDE = { width: 1440, height: 900 }, PHONE = { width: 390, height: 844 };
-const PAGES: [name: string, who: string, address: string][] = [["admin-home", "admin", `${ADMIN}/admin`], ["admin-insights", "admin", `${ADMIN}/admin/insights`], ["admin-people", "admin", `${ADMIN}/admin/users`], ["admin-support-role", "support", `${ADMIN}/admin`], ["customer-home", "youth", `${SITE}/account`], ["customer-security", "youth", `${SITE}/account/security`], ["merchant-home", "owner", `${PORTAL}/orgs`]];
+const PAGES: [name: string, who: string, address: string][] = [["admin-home", "admin", `${ADMIN}/admin`], ["admin-insights", "admin", `${ADMIN}/admin/insights`], ["admin-people", "admin", `${ADMIN}/admin/users`], ["admin-support-role", "support", `${ADMIN}/admin`], ["customer-home", "youth", `${SITE}/account`], ["customer-security", "youth", `${SITE}/account/security`], ["customer-opportunities", "youth", `${SITE}/opportunities`], ["customer-learn", "youth", `${SITE}/learn`], ["customer-feed", "youth", `${SITE}/feed`], ["portal-home", "owner", `${PORTAL}/portal`], ["merchant-home", "owner", `${PORTAL}/orgs`]];
 for (const [name, who, address] of PAGES) test(`a picture of ${name}`, async ({ browser }) => {
   const page = await as(browser, who);
   for (const [size, view, colorScheme] of [["wide", WIDE, "light"], ["dark", WIDE, "dark"], ["phone", PHONE, "light"]] as const) {
@@ -20,4 +20,10 @@ test("everyone finds the way out on every app, and it ends the session", async (
     await expect(page.locator("#me").getByRole("button", { name: /^Sign out/ })).toBeVisible();
   }
   const page = await as(browser, "ceo"); await page.goto(`${ADMIN}/admin`); await expect(page.locator("#area").getByRole("button", { name: /^Sign out/ })).toBeVisible();
+});
+
+test("a member sees their own menu on every page, and a visitor sees the website", async ({ browser, page }) => {
+  await page.goto("/opportunities"); await expect(page.getByRole("navigation", { name: "Main" })).toBeVisible(); await expect(page.getByRole("navigation", { name: "Area" })).toHaveCount(0);
+  const member = await as(browser, "youth"); await member.goto(`${SITE}/`); expect(new URL(member.url()).pathname).toBe("/account");
+  for (const at of ["/account", "/opportunities", "/learn", "/companies"]) { await member.goto(SITE + at); await expect(member.getByRole("navigation", { name: "Area" })).toBeVisible(); await expect(member.getByRole("navigation", { name: "Main" })).toHaveCount(0); await expect(member.getByRole("contentinfo").getByText("Work with us")).toHaveCount(0); }
 });
