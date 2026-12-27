@@ -2,7 +2,7 @@
 
 A plan, written on 27 December 2026 after reading the code, and approved by Profy the same day. It answers phase 0 and phase 1 of the master prompt.
 
-**State:** steps 1 to 3 are built for the merchant portal and the phone app, and the staff page of step 8, behind the switch `business_matching`, which is off.
+**State:** steps 1 to 4 are built for the merchant portal and the phone app, and the staff page of step 8, behind the switch `business_matching`, which is off.
 
 **The idea:** a business says what it has, what it needs and what it wants to achieve. Afrivexis finds the businesses that fit, tells both sides why, and lets them decide to talk. A farmer in Nigeria who needs fertiliser hears about a fertiliser company in South Africa that delivers there, and the company hears about the farmer.
 
@@ -98,7 +98,7 @@ Each is one or more small pull requests with tests, and leaves Afrivexis working
 | 1 | Needs, goals and amounts, in the portal, the app and on the public page | |
 | 2 | Matching between businesses, reasons, the daily message, dismiss and feedback | |
 | 3 | Ask to connect from a match, steps up to won or lost, block a business | |
-| 4 | Buyers from official notices, transport for a load, suppliers for a request | |
+| 4 | Buyers from official notices, also in other languages, transport for a load, suppliers for a request | |
 | 5 | Write a request in one sentence, and check the form it fills in | A yes to paid AI |
 | 6 | Investors in the same list | The lawyer |
 | 7 | Monthly limits and a page with what is used | Prices |

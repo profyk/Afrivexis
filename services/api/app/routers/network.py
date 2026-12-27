@@ -49,24 +49,28 @@ async def ask(ctx: Ctx, body: ConnectIn, *, other: dict[str, Any] | None = None,
     if body.from_org == body.to_org:
         raise invalid("to_org", "Choose another organisation.")
     async with ctx.db.system() as db:
-        if await db.val("select international from organisations where id = %(o)s", o=body.from_org):
+        me = await db.one("select name, kind, country_code, verification_level, international from organisations where id = %(o)s", o=body.from_org)
+        assert me
+        if me["international"]:
             raise forbidden("Buyers write to you first. You can answer everyone who asks about your products.")
-        other = other or await db.one("select id, name from public_companies where id = %(o)s", o=body.to_org)
+        other = other or await db.one("select id, name, country_code, international from public_companies where id = %(o)s", o=body.to_org)
         if not other:
             raise not_found("This company")
+        # Sellers from outside Africa joined to be asked, so every buyer may write to them from their own page.
+        if me["country_code"] != other["country_code"] and not other.get("international") and me["verification_level"] < (2 if me["kind"] == "registered" else 1):
+            raise forbidden("Get your business checked before you write first to another country. It is free, under Verification. You can still answer businesses that write to you.")
         if await db.val("select 1 from organisation_blocks where (organisation_id, blocked_org) in ((%(a)s, %(b)s), (%(b)s, %(a)s))", a=body.from_org, b=body.to_org):
             raise conflict("not_reachable", "You can’t send this business a request.")
         if body.kind == "connection" and await db.val("select 1 from connections where least(from_org,to_org) = least(%(a)s,%(b)s) and greatest(from_org,to_org) = greatest(%(a)s,%(b)s) and kind = 'connection' and status in ('pending','accepted')", a=body.from_org, b=body.to_org):
             raise conflict("already_connected", "You are already connected or have an open request.")
         if await db.val("select count(*) from connections where from_org = %(a)s and to_org = %(b)s and created_at > now() - interval '30 days'", a=body.from_org, b=body.to_org) >= 3:
             raise conflict("too_many_requests", "You have contacted this company several times this month. Please wait for an answer.")
-        mine = await db.val("select name from organisations where id = %(o)s", o=body.from_org)
     row = await ctx.db.insert("connections", requested_by=ctx.uid, match_id=match, **body.model_dump(exclude={"video"}))
     if body.video:
         async with ctx.db.system() as db:
             await db.run("update media set enquiries = enquiries + 1 where id = %(m)s and organisation_id = %(o)s and kind = 'video' and status = 'shown'", m=body.video, o=body.to_org)
     await ctx.audit("connection.requested", org=body.from_org, target=("connection", row["id"]), changes={"to": body.to_org, "kind": body.kind})
-    await notify_org(ctx.db, body.to_org, "network.request", "connections", f"{mine} sent {'an introduction' if body.kind == 'introduction' else 'a connection'} request", body.purpose, f"/orgs/{body.to_org}/connections")
+    await notify_org(ctx.db, body.to_org, "network.request", "connections", f"{me['name']} sent {'an introduction' if body.kind == 'introduction' else 'a connection'} request", body.purpose, f"/orgs/{body.to_org}/connections")
     return row
 
 

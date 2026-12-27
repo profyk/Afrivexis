@@ -25,7 +25,10 @@ async def company_facts(db: Db, org: UUID) -> dict[str, Any]:
     offers = await db.all("select name, coalesce(category, '') as category, coalesce(description, '') as description from company_offerings where organisation_id = %(o)s", o=org)
     certs = await db.all("select name, valid_until from company_certifications where organisation_id = %(o)s", o=org)
     papers = await db.all("select kind, name, valid_until from compliance_items where organisation_id = %(o)s", o=org)
-    return {**o, "sectors": sectors, "certs": certs, "papers": papers, "offer_words": words(" ".join(f"{x['name']} {x['category']} {x['description']}" for x in offers)), "profile_words": words(f"{o['tagline'] or ''} {o['description'] or ''}"), "offers": len(offers)}
+    mine = words(" ".join(f"{x['name']} {x['category']} {x['description']}" for x in offers))
+    # Words that mean the same, also in other languages, so a French notice for "engrais" reaches someone who sells fertiliser.
+    same = {r["word"]: r["means"].replace("_", " ") for r in await db.all("select word, means from match_words where means in (select means from match_words where word = any(%(w)s) or means = any(%(w)s))", w=list(mine))}
+    return {**o, "same": same, "sectors": sectors, "certs": certs, "papers": papers, "offer_words": mine, "profile_words": words(f"{o['tagline'] or ''} {o['description'] or ''}"), "offers": len(offers)}
 
 
 def score(c: dict[str, Any], o: dict[str, Any], sectors: list[dict[str, Any]], reqs: list[dict[str, Any]], today: date) -> dict[str, Any]:
@@ -46,9 +49,13 @@ def score(c: dict[str, Any], o: dict[str, Any], sectors: list[dict[str, Any]], r
     elif not sectors:
         unknown.append("The listing has no sector")
     text = words(f"{o['title']} {o['description']}")
-    hits = sorted(text & c["offer_words"]) or sorted(text & c["profile_words"])
+    low_text = f"{o['title']} {o['description']}".lower()
+    said = set(re.findall(r"[^\W\d_]+", low_text))
+    other = {means for word, means in c.get("same", {}).items() if (word in low_text if " " in word else word in said)} - c["offer_words"]
+    offered = (text & c["offer_words"]) | other
+    hits = sorted(offered) or sorted(text & c["profile_words"])
     if hits:
-        points += WEIGHTS["words"] * min(1, len(hits) / 3) * (1 if text & c["offer_words"] else 0.6)
+        points += WEIGHTS["words"] * min(1, len(hits) / 3) * (1 if offered else 0.6)
         matched.append("Your products or description mention: " + ", ".join(hits[:5]))
     elif not c["offers"]:
         unknown.append("Add products or services to improve this match")
@@ -95,7 +102,7 @@ async def matches(db: Db, org: UUID, limit: int = 20) -> list[dict[str, Any]]:
     from .search import CARD
     c = await company_facts(db, org)
     ids = list({s["id"] for s in c["sectors"]} | {s["parent_id"] for s in c["sectors"] if s["parent_id"]})
-    query = " or ".join(sorted(c["offer_words"])[:40])
+    query = " or ".join([*sorted(c["offer_words"])[:40], *(f'"{w}"' for w in sorted(c["same"])[:60] if '"' not in w)])
     rows = await db.all(
         f"""select {CARD}, o.description from app.opportunities o join app.data_sources s on s.id = o.source_id
             where o.status in ('verified_active','unverified_lead','upcoming') and coalesce(o.closes_at, 'infinity'::timestamptz) > now() and o.category <> 'work'

@@ -46,7 +46,7 @@ insert into app.match_words (means, word) select x.means, unnest(x.words) from (
   ('seed', array['seeds','semence','semences','semente','sementes','mbegu','seedling','seedlings']),
   ('pesticide', array['pesticides','herbicide','herbicides','insecticide','insecticides','fungicide','weed killer','crop protection','pesticida','dawa ya wadudu']),
   ('animal_feed', array['animal feed','stock feed','stockfeed','cattle feed','poultry feed','chicken feed','livestock feed','aliment pour bétail','ração']),
-  ('maize', array['mealies','maïs','mais','milho','mahindi','white maize','yellow maize']),
+  ('maize', array['mealies','maïs','milho','mahindi','white maize','yellow maize']),
   ('rice', array['riz','arroz','mchele','paddy']), ('wheat', array['blé','trigo','ngano']), ('cassava', array['manioc','mandioca','muhogo','tapioca']),
   ('cocoa', array['cacao','cocoa beans','cacau']), ('coffee', array['café','kahawa','coffee beans','green coffee']), ('tea', array['thé','chá','chai']),
   ('cashew', array['cashews','cashew nuts','cajou','caju','korosho']), ('groundnut', array['groundnuts','peanut','peanuts','arachide','arachides','amendoim','karanga']),
@@ -138,7 +138,11 @@ create view app.match_source as
   union all select p.id, 'produce', p.organisation_id, p.country_code, false, p.name, p.description, (select id from app.sectors where code = 'farming'), p.exports_to::text[], '{}',
     null, null, false, p.price_from, p.currency::text, p.price_unit, null, null, p.quantity, p.unit, p.company, p.slug, p.verification_level, p.verified_on from app.public_produce p
   union all select t.id, 'transport', t.organisation_id, t.country_code, false, t.title, t.description, (select id from app.sectors where code = 'freight'), array[t.from_country, t.to_country]::text[], '{}',
-    t.from_country::text, t.to_country::text, t.both_ways, t.price_from, t.currency::text, t.price_unit, null, null, t.max_load_tonnes, 'tonne', t.company, t.slug, t.verification_level, t.verified_on from app.public_transport t;
+    t.from_country::text, t.to_country::text, t.both_ways, t.price_from, t.currency::text, t.price_unit, null, null, t.max_load_tonnes, 'tonne', t.company, t.slug, t.verification_level, t.verified_on from app.public_transport t
+  -- Minerals, fuels and work for mines. The licences behind an advert are for its own country, so it is matched there only.
+  union all select e.id, case when e.activity in ('own_minerals','traded_minerals','mine_equipment','fuel_bulk','fuel_station','lpg') then 'product' else 'service' end, e.organisation_id, e.country_code, false, e.title,
+    concat_ws(' ', e.description, replace(array_to_string(e.offers, ' '), '_', ' ')), (select id from app.sectors where code = case e.field when 'mining' then 'mining' else 'energy' end), array[e.country_code]::text[], '{}',
+    null, null, false, e.price_from, e.currency::text, e.price_unit, e.minimum_order, null, e.monthly_volume, case e.volume_unit when 'cubic_metres' then 'm3' else e.volume_unit end, e.company, e.slug, e.verification_level, e.verified_on from app.public_extractives e;
 revoke all on app.match_source from app_user;
 
 -- ---------- A change puts a line in the queue ----------
@@ -150,6 +154,8 @@ revoke execute on function app.match_later() from public;
 create trigger match_later after insert or update or delete on app.business_needs for each row execute function app.match_later('need', 'id');
 create trigger match_later after insert or update or delete on app.company_offerings for each row execute function app.match_later('offer', 'id');
 create trigger match_later after insert or update or delete on app.farm_produce for each row execute function app.match_later('offer', 'id');
+create trigger match_later after insert or update or delete on app.extractives_adverts for each row execute function app.match_later('offer', 'id');
+create trigger match_later after insert or update or delete on app.extractives_papers for each row execute function app.match_later('organisation', 'organisation_id');
 create trigger match_later after insert or update or delete on app.transport_services for each row execute function app.match_later('offer', 'id');
 create trigger match_later after update of published, operating_countries, export_markets on app.company_profiles for each row execute function app.match_later('organisation', 'organisation_id');
 create trigger match_later after update of status, country_code on app.organisations for each row execute function app.match_later('organisation', 'id');
@@ -158,13 +164,13 @@ create trigger match_later after insert or update or delete on app.business_goal
 create trigger match_later after insert or delete on app.organisation_blocks for each row execute function app.match_later('organisation', 'organisation_id');
 create trigger match_later after insert or update or delete on app.transport_papers for each row execute function app.match_later('organisation', 'organisation_id');
 create trigger match_later after insert or update or delete on app.farm_papers for each row execute function app.match_later('organisation', 'organisation_id');
-insert into app.match_queue (kind, item_id) select distinct 'organisation', organisation_id from (select organisation_id from app.company_offerings union select organisation_id from app.farm_produce union select organisation_id from app.transport_services) x;
+insert into app.match_queue (kind, item_id) select distinct 'organisation', organisation_id from (select organisation_id from app.company_offerings union select organisation_id from app.farm_produce union select organisation_id from app.transport_services union select organisation_id from app.extractives_adverts) x;
 
 -- ---------- Who may read and write ----------
 do $$ declare n text; begin
   foreach n in array array['business_needs','business_goals','match_settings','organisation_blocks','match_words','match_offers','match_needs','match_queue','business_matches','match_feedback','deal_stages'] loop execute format('alter table app.%I enable row level security', n); end loop;
-  foreach n in array array['match_words','match_offers','match_needs','match_queue'] loop execute format('revoke all on app.%I from app_user', n); end loop;
-  foreach n in array array['business_matches','match_feedback'] loop execute format('revoke insert, update, delete on app.%I from app_user', n); end loop;
+  foreach n in array array['match_offers','match_needs','match_queue'] loop execute format('revoke all on app.%I from app_user', n); end loop;
+  foreach n in array array['match_words','business_matches','match_feedback'] loop execute format('revoke insert, update, delete on app.%I from app_user', n); end loop;
   foreach n in array array['business_goals','match_settings'] loop
     execute format('create policy r on app.%I for select using (app.can(organisation_id, ''org.read''))', n);
     execute format('create policy w on app.%I for all using (app.can(organisation_id, ''company.edit'')) with check (app.can(organisation_id, ''company.edit''))', n); end loop;
@@ -173,6 +179,7 @@ create policy r on app.business_needs for select using (app.can(organisation_id,
 create policy w on app.business_needs for all using (app.can(organisation_id, 'company.edit') or app.can(organisation_id, 'rfq.manage')) with check (app.can(organisation_id, 'company.edit') or app.can(organisation_id, 'rfq.manage'));
 create policy w on app.organisation_blocks for all using (app.can(organisation_id, 'network.request')) with check (app.can(organisation_id, 'network.request'));
 create policy r on app.business_matches for select using (app.can(buyer_org, 'network.request') or app.can(seller_org, 'network.request'));
+create policy r on app.match_words for select using (true); -- plain words, also used to find official notices
 create policy r on app.match_feedback for select using (app.can(organisation_id, 'network.request'));
 create policy w on app.deal_stages for all using (app.can(organisation_id, 'network.request'))
   with check (app.can(organisation_id, 'network.request') and exists (select 1 from app.connections c where c.id = connection_id and organisation_id in (c.from_org, c.to_org)));
@@ -186,7 +193,7 @@ grant select on app.match_source, app.match_words, app.business_needs, app.busin
 grant select (id, status, country_code) on app.organisations to match_worker;
 grant select, insert, update, delete on app.match_offers, app.match_needs, app.match_queue, app.business_matches to match_worker;
 grant select, insert, update on app.job_runs to match_worker;
-grant execute on function app.may_carry(uuid,text,boolean,boolean), app.may_farm(uuid,text), app.may_sell_here(uuid), app.org_active(uuid) to match_worker; -- each answers yes or no, for the view above
+grant execute on function app.may_carry(uuid,text,boolean,boolean), app.may_farm(uuid,text), app.may_extract(uuid,text), app.may_sell_here(uuid), app.org_active(uuid) to match_worker; -- each answers yes or no, for the view above
 do $$ declare n text; begin
   foreach n in array array['match_words','business_needs','business_goals','organisation_blocks','sectors','sector_links','company_sectors','feature_flags','organisations'] loop execute format('create policy match_worker_reads on app.%I for select to match_worker using (true)', n); end loop;
   foreach n in array array['match_offers','match_needs','match_queue','business_matches'] loop execute format('create policy match_worker_works on app.%I for all to match_worker using (true) with check (true)', n); end loop;

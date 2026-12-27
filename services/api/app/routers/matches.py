@@ -8,7 +8,7 @@ from pydantic import Field
 
 from ..context import Ctx, User
 from ..db import Db
-from ..errors import conflict, forbidden, not_found
+from ..errors import conflict, not_found
 from .common import In, Page, Size, Text
 from .needs import SHOWN
 from .network import ConnectIn, ask
@@ -114,12 +114,8 @@ async def connect(mid: UUID, body: WriteIn, ctx: User):
         if m["state"] != "open":
             raise conflict("match_gone", "This match has ended. The need was met, or the offer is no longer there.")
         other = await db.one("select id, name, country_code from organisations where id = %(o)s and status = 'active'", o=m["seller_org" if side == "buyer" else "buyer_org"])
-        me = await db.one("select kind, country_code, verification_level from organisations where id = %(o)s", o=body.organisation_id)
-        assert me
         if not other:
             raise not_found("This business")
-        if me["country_code"] != other["country_code"] and me["verification_level"] < (2 if me["kind"] == "registered" else 1):
-            raise forbidden("Get your business checked before you write first to another country. It is free, under Verification. You can still answer businesses that write to you.")
     row = await ask(ctx, ConnectIn(from_org=body.organisation_id, to_org=other["id"], purpose=body.message), other=other, match=mid)
     async with ctx.db.system() as db:
         await db.run(f"update business_matches set {side}_state = 'saved' where id = %(m)s", m=mid)  # noqa: S608

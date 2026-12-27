@@ -131,4 +131,6 @@ export const GOAL = { find_buyers: "Find buyers", find_suppliers: "Find supplier
 export const MATCH_WHY = { checked: "Checked by us.", said: "Said by the business.", official: "From an official source.", estimate: "Our estimate.", unknown: "Not known." };
 export const WHY_NOT = { wrong_product: "It is something else", wrong_country: "Wrong country", wrong_amount: "Wrong amount", too_expensive: "Too expensive", not_trusted: "We do not trust them", other: "Another reason" };
 export const DEAL_STAGE = { contacted: "Contacted", in_discussion: "Talking", negotiating: "Agreeing on terms", won: "Won", lost: "Lost", paused: "On hold", closed: "Closed" };
+/** The money of a country, for the first choice in a form. Dollars when the list does not have it. */
+export const currencyOf = (countries: { code: string; currency?: string | null }[], code: string): string => { const own = countries.find((c) => c.code === code)?.currency; return CURRENCIES.some((c) => c.value === own) ? own! : "USD"; };
 export const needAmount = (n: { amount?: number | null; unit?: string | null; how_often?: string }) => n.amount && n.unit ? `${n.amount.toLocaleString("en-ZA")} ${NEED_UNIT[n.unit]?.[n.amount === 1 ? 0 : 1] ?? n.unit}${n.how_often && n.how_often !== "once" ? ` ${NEED_OFTEN[n.how_often as keyof typeof NEED_OFTEN].toLowerCase()}` : ""}` : "";

@@ -1,7 +1,7 @@
 import { router, useLocalSearchParams } from "expo-router";
 import { useState } from "react";
 import { View } from "react-native";
-import { countryName, day, flagEmoji, MATCH_WHY, money, needAmount, WHY_NOT, type Row } from "@afrivexis/shared";
+import { countryName, currencyOf, day, flagEmoji, MATCH_WHY, money, needAmount, needForm, WHY_NOT, type Row } from "@afrivexis/shared";
 import { useApp } from "@/lib/app";
 import { Act, Badge, Btn, Chip, FormBtn, go, H1, Note, P, Pages, Screen } from "@/lib/ui";
 import { useTheme } from "@/lib/theme";
@@ -13,13 +13,13 @@ export default function Partners() {
   const [side, setSide] = useState(o?.supplies && !o.buys ? "seller" : "buyer"), [view, setView] = useState("open"), [turn, setTurn] = useState(0);
   if (!o) return <Screen title="Businesses that fit"><P>You do not have access to this organisation.</P></Screen>;
   return <Pages key={`${side}${view}${turn}`} path={`/organisations/${id}/matches?side=${side}&view=${view}`} empty={side === "buyer" ? "Nobody fits yet. Say what you need, and we keep looking." : "Nobody needs this yet. Show what you sell and the countries you deliver to."}
-    row={(m) => <Match m={m} org={id} again={() => setTurn(turn + 1)} />} head={<><H1>Businesses that fit</H1><P soft>Found by our own rules, from what both sides wrote. Nobody can pay to be here.</P>
+    row={(m) => <Match m={m} org={id} home={o.country_code} again={() => setTurn(turn + 1)} />} head={<><H1>Businesses that fit</H1><P soft>Found by our own rules, from what both sides wrote. Nobody can pay to be here.</P>
       <View style={s.row}><Chip on={side === "buyer"} onPress={() => setSide("buyer")}>They offer what we need</Chip><Chip on={side === "seller"} onPress={() => setSide("seller")}>They need what we offer</Chip></View>
       <View style={s.row}>{[["open", "All"], ["new", "New"], ["saved", "Saved"]].map(([k, label]) => <Chip key={k} on={view === k} onPress={() => setView(k)}>{label}</Chip>)}</View><Btn onPress={() => router.push(`/orgs/${id}/needs`)}>What we need</Btn></>} />;
 }
 
-function Match({ m, org, again }: { m: Row; org: string; again: () => void }) {
-  const { api } = useApp(), { C, s } = useTheme(), buyer = m.side === "buyer", c = m.connection, state = (x: string) => api(`/matches/${m.id}/state`, { method: "POST", body: { organisation_id: org, state: x } });
+function Match({ m, org, home, again }: { m: Row; org: string; home: string; again: () => void }) {
+  const { api, meta } = useApp(), { C, s } = useTheme(), buyer = m.side === "buyer", c = m.connection, state = (x: string) => api(`/matches/${m.id}/state`, { method: "POST", body: { organisation_id: org, state: x } });
   const answer = (a: string) => async () => { const r = await api(`/connections/${c.id}/answer`, { method: "POST", body: { answer: a } }); if (r.conversation_id) router.push(`/messages/${r.conversation_id}`); else again(); };
   return <View style={{ marginTop: 14, padding: 16, gap: 10, borderWidth: 1, borderColor: C.edge, borderRadius: 12, backgroundColor: C.surface }}>
     <View style={s.row}><Badge tone={m.closeness === "close" ? "good" : "info"}>{m.closeness === "close" ? "Fits well" : "Worth a look"}</Badge>{m.state === "new" && <Badge tone="gold">New</Badge>}<Badge>{m.other.verification_level ? `Verified, level ${m.other.verification_level}` : "Not verified"}</Badge></View>
@@ -32,5 +32,6 @@ function Match({ m, org, again }: { m: Row; org: string; again: () => void }) {
       : <FormBtn kind="main" label="Ask to talk" title={`Write to ${m.other.name}`} submit="Send" done="Sent. We tell you when they answer." start={{ message: buyer ? `We need ${m.need.title}${needAmount(m.need) ? `, ${needAmount(m.need)}` : ""}, in ${countryName(m.need.country_code)}. Can you supply it?` : `You are looking for ${m.need.title}. We offer ${m.offer.name}. Shall we talk?` }} fields={[{ name: "message", label: "Your message", kind: "long", required: true, max: 2000, help: "They see your business name and this message. Never pay a stranger before you have checked them." }]} send={async (v) => { await api(`/matches/${m.id}/connect`, { method: "POST", body: { ...v, organisation_id: org } }); again(); }} />}
     <View style={s.row}>{m.state !== "saved" && <Act small run={async () => { await state("saved"); again(); }} done="Saved.">Save</Act>}
       <FormBtn small label="Not for us" title="Why does it not fit?" submit="Remove it" done="Removed. Thank you, this helps us to do better." fields={[{ name: "reason", label: "Reason", kind: "select", required: true, options: Object.entries(WHY_NOT).map(([value, label]) => ({ value, label })) }]} send={async (v) => { await api(`/matches/${m.id}/feedback`, { method: "PUT", body: { ...v, organisation_id: org, helpful: false } }); await state("dismissed"); again(); }} />
+      {m.need.kind === "product" && m.other.country_code !== home && <FormBtn small label="Find transport" title="Who can carry it?" submit="Look for them" done="Saved. We are looking." fields={needForm} start={{ kind: "transport", how_often: "once", visibility: "matches", currency: currencyOf(meta.countries, home), title: `Transport for ${m.offer.name}`.slice(0, 200), from_country: buyer ? m.other.country_code : home, country_code: m.need.country_code, amount: m.need.amount == null ? null : String(m.need.amount), unit: m.need.unit, needed_by: m.need.needed_by }} send={async (v) => { await api(`/organisations/${org}/needs`, { method: "POST", body: v }); router.push(`/orgs/${org}/needs`); }} />}
       {m.other.slug && <Btn small onPress={() => go(`/companies/${m.other.slug}`)}>See their page</Btn>}</View></View>;
 }

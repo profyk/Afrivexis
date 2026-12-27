@@ -124,6 +124,7 @@ async def test_writing_first_to_another_country_needs_a_check():
     farmer, buyer, factory, seller, m, _ = await pair(level=1)
     assert (await farmer.call("POST", f"/matches/{m}/connect", {"organisation_id": buyer, "message": "Hello"})).status_code == 403
     await sql("update organisations set verification_level = 2 where id = %(o)s returning id", o=seller)
+    assert (await farmer.call("POST", "/connections", {"from_org": buyer, "to_org": seller, "purpose": "Hello"})).status_code == 403  # the same from a company page
     c = (await factory.post(f"/matches/{m}/connect", {"organisation_id": seller, "message": "We can deliver."}, ok=201))["id"]
     await farmer.post(f"/connections/{c}/answer", {"answer": "accepted"})  # answering is always open
 

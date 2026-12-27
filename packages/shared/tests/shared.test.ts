@@ -1,7 +1,7 @@
 import { existsSync, readdirSync, readFileSync } from "node:fs";
 import { join } from "node:path";
 import { describe, expect, it } from "vitest";
-import { accountsOf, ago, checkInDate, peopleWaiting, waitingFor, FEED_SHOW, feedFacts, feedLabel, feedNotice, feedSave, feedShare, feedShows, learnedText, pointsText, topicFields, topicsChosen, topicsFrom, topicWords, weightFields, weightsFrom, AFRICA, AFRICAN_COUNTRIES, findCountry, flagEmoji, homeOf, big, blocks, BUILT_IN, clean, daysLeft, device, en, LOOK, LOOK_DARK, missing, money, nextSteps, parseCsv, plural, salesNeeded, sides, translator, typed, type Field } from "../src";
+import { currencyOf, accountsOf, ago, checkInDate, peopleWaiting, waitingFor, FEED_SHOW, feedFacts, feedLabel, feedNotice, feedSave, feedShare, feedShows, learnedText, pointsText, topicFields, topicsChosen, topicsFrom, topicWords, weightFields, weightsFrom, AFRICA, AFRICAN_COUNTRIES, findCountry, flagEmoji, homeOf, big, blocks, BUILT_IN, clean, daysLeft, device, en, LOOK, LOOK_DARK, missing, money, nextSteps, parseCsv, plural, salesNeeded, sides, translator, typed, type Field } from "../src";
 
 describe("writing format", () => {
   it("keeps the text that follows a heading without an empty line", () => expect(blocks("## One\nFirst line\nsecond line\n\nNext")).toEqual([{ kind: "heading", text: "One" }, { kind: "text", text: "First line second line" }, { kind: "text", text: "Next" }]));
@@ -105,4 +105,9 @@ describe("accounts in the app", () => {
     expect(waitingFor("a")).toEqual([]);
   });
   it("trusts an investor page only while its check is in date", () => { expect(checkInDate({ check_expires_on: "2026-12-27" }, "2026-12-27")).toBe(true); expect(checkInDate({ check_expires_on: "2026-12-26" }, "2026-12-27")).toBe(false); expect(checkInDate({})).toBe(false); });
+});
+
+describe("money of a country", () => {
+  const all = [{ code: "NG", currency: "NGN" }, { code: "XX", currency: "XXX" }, { code: "ZA", currency: "ZAR" }];
+  it("starts with the own currency, as text, and with dollars when we do not know it", () => expect(["NG", "ZA", "XX", "KE"].map((c) => currencyOf(all, c))).toEqual(["NGN", "ZAR", "USD", "USD"]));
 });
