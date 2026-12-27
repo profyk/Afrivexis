@@ -68,7 +68,9 @@ export async function country(box: Locator, typed: string) { await expect(box).t
 export const dialog = (page: Page) => page.getByRole("dialog");
 /** Fills in the sign-up form and the code from the email. The country comes first, because its list shows that the page is ready. Without one, the country already chosen stays. */
 export async function join(p: Page, who: string, to: string, from: string | false = "South Africa") {
-  if (from) await country(p.getByLabel("Country"), from); await p.getByLabel("Your name").fill(who); await p.getByLabel("Email").fill(to); await p.getByLabel("Password").fill(PASSWORD);
-  await p.getByLabel("I am 18 or older").check(); await p.getByLabel(/I accept the/).check();
-  await p.getByRole("main").getByRole("button", { name: /^(Join free|Next: confirm your email)$/ }).click(); await p.getByLabel("Code from the email").fill(await emailCode(to));
+  // The website sends the form as a hidden piece first. For a moment that copy is still there beside the real one.
+  const see = (label: string | RegExp) => p.getByLabel(label).filter({ visible: true });
+  if (from) await country(see("Country"), from); await see("Your name").fill(who); await see("Email").fill(to); await see("Password").fill(PASSWORD);
+  await see("I am 18 or older").check(); await see(/I accept the/).check();
+  await p.getByRole("main").getByRole("button", { name: /^(Join free|Next: confirm your email)$/ }).click(); await see("Code from the email").fill(await emailCode(to));
 }
