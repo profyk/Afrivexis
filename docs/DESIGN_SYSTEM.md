@@ -64,7 +64,7 @@ The phone app is one app. A person signs in once and changes account at the top 
 
 ## Signed-in areas and charts
 
-- **One frame for all:** `Area` in `packages/ui/src/area.tsx` is the menu and page of the customer account, the merchant portal and the admin panel. The admin panel sets `desk`: a navy menu along the edge and the full width for work. A long menu keeps closed the groups nobody is working in, and shows how much waits in each.
+- **One frame for all:** `Area` in `packages/ui/src/area.tsx` is the menu and page of the customer account, the merchant portal and the admin panel. The menu is fixed to the left edge, so only the page moves, and it stays in place while the pages inside it change: each app keeps it in a `layout.tsx`. The admin panel sets `desk` for a navy menu. Anything else in the window makes room for the menu with the class `beside`. A long menu keeps closed the groups nobody is working in, and shows how much waits in each.
 - **The way out** stands at the foot of that menu and under the person's initials in the top bar, on every page. In the app it is on the first card under Account.
 - **`Hero`** opens a home page, with up to four things people come to do. Use it on home pages only.
 - **Charts** come from `packages/ui/src/charts.tsx`: `Stat` for one number, `Lines` for time, `Bars` for which is bigger. At most two lines, in the colours `keep` and `leave`, which were tested for colour blindness in both modes. Every chart also gives its numbers as words. Plot only what we counted.
