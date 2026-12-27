@@ -28,7 +28,7 @@ async def test_the_numbers_come_from_what_happened_and_name_no_business():
 async def test_the_team_teaches_and_removes_a_word():
     boss = await staff("super_admin")
     assert await boss.put("/admin/matching/words", {"word": "  Pompe  Solaire ", "means": "Solar pump"}) == {"word": "pompe solaire", "means": "solar_pump"}
-    assert [w["means"] for w in (await boss.get("/admin/matching/words?q=pompe"))["items"]] == ["solar_pump"]
+    assert [w["means"] for w in (await boss.get("/admin/matching/words?q=pompe solaire"))["items"]] == ["solar_pump"]
     await boss.put("/admin/matching/words", {"word": "pompe solaire", "means": "x2"}, 422)
     await boss.delete("/admin/matching/words/pompe solaire")
     await boss.delete("/admin/matching/words/pompe solaire", 404)

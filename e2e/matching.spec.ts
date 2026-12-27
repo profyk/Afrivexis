@@ -34,7 +34,7 @@ test("one sentence becomes a list, a project and an introduction to the companie
   // A visitor reads the list without an account.
   const visitor = await (await browser.newContext()).newPage(); await visitor.goto("/project"); await visitor.getByLabel("Say it in your own words").fill("I won a tender to build a new highway"); await visitor.getByRole("button", { name: "Show what I need" }).click();
   await expect(visitor.getByRole("heading", { name: "Road or highway" })).toBeVisible(); await expect(visitor.getByText("Bitumen")).toBeVisible();
-  await visitor.getByRole("link", { name: "Find companies that can supply this" }).click(); await expect(visitor.getByRole("link", { name: "Join free" })).toBeVisible();
+  await visitor.getByRole("link", { name: "Find companies that can supply this" }).click(); await expect(visitor.getByRole("main").getByRole("link", { name: "Join free" })).toBeVisible();
 
   await builder.goto(`${PORTAL}/orgs`); const works = PORTAL + (await builder.getByRole("main").getByRole("link", { name: "Demo Furniture Works" }).getAttribute("href"));
   await builder.setViewportSize({ width: 390, height: 844 }); await builder.goto(`${works}/supply`); await builder.getByLabel("What will you do?").fill("Build a mill for our village"); await builder.getByRole("button", { name: "Show what I need" }).click();

@@ -7,6 +7,7 @@ from app.medicine import MEDICINE
 from app.supply_lists import LISTS, best
 
 from .conftest import organisation, sign_up, sql
+from .test_business import published
 from .test_matching import REASONS, pair
 
 ROAD = {"project": "Highway to Zaria", "country_code": "NG", "place": "Kano", "items": [{"title": "Cement", "amount": 200, "unit": "tonne", "sector": "building_materials"}, {"title": "Excavator hire", "kind": "service", "sector": "hire"}, {"title": "Gravel"}]}
@@ -64,9 +65,8 @@ async def test_a_company_in_the_same_town_comes_first():
     offers = []
     for city in ("Lagos", "Kano"):
         maker = await sign_up(city)
-        org = await organisation(maker, country_code="NG")
-        await maker.patch(f"/organisations/{org}/company", {"tagline": "Fertiliser", "description": "We make it.", "city": city})
-        await maker.post(f"/organisations/{org}/company/publish", {"published": True})
+        org = await published(maker, country_code="NG")
+        await maker.patch(f"/organisations/{org}/company", {"city": city})
         offer = (await maker.post(f"/organisations/{org}/offerings", {"name": "NPK fertiliser", "delivers_to": ["NG"], "lawful": True}))["id"]
         [row] = await sql("""insert into business_matches (need_id, buyer_org, seller_org, offer_kind, offer_id, points, closeness, reasons, rules_version, need_version, near)
             values (%(n)s, %(b)s, %(s)s, 'product', %(f)s, 80, 'close', %(r)s::jsonb, 1, 1, 'country') returning id""", n=n, b=buyer, s=org, f=offer, r=REASONS)
