@@ -146,19 +146,19 @@ jobs:
         with: { fetch-depth: 0, persist-credentials: false }
       - run: docker run --rm -v "$PWD:/repo:ro" ghcr.io/gitleaks/gitleaks:v8.30.1 git /repo --redact --no-banner
 
-  test-database:
-    name: Update the test system's database
+  database:
+    name: Update the live database
     # Only after every check passed on main. Railway waits for this before it starts the new backend, so new code always finds its tables.
     needs: [web-and-app, api, browser, secrets]
     if: github.event_name == 'push' && github.ref == 'refs/heads/main' && github.workflow == 'Checks'
     runs-on: ubuntu-latest
     timeout-minutes: 10
-    environment: staging
-    concurrency: { group: test-database, cancel-in-progress: false }
+    environment: production
+    concurrency: { group: live-database, cancel-in-progress: false }
     env: { DATABASE_URL: "${{ secrets.DATABASE_URL }}" }
     steps:
       - if: env.DATABASE_URL == ''
-        run: echo "::notice::Nothing to do yet. Add DATABASE_URL to the staging environment to keep the test database up to date."
+        run: echo "::notice::Nothing to do yet. Add DATABASE_URL to the production environment to keep the live database up to date."
       - if: env.DATABASE_URL != ''
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with: { persist-credentials: false }

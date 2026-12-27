@@ -44,7 +44,7 @@ Which address has which page is decided in one place, `packages/ui/src/lib/place
 
 Settings are in the `.env.example` of each app, and are the same for all four. `WEB_SERVER_KEY` must be the same long random text as on Railway. On staging set `NEXT_PUBLIC_INDEX=off`, so search engines stay away. Turn off automatic releases in Vercel and Railway, because GitHub does them in the right order.
 
-The private test version is the exception. There, Railway and Vercel follow `main` themselves, with Railway's "Wait for CI" on. The last job in `checks.yml` updates the test database once every check has passed, and Railway waits for it. That job needs one secret, `DATABASE_URL`, in the GitHub environment `staging`, and does nothing without it. Don't also run the Release workflow for staging, or the same change goes out twice.
+The live system is the exception for now. There, Railway and Vercel follow `main` themselves, with Railway's "Wait for CI" on. The last job in `checks.yml` updates the live database once every check has passed, and Railway waits for it. That job needs one secret, `DATABASE_URL`, in the GitHub environment `production`, which only `main` may use, and does nothing without it. Don't also run the Release workflow for production, or the same change goes out twice.
 
 Vercel's free plan allows 100 deployments a day across the whole account, and every push makes four. So `vercel.json` in each app turns off previews for `claude/` branches, and only `main` is deployed. To see one of those branches online, remove that rule on the branch.
 
