@@ -313,17 +313,19 @@ _child("references", "company_references", ReferenceIn)
 
 
 # ---------- Files ----------
-PURPOSE_PERM = {"logo": "company.edit", "company_document": "docs.manage", "verification": "docs.manage", "quotation": "quote.manage", "rfq": "rfq.manage"}
+PURPOSE_PERM = {"logo": "company.edit", "company_document": "docs.manage", "verification": "docs.manage", "quotation": "quote.manage", "rfq": "rfq.manage", "pitch_deck": "investment.manage"}
 
 
 @router.post("/organisations/{org}/files", status_code=201)
-async def upload(org: UUID, ctx: User, file: UploadFile, purpose: Literal["logo", "company_document", "verification", "quotation", "rfq"] = Form()):
+async def upload(org: UUID, ctx: User, file: UploadFile, purpose: Literal["logo", "company_document", "verification", "quotation", "rfq", "pitch_deck"] = Form()):
     await ctx.require(org, PURPOSE_PERM[purpose])
     if not settings().uploads_enabled:
         raise ApiError(503, "uploads_off", "File uploads are not switched on yet.")
     await ctx.limit("upload", 60, 3600)
     data = await file.read(settings().max_upload_mb * 1024 * 1024 + 1)
     name, mime = files.check_type(file.filename or "file", data, images_only=purpose == "logo")
+    if purpose == "pitch_deck" and mime != "application/pdf":
+        raise invalid("file", "Save your pitch deck as a PDF first. Then it looks the same for everyone.")
     async with ctx.db.away():
         await files.scan(data)
         path, sha = await files.store(data, mime, f"org/{org}/{purpose}")
