@@ -12,7 +12,7 @@ Set up **staging** first, then **production**, each with its own Supabase projec
 
 ## 2. Railway
 
-Create three services from this repository:
+Create four services from this repository:
 
 | Service | Root folder | Config file |
 |---|---|---|
