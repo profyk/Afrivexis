@@ -112,8 +112,9 @@ async def test_drafts_and_own_reports_are_closed_to_staff():
     reviewer = await staff("reviewer")
     r = await (await sign_up()).post("/credit/mine", REPORT, ok=201)
     await reviewer.get(f"/desk/credit/{r['id']}", ok=404)
-    own, _ = await sent(reviewer)
-    await reviewer.get(f"/desk/credit/{own['id']}", ok=409)
+    finder = await sign_up(aal="aal2")  # wrote a report first and joined our team later
+    own, _ = await sent(finder)
+    await (await staff("reviewer", person=finder)).get(f"/desk/credit/{own['id']}", ok=409)
 
 
 async def test_public_credit_needs_the_person_and_a_check():

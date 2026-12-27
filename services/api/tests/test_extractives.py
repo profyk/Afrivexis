@@ -5,7 +5,7 @@ import pytest
 
 from app.db import transaction
 
-from .conftest import member, organisation, sign_up, sql, staff
+from .conftest import member, organisation, sign_up, sql, staff, staff_in_a_business
 from .test_staff import make_office
 
 YEAR = str(date.today() + timedelta(days=300))
@@ -203,8 +203,7 @@ async def test_who_may_see_and_do_what(reviewer):
     assert (await sql("select review_status from extractives_adverts where id = %(a)s", a=a["id"]))[0]["review_status"] == "waiting"
     here, away = await staff("reviewer", office=await make_office("ZA")), await staff("reviewer", office=await make_office("KE"))
     assert a["id"] in [x["id"] for x in await here.get("/desk/extractives/adverts")] and a["id"] not in [x["id"] for x in await away.get("/desk/extractives/adverts")]
-    async with transaction() as db:
-        await db.insert("organisation_members", organisation_id=org, user_id=reviewer.id)
+    await staff_in_a_business(org, reviewer)
     x = next(x for x in await reviewer.get("/desk/extractives/adverts") if x["id"] == a["id"])
     assert (await reviewer.call("POST", f"/desk/extractives/adverts/{a['id']}", {"approve": False, "note": "My own company", "version": x["updated_at"]})).status_code == 403
 
