@@ -144,6 +144,7 @@ async def office(oid: UUID, ctx: User):
         raise not_found("This office")
     if not await ctx.db.val("select app.staff_office('office.dashboard', %(o)s)", o=oid):
         raise forbidden("You can see numbers for your own office only.")
+    ctx.role_checked = True
     async with ctx.db.system() as db:
         o["numbers"] = await db.one("""select
             (select count(*) from users u join user_profiles p on p.user_id = u.id where u.status = 'active' and p.country_code = any(%(c)s)) as people,

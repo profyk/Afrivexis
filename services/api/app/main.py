@@ -20,7 +20,7 @@ from starlette.types import ASGIApp, Message, Receive, Scope, Send
 
 from . import ratelimit
 from .config import settings
-from .context import client_ip, new_request_id
+from .context import ADMIN_ONLY, STAFF_PATHS, client_ip, new_request_id
 from .db import close_pool, open_pool, transaction
 from .errors import ApiError
 from .routers import (
@@ -103,9 +103,6 @@ async def _limit(request: Request) -> None:
         await ratelimit.hit("session", hashlib.sha256(token.encode()).hexdigest()[:32], s.requests_per_session, 60)
 
 
-STAFF_PATHS = ("/api/v1/admin/", "/api/v1/desk/", "/api/v1/research/")
-
-
 def _wrong_address(request: Request) -> bool:
     """A browser always says which website a request comes from. A fault in the public site can then never use the staff tools of someone who is signed in there."""
     origin, own = request.headers.get("origin"), settings().admin_url.rstrip("/")
@@ -136,6 +133,8 @@ async def http_error(request: Request, e: HTTPException) -> JSONResponse:
 async def db_error(request: Request, e: psycopg.Error) -> JSONResponse:
     if isinstance(e, psycopg.errors.RaiseException) and "last_owner" in str(e):
         return _error(request, 409, "last_owner", "An organisation must always have an Owner. Appoint another first.")
+    if isinstance(e, psycopg.errors.RaiseException) and "admin_account_only" in str(e):
+        return _error(request, 409, "admin_account_only", ADMIN_ONLY)
     if isinstance(e, psycopg.errors.UniqueViolation):
         return _error(request, 409, "exists", "This already exists.")
     if isinstance(e, psycopg.errors.InsufficientPrivilege):

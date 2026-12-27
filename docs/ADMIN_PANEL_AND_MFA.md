@@ -65,7 +65,8 @@ An invitation works once and expires. It can be sent again or withdrawn. Only th
 
 ## Rules that can't be skipped
 
-- Staff use a separate account that belongs to no customer organisation.
+- An admin account is only for running Afrivexis. It can't join or open a business, apply, buy, invest, message members or pay for a plan. The API refuses it, and the database refuses it as a member of any business. Staff who also have a business use a second account with another email address.
+- A role opens only its own tools, also for somebody who calls the API directly. The API checks the permission on every request, the database checks it again for money records, and a staff tool that forgets to ask gives nothing back.
 - Nobody changes their own roles.
 - The person who wrote a notice can't publish it, not even the owner. Publishing needs a second person.
 - Serious actions ask for a reason, and some ask the person to confirm their sign-in from the last 15 minutes.
