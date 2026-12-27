@@ -1,4 +1,5 @@
-import type { Look, Row } from "@afrivexis/shared";
+import type { Row } from "./api";
+import type { Look } from "./looks";
 
 /** The categories a merchant account can have, as people meet them. Each one gathers the exact company types kept on the account, so nobody answers the same question twice. */
 export const CATEGORIES: { key: string; label: string; icon: string; look: Look; line: string; types: string[] }[] = [
@@ -56,3 +57,6 @@ export const POSTED: Record<string, { label: string; icon: string; look: Look; a
   produce: { label: "Harvest or animals", icon: "leaf-outline", look: "green" }, transport: { label: "Transport service", icon: "truck-outline", look: "teal" }, extractives: { label: "Mining, oil or gas", icon: "layers-outline", look: "navy" }, showcase: { label: "Site or finished work", icon: "business-outline", look: "clay" }, story: { label: "Tutorial or news", icon: "play-circle-outline", look: "gold" }, campaign: { label: "Campaign", icon: "bulb-outline", look: "gold" }, programme: { label: "Programme", icon: "git-network-outline", look: "blue" },
   investor_page: { label: "Investor page", icon: "trending-up-outline", look: "green", answer: ["contact", "contacts"] }, case: { label: "Business case", icon: "rocket-outline", look: "clay", answer: ["contact", "contacts"] },
 };
+
+/** The ways to look through everything an account has posted, the same in the portal and in the app. */
+export const POST_FILTERS: [string, string, (p: Row) => boolean][] = [["all", "All", () => true], ["waiting", "Waiting for you", (p) => p.waiting > 0], ["live", "Live", (p) => ["verified_active", "unverified_lead", "open", "published", "live", "active"].includes(p.status)], ["review", "In review", (p) => ["under_review", "in_review"].includes(p.status)], ["draft", "Drafts and hidden", (p) => ["draft", "hidden"].includes(p.status)]];

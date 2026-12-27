@@ -167,7 +167,7 @@ export const campaignForm: Field[] = [
   { name: "parts", label: "Lessons, videos and events", kind: "rows", addLabel: "Add a part", of: [s("kind", "Kind", { lesson: "Lesson", video: "Video link", event: "Event" }, { required: true }), { name: "title", label: "Title", required: true }, { name: "body", label: "Text", kind: "long", help: "Teach only. Keep products for the offer box." }, { name: "url", label: "Link", kind: "url" }, { name: "starts_at", label: "Event time", kind: "moment" }, { name: "minutes", label: "Minutes", kind: "number" }] },
   { name: "offer_text", label: "Product offer, shown apart from the lessons", kind: "long", group: "Offer, if any" }, { name: "offer_url", label: "Offer link", kind: "url" }, { name: "licence_details", label: "Licence details of the provider" },
 ];
-const INSTRUMENT = { equity: "Shares in the business", loan: "Loan", grant: "Grant", revenue_share: "Share of revenue", trade_finance: "Trade finance", partnership: "Partnership" };
+export const INSTRUMENT = { equity: "Shares in the business", loan: "Loan", grant: "Grant", revenue_share: "Share of revenue", trade_finance: "Trade finance", partnership: "Partnership" };
 export const SUPPORT = { ...INSTRUMENT, training: "Training", workspace: "Workspace", mentoring: "Mentoring" };
 export const BUSINESS_STAGE = { idea: "Idea", started: "Just started", trading: "Trading", growing: "Growing", established: "Established" };
 export const investorForm: Field[] = [

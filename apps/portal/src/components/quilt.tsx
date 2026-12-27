@@ -1,9 +1,8 @@
 import type { CSSProperties, ReactNode } from "react";
-import type { Look } from "@afrivexis/shared";
+import { CATEGORIES, type Look } from "@afrivexis/shared";
 import { Icon } from "@afrivexis/ui/icon";
 import Link from "@afrivexis/ui/link";
 import { Woven } from "@afrivexis/ui/woven";
-import { CATEGORIES } from "@/lib/merchants";
 
 const PAPER: Record<Look, string> = { navy: "#06225a", blue: "#0b4fb3", green: "#0f6b46", clay: "#8f3a17", teal: "#0b5c66", gold: "#e0a11b" };
 /** Rows arrive from the side and the others from above, the way a cloth is woven. */

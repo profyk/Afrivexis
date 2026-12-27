@@ -48,6 +48,20 @@ The merchant portal and the admin panel each open with their own picture, so nob
 - Every password field is `Password` from `packages/ui/src/password.tsx`, with a button that says Show or Hide.
 - While the backend is off, both pages can be seen and their form is switched off.
 
+## One app, three ways to work
+
+The phone app is one app. A person signs in once and changes account at the top of the first screen or under Account. `accountsOf` in `packages/shared/src/accounts.ts` decides which accounts someone has.
+
+| Account | Bottom of the screen | The first screen answers | Its picture |
+|---|---|---|---|
+| Personal | Home, Learn, My work, Messages, Account | What can I do next? | Africa in the weave |
+| Merchant | Today, Posts, Post, Messages, Account | Who waits for me? | The quilt |
+| Investor | Today, Businesses, Contacts, My page, Account | Who wants to talk, and which businesses fit? | One large patch |
+
+- What waits comes first, and what closes first is at its top. A request for notifications comes below it.
+- An investor sees what fits, what does not, and which facts our team confirmed. Everything else is named as the owners' own words. We never rate an investment.
+- `assets/quilt.png` and `assets/patch.png` are drawn from the same squares as `packages/ui/src/woven.tsx`.
+
 ## Icons
 
 Each kind of opportunity and each sector has one icon and colour, the same on the website and in the app. They are [Ionicons](https://ionic.io/ionicons) (MIT). The app has the whole set. The website has only those it uses, in `brand/icons.svg`: add a `<symbol>` there before you use a new name. The service worker keeps files in `brand/`, so raise the number in `public/sw.js` when you change one.
