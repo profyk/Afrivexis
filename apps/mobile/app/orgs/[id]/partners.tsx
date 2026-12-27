@@ -2,16 +2,18 @@ import { router, useLocalSearchParams } from "expo-router";
 import { useState } from "react";
 import { View } from "react-native";
 import { countryName, currencyOf, day, flagEmoji, MATCH_WHY, money, needAmount, needForm, WHY_NOT, type Row } from "@afrivexis/shared";
-import { useApp } from "@/lib/app";
-import { Act, Badge, Btn, Chip, FormBtn, go, H1, Note, P, Pages, Screen } from "@/lib/ui";
+import { useApp, useLoad } from "@/lib/app";
+import { Act, Badge, Btn, Chip, FormBtn, From, go, H1, Note, P, Pages, Screen } from "@/lib/ui";
 import { useTheme } from "@/lib/theme";
 
 const SIGN: Record<string, [string, string]> = { yes: ["✓", "Fits"], partly: ["!", "Fits partly"], unknown: ["?", "To ask"] };
 /** Businesses that fit, with the reasons, made for one hand. Nothing private is shared before both sides agree to talk. */
 export default function Partners() {
   const { id } = useLocalSearchParams<{ id: string }>(), { me } = useApp(), { s } = useTheme(), o: Row | undefined = me?.organisations.find((x: Row) => x.id === id);
-  const [side, setSide] = useState(o?.supplies && !o.buys ? "seller" : "buyer"), [view, setView] = useState("open"), [turn, setTurn] = useState(0);
+  const [chosen, setSide] = useState(""), first = useLoad(o ? `/organisations/${id}/matches?side=auto&size=1` : null), [view, setView] = useState("open"), [turn, setTurn] = useState(0);
   if (!o) return <Screen title="Businesses that fit"><P>You do not have access to this organisation.</P></Screen>;
+  const side = chosen || first.data?.side;
+  if (!side) return <Screen title="Businesses that fit"><From from={first}>{() => null}</From></Screen>;
   return <Pages key={`${side}${view}${turn}`} path={`/organisations/${id}/matches?side=${side}&view=${view}`} empty={side === "buyer" ? "Nobody fits yet. Say what you need, and we keep looking." : "Nobody needs this yet. Show what you sell and the countries you deliver to."}
     row={(m) => <Match m={m} org={id} home={o.country_code} again={() => setTurn(turn + 1)} />} head={<><H1>Businesses that fit</H1><P soft>Found by our own rules, from what both sides wrote. Nobody can pay to be here.</P>
       <View style={s.row}><Chip on={side === "buyer"} onPress={() => setSide("buyer")}>They offer what we need</Chip><Chip on={side === "seller"} onPress={() => setSide("seller")}>They need what we offer</Chip></View>

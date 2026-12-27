@@ -60,11 +60,19 @@ async def _match(db: Db, ctx: Ctx, mid: UUID, org: UUID) -> tuple[dict[str, Any]
 
 
 @router.get("/organisations/{org}/matches")
-async def matches(org: UUID, ctx: User, side: Side = "buyer", view: Literal["open", "new", "saved", "dismissed"] = "open", need: UUID | None = None, page: Page = 1, size: Size = 20):
+async def matches(org: UUID, ctx: User, side: Literal["buyer", "seller", "auto"] = "buyer", view: Literal["open", "new", "saved", "dismissed"] = "open", need: UUID | None = None, page: Page = 1, size: Size = 20):
     await ctx.feature("business_matching")
     await ctx.require(org, "network.request")
     async with ctx.db.system() as db:
-        found = await db.page(LIST, page, size, o=org, side=side, states=VIEWS[view], need=need)
+        if side == "auto":  # a farm sells maize and needs fertiliser: open the side where something waits, not the one its kind suggests
+            both = {s: await db.page(LIST, page, size, o=org, side=s, states=VIEWS[view], need=need) for s in ("buyer", "seller")}
+            sells = await db.val("select supplies and not buys from organisations where id = %(o)s", o=org)
+            order = ("seller", "buyer") if sells else ("buyer", "seller")
+            side = next((s for s in order if any(r[f"{s}_state"] == "new" for r in both[s]["items"])), None) or next((s for s in order if both[s]["items"]), order[0])
+            found = both[side]
+        else:
+            found = await db.page(LIST, page, size, o=org, side=side, states=VIEWS[view], need=need)
+        found["side"] = side
         rows = found["items"]
         if not rows:
             return found

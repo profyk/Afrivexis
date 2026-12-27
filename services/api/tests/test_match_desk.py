@@ -5,10 +5,10 @@ from .test_matching import pair
 
 async def test_only_the_team_that_keeps_the_industries_sees_it():
     member, helper = await sign_up(), await staff("support")
-    for p in (member, helper):
+    for p, answer in ((member, 404), (helper, 403)):  # someone outside the team doesn't even learn that the page exists
         for path in ("/admin/matching", "/admin/matching/words"):
-            await p.get(path, 403)
-        await p.put("/admin/matching/words", {"word": "engrais bio", "means": "fertiliser"}, 403)
+            assert (await p.call("GET", path)).status_code == answer
+        assert (await p.call("PUT", "/admin/matching/words", {"word": "engrais bio", "means": "fertiliser"})).status_code == answer
 
 
 async def test_the_numbers_come_from_what_happened_and_name_no_business():

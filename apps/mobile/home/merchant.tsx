@@ -12,7 +12,7 @@ export function MerchantHome({ org }: { org: Row }) {
   const { meta } = useApp(), f = meta.features, can = (p: string) => org.permissions.includes(p), at = `/organisations/${org.id}`;
   const posts = useLoad(`${at}/posts`, true), quotes = useLoad(can("quote.read") && f.rfqs && org.supplies ? `${at}/quotations` : null, true), fans = useLoad(f.feed && can("org.read") ? `${at}/followers` : null, true);
   const match = useLoad<PageOf>(can("opps.team") && org.supplies ? `/opportunities/matches?org=${org.id}` : null, true), ready = useLoad(can("docs.read") && f.readiness ? `${at}/readiness` : null, true), page = useLoad(f.companies && can("company.edit") ? `${at}/company` : null, true);
-  const partners = useLoad<PageOf>(f.business_matching && can("network.request") ? `${at}/matches?side=${org.supplies && !org.buys ? "seller" : "buyer"}` : null, true);
+  const partners = useLoad<PageOf>(f.business_matching && can("network.request") ? `${at}/matches?side=auto` : null, true);
   const list = waitingFor(org.id, (posts.data?.items as Row[] | undefined)?.filter((p) => p.kind !== "investor_page"), quotes.data?.invitations), people = peopleWaiting(list), more = list.length - 5, known = posts.data && (quotes.data || quotes.error || !can("quote.read") || !f.rfqs || !org.supplies);
   const soon = (ready.data?.items as Row[] | undefined)?.filter((i) => ["expiring", "expired", "expires_first"].includes(i.state)).length ?? 0, answers = (posts.data?.items as Row[] | undefined)?.reduce((n, p) => n + (p.answers ?? 0), 0);
   const again = { busy: posts.busy, reload: () => [posts, quotes, fans, match, ready, page, partners].forEach((x) => x.reload()) };

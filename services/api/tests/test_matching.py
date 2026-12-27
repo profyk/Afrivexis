@@ -97,6 +97,16 @@ async def test_dismiss_save_and_feedback_belong_to_one_side():
     assert (await sql("select points, reason from match_feedback where match_id = %(m)s", m=m)) == [{"points": 80, "reason": "wrong_product"}]
 
 
+async def test_the_page_opens_on_the_side_where_something_waits():
+    farmer, buyer, factory, seller, m, _ = await pair()
+    await sql("update organisations set supplies = true, buys = false where id = %(o)s returning id", o=buyer)  # a farm sells, and it still needs fertiliser
+    seen = await farmer.get(f"/organisations/{buyer}/matches?side=auto")
+    assert seen["side"] == "buyer" and [x["id"] for x in seen["items"]] == [m]
+    assert (await factory.get(f"/organisations/{seller}/matches?side=auto"))["side"] == "seller"
+    await farmer.post(f"/matches/{m}/state", {"organisation_id": buyer, "state": "dismissed"})
+    assert (await farmer.get(f"/organisations/{buyer}/matches?side=auto"))["side"] == "seller"  # nothing waits, so its own kind decides
+
+
 async def test_a_match_that_may_no_longer_be_seen_is_gone_at_once():
     farmer, buyer, factory, seller, _, n = await pair()
     await factory.post(f"/organisations/{seller}/company/publish", {"published": False})
