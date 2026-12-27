@@ -65,7 +65,7 @@ On 22 December 2026, one API process shared a 4-core test computer with its data
 | 16 visitors loading lists without a pause | About 120 answers a second | 3 a second |
 | 16 visitors opening one notice without a pause | About 260 to 370 a second | About the same |
 
-With 100,000 companies, the directory took 0.06 seconds and a word search about 0.2 seconds.
+With 100,000 companies, the directory took 0.06 seconds and a word search about 0.2 seconds. With 100,000 offers, the match worker compared a new need in 0.02 seconds and a new offer in 0.01 seconds, measured on GitHub on 27 December 2026.
 
 The news feed took about 0.03 seconds with 300,000 open notices, on the first page and on later pages. The slowest case, a country with no notices at all, took 0.26 seconds (24 December 2026).
 

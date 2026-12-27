@@ -35,7 +35,7 @@ export function go(path: string) {
   if (path === "/account/saved") return router.push("/account/saved");
   if (path === "/account/security") return router.push("/account/security");
   if (/^\/orgs\/[^/]+\/matches$/.test(path)) return router.push(path.replace(/\/matches$/, "?show=matches") as Href);
-  if (/^\/orgs\/[^/]+\/(partners|needs)$/.test(path)) return router.push(path as Href);
+  if (/^\/orgs\/[^/]+\/(partners|needs|supply)$/.test(path)) return router.push(path as Href);
   if (path === "/account/profile" || path === "/account/feed" || path === "/account/notifications" || /^\/opportunities(\?|$)/.test(path)) return router.push(path as Href);
   void web(path);
 }

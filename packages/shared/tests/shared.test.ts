@@ -1,7 +1,7 @@
 import { existsSync, readdirSync, readFileSync } from "node:fs";
 import { join } from "node:path";
 import { describe, expect, it } from "vitest";
-import { currencyOf, accountsOf, ago, checkInDate, peopleWaiting, waitingFor, FEED_SHOW, feedFacts, feedLabel, feedNotice, feedSave, feedShare, feedShows, learnedText, pointsText, topicFields, topicsChosen, topicsFrom, topicWords, weightFields, weightsFrom, AFRICA, AFRICAN_COUNTRIES, findCountry, flagEmoji, homeOf, big, blocks, BUILT_IN, clean, daysLeft, device, en, LOOK, LOOK_DARK, missing, money, nextSteps, parseCsv, plural, salesNeeded, sides, translator, typed, type Field } from "../src";
+import { currencyOf, planBody, planCompanies, planItems, planMessage, accountsOf, ago, checkInDate, peopleWaiting, waitingFor, FEED_SHOW, feedFacts, feedLabel, feedNotice, feedSave, feedShare, feedShows, learnedText, pointsText, topicFields, topicsChosen, topicsFrom, topicWords, weightFields, weightsFrom, AFRICA, AFRICAN_COUNTRIES, findCountry, flagEmoji, homeOf, big, blocks, BUILT_IN, clean, daysLeft, device, en, LOOK, LOOK_DARK, missing, money, nextSteps, parseCsv, plural, salesNeeded, sides, translator, typed, type Field } from "../src";
 
 describe("writing format", () => {
   it("keeps the text that follows a heading without an empty line", () => expect(blocks("## One\nFirst line\nsecond line\n\nNext")).toEqual([{ kind: "heading", text: "One" }, { kind: "text", text: "First line second line" }, { kind: "text", text: "Next" }]));
@@ -110,4 +110,19 @@ describe("accounts in the app", () => {
 describe("money of a country", () => {
   const all = [{ code: "NG", currency: "NGN" }, { code: "XX", currency: "XXX" }, { code: "ZA", currency: "ZAR" }];
   it("starts with the own currency, as text, and with dollars when we do not know it", () => expect(["NG", "ZA", "XX", "KE"].map((c) => currencyOf(all, c))).toEqual(["NGN", "ZAR", "USD", "USD"]));
+});
+
+describe("a project plan", () => {
+  const items = planItems({ items: [{ group: "Machines", title: "Excavator", kind: "product", unit: "each", can_hire: true, sector: "machines" }, { group: "Materials", title: "Cement", kind: "product", unit: "tonne", sector: "building_materials" }] });
+  it("sends only what is ticked, and hiring is a service", () => {
+    expect(planBody([{ ...items[0], hire: true, amount: "2" }, { ...items[1], on: false }])).toEqual([{ title: "Excavator hire", kind: "service", amount: 2, unit: "each", sector: "hire" }]);
+    expect(planBody([{ ...items[1], amount: "0,5" }])[0].amount).toBe(0.5);
+    expect(planBody([items[1]])[0]).toMatchObject({ amount: null, unit: null });
+  });
+  it("shows each company once with everything it can supply", () => {
+    const m = (id: string, other: string, title: string) => ({ id, other: { id: other, name: other }, near: "africa", same_town: false, connection: null, closeness: "close", need: { title }, offer: { name: title } });
+    const c = planCompanies([{ state: "open", matches: [m("1", "a", "Cement"), m("2", "b", "Cement")] }, { state: "open", matches: [m("3", "b", "Sand")] }, { state: "met", matches: [m("4", "c", "Gravel")] }]);
+    expect(c.map((x) => [x.other.id, x.matches.length])).toEqual([["b", 2], ["a", 1]]);
+    expect(planMessage(c[0].matches, "Kano")).toBe("We are preparing a project in Kano and need: Cement, Sand. Can you supply this, at what price and by when?");
+  });
 });

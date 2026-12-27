@@ -131,6 +131,12 @@ export const needForm: Field[] = [
   s("look", "How far may we look?", HOW_FAR, { required: true, when: (v) => v.kind !== "transport", help: "Sellers outside Africa are shown only when nobody in Africa fits well. Shipping, customs duty and VAT then come on top of the price." }),
   { name: "budget", label: "Budget for all of it", kind: "money", group: "Private", help: "Only your team sees it. We use it to compare prices." }, { ...currency, when: (v) => !!v.budget, required: true }, s("visibility", "Who may see this need?", SEEN_BY, { required: true, help: "Businesses that fit see your name, country and this need. They never see your budget or contact details." }),
 ];
+/** The facts of one project. What it needs is a list of its own, see supply.ts. */
+export const projectForm: Field[] = [
+  { name: "project", label: "Name of the project", required: true, max: 120, placeholder: "Road from Kano to Zaria, part 2", help: "Only your team sees this name." }, { name: "country_code", label: "Country of the site", kind: "country", required: true },
+  { name: "place", label: "Nearest city or town", max: 200, help: "Companies in this town come first." }, { name: "needed_by", label: "First delivery by", kind: "date" },
+  s("look", "How far may we look?", HOW_FAR, { required: true, help: "Sellers outside Africa are shown only when nobody in Africa fits well." }),
+];
 export const goalForm: Field[] = [
   m("goals", "What do you want to achieve?", GOAL), { name: "countries", label: "In which countries?", kind: "countries", help: "Leave this open for all of Africa." }, { name: "note", label: "In your own words", kind: "long", max: 500 },
 ];

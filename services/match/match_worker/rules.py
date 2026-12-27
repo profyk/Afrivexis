@@ -159,9 +159,9 @@ def compare(n: Need, o: Offer, around: Around, today: date) -> Result | None:
         out.append(reason("industry", "yes", "The industry is the same.", "said"))
     else:
         up = lambda codes: {around.parents.get(c) or c for c in codes}  # noqa: E731
-        near = up(n.sectors) & up(o.sectors)
-        if near or any((a, b) in around.links for a in up(n.sectors) for b in up(o.sectors)):
-            points += 10 if near else 6
+        kin = up(n.sectors) & up(o.sectors)
+        if kin or any((a, b) in around.links for a in up(n.sectors) for b in up(o.sectors)):
+            points += 10 if kin else 6
             out.append(reason("industry", "partly", "The industries work together.", "estimate"))
     points += _amount(n, o, out)
     lead, by = o.facts.get("lead_time_days"), n.facts.get("needed_by")
