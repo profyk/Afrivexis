@@ -6,8 +6,8 @@ import Link from "./link";
 /** Charts for figures we counted ourselves. Colours come from the pair in globals.css that was tested for colour blindness, and every chart has its numbers as words too. */
 export type Line = { key: string; label: string };
 const INK = ["var(--color-keep)", "var(--color-leave)"];
-/** A round number at or above the highest value, so the lines on the side are easy to read. */
-const roof = (n: number) => { if (n <= 4) return 4; const p = 10 ** Math.floor(Math.log10(n)); return [1, 2, 4, 5, 8, 10].map((x) => x * p).find((x) => x >= n)!; };
+/** A round number at or above the highest value. A quarter of it is a whole number too, so the side never says "2.5 people". */
+const roof = (n: number) => { if (n <= 8) return n <= 4 ? 4 : 8; const p = 10 ** Math.max(0, Math.floor(Math.log10(n)) - 1); return [12, 16, 20, 40, 60, 80, 100].map((x) => x * p).find((x) => x >= n)!; };
 const at = (rows: Row[], key: string, top: number) => rows.map((r, i) => [(i / Math.max(1, rows.length - 1)) * 100, 100 - ((r[key] ?? 0) / top) * 100]);
 const line = (p: number[][]) => p.map(([x, y], i) => `${i ? "L" : "M"}${x.toFixed(2)} ${y.toFixed(2)}`).join("");
 

@@ -292,7 +292,22 @@ async def empty_trash() -> int:
     return done
 
 
+DEVICE = "case when s.user_agent ~* 'okhttp|cfnetwork|expo' then 'app' when s.user_agent ~* 'mobile|android|iphone|ipad' then 'phone' else 'computer' end"  # our phone app, a browser on a phone, a computer
+
+
+async def counts() -> int:
+    """Keeps today's number of active members. A later run on the same day can only add to it."""
+    async with transaction() as db:
+        return await db.run(f"""insert into daily_numbers (day, key, country_code, n)
+            select current_date, k, coalesce(c, ''), count(distinct u) from (
+                select 'active' as k, app.user_country(id) as c, id as u from users where account_kind = 'customer' and last_seen_at >= current_date
+                union all select 'merchants', app.user_country(u.id), u.id from users u where u.account_kind = 'customer' and u.last_seen_at >= current_date and exists (select 1 from organisation_members m where m.user_id = u.id and m.status = 'active')
+                union all select case {DEVICE} when 'app' then 'app' else 'web' end, app.user_country(u.id), u.id from auth.sessions s join users u on u.id = s.user_id and u.account_kind = 'customer' where coalesce(s.refreshed_at at time zone 'utc', s.updated_at, s.created_at) >= current_date
+                union all select d.platform, app.user_country(u.id), u.id from push_devices d join users u on u.id = d.user_id and u.account_kind = 'customer' where d.last_seen_at >= current_date) x group by 2, 3
+            on conflict (key, day, country_code) do update set n = greatest(daily_numbers.n, excluded.n)""")  # noqa: S608
+
+
 JOBS: dict[str, tuple[int, Callable[[], Awaitable[int]]]] = {  # name -> (seconds between runs, job)
     "emails": (15, emails), "whatsapp": (15, whatsapp.send_due), "push": (10, push.send_due), "push_receipts": (300, push.receipts), "publish_scheduled": (30, scheduled), "close_expired": (60, close_expired), "alerts": (300, alerts), "announce": (60, announce), "webhooks": (20, webhooks), "support_desk": (60, support_desk),
-    "reminders": (3600, reminders), "projects": (3600, follow_up), "expire_verification": (3600, expire_verification), "imports": (900, imports), "country_figures": (86400, country_figures.update), "privacy": (3600, privacy), "storage_trash": (60, empty_trash), "media_checks": (60, checks.due), "invoices": (3600, invoices.bill_plans), "payments": (60, payments.run), "late_plans": (3600, payments.late), "video_links": (3600, checks.links), "feed_offers": (60, feed.notice_offers), "followers": (900, feed.tell_followers), "feed_matches": (300, feed_personal.tell_matches), "business_matches": (300, match_notices.tell),
+    "counts": (1800, counts), "reminders": (3600, reminders), "projects": (3600, follow_up), "expire_verification": (3600, expire_verification), "imports": (900, imports), "country_figures": (86400, country_figures.update), "privacy": (3600, privacy), "storage_trash": (60, empty_trash), "media_checks": (60, checks.due), "invoices": (3600, invoices.bill_plans), "payments": (60, payments.run), "late_plans": (3600, payments.late), "video_links": (3600, checks.links), "feed_offers": (60, feed.notice_offers), "followers": (900, feed.tell_followers), "feed_matches": (300, feed_personal.tell_matches), "business_matches": (300, match_notices.tell),
 }
