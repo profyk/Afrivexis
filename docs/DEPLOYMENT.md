@@ -25,7 +25,7 @@ Create four services from this repository:
 
 `feed` puts the news feed in order for each person. It needs only `DATABASE_URL` (the same value as the others), `ENVIRONMENT`, and `SENTRY_DSN` if you use Sentry. It has no address and no health page: System health in the admin panel shows whether it runs. It can wait. Until it runs, everybody sees the newest posts first.
 
-Give `api` and `worker` the settings listed in `services/api/.env.example`. For live systems, set `ENVIRONMENT`, `TRUST_PROXY=true`, `CORS_ORIGINS` (the platform, the company website, the admin address and the portal address), `ADMIN_URL` (the admin address) and the session pooler address as `DATABASE_URL`. Leave `SUPABASE_JWT_SECRET` empty.
+Give `api` and `worker` the settings listed in `services/api/.env.example`. For live systems, set `ENVIRONMENT`, `TRUST_PROXY=true`, `CORS_ORIGINS` (the platform, the company website, the admin address and the portal address), `ADMIN_URL` (the admin address) and the pooler address as `DATABASE_URL`: the transaction pooler (port 6543) for `api`, `feed` and `match`, and the session pooler (port 5432) for `worker`, which holds locks. The session pooler has few connections, so using it for all four stops new copies from starting. Leave `SUPABASE_JWT_SECRET` empty.
 
 ## 3. Vercel
 
