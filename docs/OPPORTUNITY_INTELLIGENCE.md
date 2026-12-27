@@ -105,12 +105,39 @@ Each is one or more small pull requests with tests, and leaves Afrivexis working
 | 8 | Staff page: quality of matches, complaints, cost | |
 | 9 | Full test with the journeys of the prompt, speed and safety | |
 
-| 10 | Property: needs, listings from checked agents, matching by place and budget | Profy's yes, a lawyer for each country, the virus scanner for pictures |
-| 11 | Vehicles for work: trucks, tractors, buses, machines and fleets | Profy's yes, and step 10 working |
+| 10 | Local first, then Africa, then abroad: how far to look for each need, and the results in that order | Profy's yes |
+| 11 | Machines: facts such as make, model, year, hours and new or used, and an estimate of the full cost to the door | Step 10 |
+| 12 | Bring in the first sellers from abroad, led by what members ask for and nobody offers | The price for sellers abroad, and a person to call them |
+| 13 | Medicine between licensed companies only | A lawyer, and Profy's yes to change today's rule |
+| Later | Property. Left out for now by Profy on 27 December 2026 | |
 
 To undo a step, switch `business_matching` off. The tables can stay.
 
-## Property and vehicles (proposal, not decided)
+## Buying from abroad (proposal, not decided)
+
+A business says what it needs. We look in its own country, then in the rest of Africa, then in the 50 or so countries outside Africa where checked sellers may already join, such as Germany, China, the United States and Singapore.
+
+**What is there already.** Sellers abroad can join, pass a company check and show products. A person looks at each product. African suppliers come first in the product search, and buyers write first. Matching compares these products too, but does not yet put African suppliers first.
+
+**How far to look** is a choice on each need: *my country*, *Africa*, or *Africa first, then abroad*, which is the start. Sellers abroad appear when nobody in Africa fits well, under their own heading that says so. A buyer can open them at any time, because some machines are not made in Africa. A local dealer of a foreign make counts as local: it has parts and mechanics nearby.
+
+**Machines first.** Make, model, year, hours worked, new, rebuilt or used, warranty, where parts and service are. For a used machine: serial number, pictures and an inspection report by an independent company. The buyer sees an estimate of price, freight, duty and VAT, with what is not known, and the papers for the country.
+
+| Country | Before the machine is shipped |
+|---|---|
+| South Africa | Register as an importer with SARS. Used and rebuilt goods generally need an ITAC permit first |
+| Kenya | A certificate of conformity from an inspector appointed by KEBS |
+| Others | Added one by one, each with its official source |
+
+**Medicine stays refused** until a lawyer agrees to a closed area. There, only a company with a confirmed licence could see or offer it, never the public. In South Africa an importer or wholesaler needs a licence under section 22C(1)(b) of the Medicines Act. Hospital beds, scanners and laboratory machines can come before that, after a person has looked at each.
+
+**The first sellers.** Without sellers this is an empty shop. Our team already sees the needs that nobody fits. Those decide who to call: local dealers of known makes first, then makers abroad, with chambers of commerce as the door. A seller abroad may see how many businesses look for something and in which country, never who.
+
+**Money.** The seller abroad pays for a plan. Payment never changes the order. Afrivexis does not hold the purchase money. It explains safe ways to pay, such as a letter of credit, and never paying everything before an inspection.
+
+**Go on with step 11 only if** 20 members have asked for machines and 10 sellers with real stock have joined.
+
+## Property and vehicles (later)
 
 Someone says "a house near the beach in Kenya or Cape Town, up to one million dollars". Afrivexis shows homes that fit, with pictures and the reasons, and connects the buyer to the agent.
 
@@ -132,7 +159,7 @@ A lawyer in each country confirms these before the first advert.
 - The budget stays private. The agent sees only that the home is within it, and no contact details before the buyer agrees.
 - The same picture or address from two advertisers goes to our team first.
 
-**Order.** Business property first (warehouses, farms, factories, shops), then homes in South Africa, then Kenya. Vehicles follow for work only: they use the same facts, and transport companies and farmers are already here.
+**Order.** Business property first (warehouses, farms, factories, shops), then homes in South Africa, then Kenya. Trucks, tractors and other vehicles for work belong to the machines above.
 
 **Go on only if** ten checked agents in one city bring 200 real adverts. An empty property page would harm trust.
 
