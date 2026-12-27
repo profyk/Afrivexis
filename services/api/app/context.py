@@ -105,6 +105,8 @@ class Ctx:
         if self.half_signed_in:
             raise ApiError(403, "two_step_required", "Enter the code from your authenticator app to finish signing in.")
         if not self.maybe_user:
+            if self.claims:  # signed in, but without a profile yet: a first visit with Google or Apple, or an account our team made
+                raise ApiError(403, "finish_sign_up", "Please finish signing up.")
             raise ApiError(401, "sign_in_required", "Please sign in.")
         return self.maybe_user
 

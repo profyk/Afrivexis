@@ -19,7 +19,9 @@ async def test_sign_up_records_age_and_consent():
 async def test_unconfirmed_email_and_missing_answers_are_stopped():
     assert (await (await sign_up(confirmed=False)).call("GET", "/me")).json()["error"]["code"] == "email_not_confirmed"
     p = await sign_up(meta={})
-    assert (await p.call("GET", "/opportunities/saved")).json()["error"]["code"] == "finish_sign_up"
+    for path in ("/opportunities/saved", "/me"):  # the apps ask for /me first, and send the person to the last step of joining
+        r = await p.call("GET", path)
+        assert (r.status_code, r.json()["error"]["code"]) == (403, "finish_sign_up")
     assert (await p.call("POST", "/me/complete", {"display_name": "A", "adult": False, "accept_terms": True})).status_code == 422
     await p.post("/me/complete", {"display_name": "A", "adult": True, "accept_terms": True})
     assert (await p.get("/me"))["display_name"] == "A"
