@@ -20,7 +20,7 @@ export async function generateMetadata(): Promise<Metadata> {
 }
 export const viewport: Viewport = { themeColor: "#06225a", width: "device-width", initialScale: 1 };
 
-/** The frame around every page. The website, the admin panel and the merchant portal each bring their own header and footer. */
+/** The frame around every page. Each of the four apps brings its own header and footer. */
 export async function Shell({ place, header, footer, children }: { place: Place; header: ReactNode; footer: ReactNode; children: ReactNode }) {
   const [s, m, { lang, draft, fixes, t }, { low, theme }] = await Promise.all([site(), meta(), words(), choices()]);
   return <html lang={lang} data-place={place} data-theme={theme} className={low ? undefined : lexend.variable}><body data-low={low ? "1" : undefined} className="flex min-h-dvh flex-col">
@@ -32,7 +32,7 @@ export async function Shell({ place, header, footer, children }: { place: Place;
       {draft && lang !== "en" && <p className="bg-sun px-4 py-1.5 text-center text-[.925rem]">{t("lang.draft")}</p>}
       <main id="main" className="grow"><LegalGate>{children}</LegalGate></main>
       {footer}
-      {place !== "admin" && <><HelpChat /><ServiceWorker /></>}
+      {(place === "site" || place === "portal") && <><HelpChat /><ServiceWorker /></>}
     </AppProvider>
   </body></html>;
 }

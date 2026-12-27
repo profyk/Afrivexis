@@ -21,6 +21,7 @@ e2e/.people/
 
 # copied from packages/ui/public when an app starts or builds
 apps/web/public/
+apps/company/public/
 apps/admin/public/
 apps/portal/public/
 

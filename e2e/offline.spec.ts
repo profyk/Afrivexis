@@ -1,12 +1,12 @@
-import { expect, test } from "@playwright/test";
+import { expect, test, type APIRequestContext } from "@playwright/test";
 
 /** The website without its backend: E2E_OFFLINE_URL points at a production build made without the NEXT_PUBLIC_ settings. */
 const SITE = process.env.E2E_OFFLINE_URL;
 test.skip(!SITE, "needs a website built without a backend");
 test.use({ baseURL: SITE });
 
-test("every link on the website opens a page with something to read", async ({ request }) => {
-  test.setTimeout(180_000);
+/** Opens every page that a visitor can reach from the first one, and gives back what was opened. */
+async function crawl(request: APIRequestContext) {
   const seen = new Set(["/"]), queue = ["/"], shapes: Record<string, number> = {}, wrong: string[] = [], opened: string[] = [];
   const visit = async (path: string) => {
     const r = await request.get(path), html = await r.text(), at = new URL(r.url()).pathname, main = html.split("<main")[1]?.split("</main>")[0] ?? "";
@@ -23,7 +23,13 @@ test("every link on the website opens a page with something to read", async ({ r
   };
   while (queue.length) await Promise.all(queue.splice(0, 6).map(visit));
   expect(wrong).toEqual([]);
-  for (const p of ["/learn/choose-an-idea", "/feed", "/legal/terms", "/about", "/opportunities?category=procurement", "/help/stay-safe", "/countries/ZA"]) expect(opened).toContain(p);
+  return opened;
+}
+
+test("every link on the platform opens a page with something to read", async ({ request }) => {
+  test.setTimeout(180_000);
+  const opened = await crawl(request);
+  for (const p of ["/learn/choose-an-idea", "/feed", "/legal/terms", "/opportunities?category=procurement", "/help/stay-safe", "/countries/ZA"]) expect(opened).toContain(p);
 });
 
 test("someone finds a tender, reads it and reaches its documents", async ({ page }) => {
@@ -47,4 +53,14 @@ test("lessons, the plan and the menu work, and a form that cannot be sent is not
   await page.goto("/contact"); await expect(page.locator("main form")).toHaveCount(0);
   await page.goto("/account"); await expect(page.getByRole("heading", { level: 1 })).toContainText("opening soon");
   expect(errors).toEqual([]);
+});
+
+test.describe("the company website", () => {
+  test.skip(!process.env.E2E_OFFLINE_COMPANY_URL, "needs the company website built without a backend");
+  test.use({ baseURL: process.env.E2E_OFFLINE_COMPANY_URL });
+
+  test("every link on it opens a page with something to read", async ({ request }) => {
+    const opened = await crawl(request);
+    for (const p of ["/about", "/about/founder", "/solutions", "/africa", "/investors", "/partners", "/offices", "/governments", "/institutions", "/contact"]) expect(opened).toContain(p);
+  });
 });

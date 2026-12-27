@@ -5,7 +5,7 @@ import Link from "@afrivexis/ui/link";
 import { LessonRow } from "@afrivexis/ui/lists";
 import { maybe, meta, NONE, site } from "@afrivexis/ui/lib/server";
 import { Prose } from "@afrivexis/ui/markdown";
-import { FounderPhoto } from "@/components/founder";
+import { FounderPhoto } from "@afrivexis/ui/founder";
 import { Wall } from "@/components/wall";
 
 export const metadata: Metadata = { title: "Shape your future", description: "Free lessons for young people on starting a career or a business, finding a mentor, character, and caring for body, mind and soul.", alternates: { canonical: "/future" } };

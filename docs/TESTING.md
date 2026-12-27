@@ -5,8 +5,8 @@
 | `uv run pytest` | `services/api` | API, permissions, row-level security, closing dates, matching, webhooks, limits, workers. 1,190 tests, about two minutes. Run them in a terminal without the settings of a running system |
 | `uv run pytest` | `services/feed` | The feed worker: reading posts, points, learning, forgetting, groups, what its database role may see. 63 tests, about ten seconds |
 | `pnpm --filter @afrivexis/shared test` | anywhere | Forms, languages, CSV, text reader, next steps, sums, countries, the news feed. 49 tests |
-| `pnpm e2e` | anywhere, with the local system running | The main journeys and every main page, in all three apps. 85 tests, about 8 minutes |
-| `E2E_OFFLINE_URL=… playwright test offline.spec.ts --no-deps` | `e2e`, with a website built without the `NEXT_PUBLIC_` settings | Every link opens a real page without the backend |
+| `pnpm e2e` | anywhere, with the local system running | The main journeys and every main page, in all four web apps. 93 tests, about 8 minutes |
+| `E2E_OFFLINE_URL=… E2E_OFFLINE_COMPANY_URL=… playwright test offline.spec.ts --no-deps` | `e2e`, with a website built without the `NEXT_PUBLIC_` settings | Every link opens a real page without the backend |
 | `pnpm --filter @afrivexis/web lint` and `types` | anywhere | Also for `@afrivexis/admin`, `@afrivexis/portal` and `@afrivexis/mobile` |
 
 Backend tests need the local Supabase. Stop the feed worker first, because two tests check what happens without it. They erase what they find, so they only run against a database on your own computer. Set `TEST_DATABASE_URL` to a second local database to keep your demo records.

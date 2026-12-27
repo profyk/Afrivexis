@@ -1,0 +1,26 @@
+-- The wording of the company website. Staff edit it in the admin panel under Website wording, like every other text.
+insert into app.site_fields (key, section, label, help, kind, max_length, required, second_person, value, sort) values
+  ('corporate.title', 'Company website', 'Main heading', null, 'text', 90, true, false,
+   '"Business intelligence and opportunity for Africa"', 60),
+  ('corporate.intro', 'Company website', 'Introduction', 'One or two short sentences under the heading.', 'longtext', 400, true, false,
+   '"Afrivexis is an international technology and business intelligence company. We help people, businesses and institutions find reliable information about Africa, and act on it."', 61),
+  ('about.vision', 'Company website', 'Vision', 'Shown beside the mission.', 'longtext', 600, true, false,
+   '"An Africa where a small business in one country can discover opportunities in another, and where businesses can connect with buyers, suppliers, investors and partners beyond their immediate markets."', 62),
+  ('corporate.products', 'Company website', 'Products and services', 'Each item has a title, a short text and, if you like, the address of its page.', 'items', 4000, true, false,
+   '[{"title": "Opportunities", "text": "Tenders, grants, jobs and development projects in one search. Each official notice links to the original.", "url": "/opportunities"}, {"title": "Company network", "text": "Companies show what they do, get checked, and meet buyers and suppliers.", "url": "/companies"}, {"title": "Market information", "text": "Official figures for African countries and industries, each with its year and source.", "url": "/countries"}, {"title": "Learning", "text": "Free lessons on starting a business, money skills and building a future.", "url": "/learn"}, {"title": "Merchant portal", "text": "One place to post, quote, bid, send invoices and follow a job to the end.", "url": "/portal"}, {"title": "Trade rules", "text": "What African trade agreements may change for a product, with the official page.", "url": "/trade"}]', 63),
+  ('corporate.solutions_intro', 'Company website', 'Products page: introduction', null, 'longtext', 400, false, false,
+   '"One platform for finding opportunities, checking who is behind them and doing the work."', 64),
+  ('corporate.solutions', 'Company website', 'Solutions for organisations', 'The same as products.', 'items', 4000, true, false,
+   '[{"title": "Governments", "text": "Help official notices reach more people. Your own website stays the source.", "url": "/governments"}, {"title": "Institutions", "text": "Run programmes, share calls and report results with their source.", "url": "/institutions"}, {"title": "Suppliers and small businesses", "text": "Find work you qualify for, prepare your papers and answer requests for quotation.", "url": "/start"}, {"title": "Buyers", "text": "Compare suppliers, see what we checked and ask several for a quotation.", "url": "/companies"}, {"title": "Exporters outside Africa", "text": "Show machinery and products to African businesses after a company check.", "url": "/sell-to-africa"}, {"title": "Investors and funders", "text": "Run your own page and say what you look for.", "url": "/investment"}]', 65),
+  ('corporate.market', 'Company website', 'Where we work', null, 'longtext', 500, true, false,
+   '"People and businesses in every African country can join. Local sources and guides start in South Africa and open country by country."', 66),
+  ('corporate.investors_intro', 'Company website', 'Investor relations: introduction', null, 'longtext', 500, false, false,
+   '"Information about Afrivexis as a company. For anything that is not here, write to us."', 67),
+  ('corporate.investors', 'Company website', 'Investor relations: what to know', 'Facts only. No forecasts or promises.', 'items', 4000, false, false,
+   '[{"title": "What we do", "text": "We build one platform for opportunities, company information and business learning in Africa.", "url": "/solutions"}, {"title": "How we earn", "text": "Searching and learning are free. Businesses can choose a paid plan. Paying never changes a check or a place in search results.", "url": "/pricing"}, {"title": "How we protect trust", "text": "Every notice shows its source, and people check companies before they carry a label.", "url": "/verification"}]', 68),
+  ('corporate.seo_title', 'Company website', 'Company website: title for search engines', null, 'text', 70, true, false,
+   '"Afrivexis: business intelligence and opportunity for Africa"', 69),
+  ('corporate.seo_description', 'Company website', 'Company website: description for search engines', null, 'text', 170, true, false,
+   '"An international technology and business intelligence company. We help people and businesses find opportunities and reliable information across Africa."', 70);
+insert into app.site_changes (key, value, note, status, published_at)
+select key, value, 'First version', 'published', now() from app.site_fields where key in ('corporate.title', 'corporate.intro', 'about.vision', 'corporate.products', 'corporate.solutions_intro', 'corporate.solutions', 'corporate.market', 'corporate.investors_intro', 'corporate.investors', 'corporate.seo_title', 'corporate.seo_description');

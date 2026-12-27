@@ -1,5 +1,5 @@
 import { notFound } from "next/navigation";
-import { Article, articleMeta } from "@/components/article";
+import { Article, articleMeta } from "@afrivexis/ui/article";
 import { maybe } from "@afrivexis/ui/lib/server";
 type P = { params: Promise<{ slug: string }> };
 /** Country and sector articles live beside the guides. */

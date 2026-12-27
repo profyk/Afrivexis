@@ -1,3 +1,5 @@
+from app import files
+
 from .conftest import organisation, sign_up, sql, staff
 
 PAGE = {"name": "Savanna Fund", "kind": "fund", "about": "We back food businesses", "instruments": ["equity"], "stages": ["trading"], "country_codes": ["ZA"], "amount_min": 100000, "amount_max": 900000, "audience": "public",
@@ -70,3 +72,59 @@ async def test_rules_and_checklist_can_be_changed():
         await p.post(f"/investment/pages/{pid}/publish", {"published": True})
     finally:
         await boss.put("/desk/diligence/rules", {**new, "check_before_publishing": True, "valid_months": 12})
+
+
+async def test_a_pitch_deck_goes_only_to_chosen_investors(monkeypatch):
+    async def link(f, seconds=60):
+        return f"https://files.test/{f['filename']}"
+    monkeypatch.setattr(files, "link", link)
+    fund, second, baker, outsider = await sign_up("Deck fund"), await sign_up("Second fund"), await sign_up("Deck baker"), await sign_up("Outsider")
+    a, b = await staff("reviewer"), await staff("reviewer")
+    ob = await organisation(baker)
+    pages = []
+    for who, name in ((fund, "Deck Fund"), (second, "Second Deck Fund")):
+        pid = (await who.put("/investment/pages", {**PAGE, "name": name, "organisation_id": await organisation(who)}))["id"]
+        await run_check((await who.post(f"/investment/pages/{pid}/check"))["id"], a, b)
+        await who.post(f"/investment/pages/{pid}/publish", {"published": True})
+        pages.append(pid)
+    uid = (await sql("select created_by from organisations where id = %(o)s", o=ob))[0]["created_by"]
+    deck, newer, private = [str((await sql("insert into files (organisation_id, uploaded_by, purpose, path, filename, mime, size_bytes, sha256, scanned_at) values (%(o)s, %(u)s, %(p)s, gen_random_uuid()::text, %(n)s, 'application/pdf', 10, 'x', now()) returning id", o=ob, u=uid, p=p, n=n))[0]["id"])
+                            for p, n in (("pitch_deck", "deck.pdf"), ("pitch_deck", "newer.pdf"), ("company_document", "bank.pdf"))]
+    path, body = f"/investment/organisations/{ob}/deck", {"file_id": deck, "investor_ids": [pages[0]], "message": "Please read our plan"}
+    await baker.put(f"/investment/organisations/{ob}/case", CASE)
+    assert (await baker.call("POST", path, body)).json()["error"]["code"] == "check_needed"
+    await run_check((await baker.post(f"/investment/organisations/{ob}/case/check"))["id"], a, b)
+    await baker.post(f"/investment/organisations/{ob}/case/publish", {"published": True})
+    assert (await outsider.call("POST", path, body)).status_code in (403, 404)
+    assert (await baker.call("POST", path, {**body, "file_id": private})).status_code == 404  # only a file uploaded as a pitch deck
+    assert (await baker.call("POST", path, {**body, "investor_ids": [ob]})).status_code == 422
+    assert (await baker.post(path, body)) == {"sent": 1, "skipped": []}
+    assert (await baker.post(path, body)) == {"sent": 0, "skipped": ["Deck Fund"]}  # the same deck is never sent twice
+
+    got = (await fund.get(f"/investment/pages/{pages[0]}/contacts"))[0]
+    assert got["deck"] == "deck.pdf" and got["message"] == "Please read our plan" and got["deck_opened_at"] is None
+    assert await second.get(f"/investment/pages/{pages[1]}/contacts") == []
+    door = f"/investment/contacts/{got['id']}/deck"
+    for stranger in (second, outsider):
+        assert (await stranger.call("GET", door)).status_code == 404 and (await stranger.call("GET", f"/files/{deck}")).status_code == 404
+    await baker.get(door)  # the business looks at its own deck, which does not count as opened
+    assert (await baker.get(f"/investment/organisations/{ob}/case"))["interests"][0]["deck_opened_at"] is None
+    assert (await fund.get(door))["url"].endswith("deck.pdf")
+    assert (await baker.get(f"/investment/organisations/{ob}/case"))["interests"][0]["deck_opened_at"]
+
+    assert (await baker.post(path, {**body, "file_id": newer}))["sent"] == 1
+    got = (await fund.get(f"/investment/pages/{pages[0]}/contacts"))[0]
+    assert got["deck"] == "newer.pdf" and got["deck_opened_at"] is None
+    assert (await fund.call("DELETE", door)).status_code in (403, 404)
+    await baker.call("DELETE", door)
+    assert (await fund.call("GET", door)).status_code == 404
+    await fund.post(f"/investment/contacts/{got['id']}", {"answer": "accepted"})
+    await baker.post(path, body)
+    await sql("update investor_profiles set check_expires_on = current_date - 1 where id = %(p)s returning id", p=pages[0])
+    assert (await fund.call("GET", door)).status_code == 409  # the investor's own check ran out
+
+    await baker.post(path, {**body, "investor_ids": [pages[1]]})
+    x = (await second.get(f"/investment/pages/{pages[1]}/contacts"))[0]
+    await second.post(f"/investment/contacts/{x['id']}", {"answer": "declined"})
+    assert (await second.call("GET", f"/investment/contacts/{x['id']}/deck")).status_code == 404
+    assert (await baker.call("POST", path, {**body, "file_id": newer, "investor_ids": [pages[1]]})).json()["sent"] == 0  # no means no

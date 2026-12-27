@@ -4,6 +4,7 @@
   "packageManager": "pnpm@10.28.0",
   "scripts": {
     "web": "pnpm --filter @afrivexis/web dev",
+    "company": "pnpm --filter @afrivexis/company dev",
     "admin": "pnpm --filter @afrivexis/admin dev",
     "portal": "pnpm --filter @afrivexis/portal dev",
     "e2e": "pnpm --filter @afrivexis/e2e e2e",

@@ -78,3 +78,7 @@
 | The feed algorithm is its own folder and its own worker on Railway | Profy, 24 December 2026 | It can grow, fail and be released without touching the backend |
 | Nobody can pay for a higher place. Chosen topics always count more than what was learned. Nothing is learned from health, belief or origin | Build | People can trust why something is there |
 | Similar people count from five up, and each person can see, erase and switch off what was learned | Build | Nobody can be recognised in a group |
+| The company website at `afrivexis.com` and the customer platform at `app.afrivexis.com` are separate apps | Profy, 27 December 2026 | The company is presented to partners, investors and the press, and the platform stays a tool |
+| The old website became the platform as it was, and only the pages about the company moved | Build | Sign-in, emails, payments and the phone app keep their address and need no change |
+| The wording of the company website lives with all other website wording | Build | One place to edit, with the same approval and history. No second content system |
+| `main` accepts changes only through a pull request with four passing checks | Profy, 27 December 2026 | The repository is public, and a mistake would go online by itself |
