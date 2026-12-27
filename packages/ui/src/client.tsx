@@ -6,13 +6,14 @@ import { API } from "./lib/env";
 import { BASE, type Place } from "./lib/places";
 import { supabase } from "./lib/supabase";
 
-type Ctx = { place: Place; api: Api; me: Row | null; signedIn: boolean | null; meta: Row; t: T; low: boolean; reloadMe: () => Promise<void>; say: (text: string, bad?: boolean) => void };
+type Ctx = { place: Place; api: Api; me: Row | null; signedIn: boolean | null; /** A signed-in member, known from the first moment. Not for an admin account, which has the admin panel. */ inside: boolean; meta: Row; t: T; low: boolean; reloadMe: () => Promise<void>; say: (text: string, bad?: boolean) => void };
 const Context = createContext<Ctx | null>(null);
 export const useApp = () => { const c = useContext(Context); if (!c) throw new Error("App provider is missing"); return c; };
 
-export function AppProvider({ children, place, meta, lang, fixes, low }: { children: ReactNode; place: Place; meta: Row; lang: string; fixes: Record<string, string>; low: boolean }) {
+export function AppProvider({ children, place, meta, lang, fixes, low, inside: start = false }: { children: ReactNode; inside?: boolean; place: Place; meta: Row; lang: string; fixes: Record<string, string>; low: boolean }) {
   const [me, setMe] = useState<Row | null>(null);
   const [signedIn, setSignedIn] = useState<boolean | null>(null);
+  const [again, tryAgain] = useState(0); // a lost connection or a server that restarts must not look like being signed out
   const [liveMeta, setMeta] = useState(meta);
   const [toast, setToast] = useState<{ text: string; bad?: boolean } | null>(null);
   const [asking, setAsking] = useState<((ok: boolean) => void) | null>(null);
@@ -37,6 +38,7 @@ export function AppProvider({ children, place, meta, lang, fixes, low }: { child
       setMe(m);
       if (m.staff) setMeta(await api("/meta")); // staff can try features before the public sees them
     } catch (e) {
+      if (e instanceof ApiError && (!e.status || e.status >= 500)) return tryAgain((n) => n + 1);
       const code = e instanceof ApiError ? e.code : "", at = location.pathname;
       if (code === "finish_sign_up" && at !== "/welcome") location.assign(place === "admin" ? `${BASE.site}/welcome` : "/welcome");
       if (code === "two_step_required" && !/^\/(sign-in|recover|reset-password|auth)(\/|$)/.test(at)) location.assign(`/sign-in?next=${encodeURIComponent(at + location.search)}`);
@@ -53,9 +55,10 @@ export function AppProvider({ children, place, meta, lang, fixes, low }: { child
     });
     return () => data.subscription.unsubscribe();
   }, [reloadMe]);
+  useEffect(() => { if (!again) return; const x = setTimeout(reloadMe, Math.min(60_000, 3000 * 2 ** Math.min(again, 5))); return () => clearTimeout(x); }, [again, reloadMe]);
   useEffect(() => { if (!toast) return; const x = setTimeout(() => setToast(null), toast.bad ? 9000 : 4500); return () => clearTimeout(x); }, [toast]);
 
-  const value = useMemo(() => ({ place, api, me, signedIn, meta: liveMeta, t, low, reloadMe, say }), [place, api, me, signedIn, liveMeta, t, low, reloadMe, say]);
+  const value = useMemo(() => ({ place, api, me, signedIn, inside: (signedIn ?? start) && (place === "admin" || me?.account_kind !== "staff"), meta: liveMeta, t, low, reloadMe, say }), [place, api, me, signedIn, start, liveMeta, t, low, reloadMe, say]);
   return <Context.Provider value={value}>{children}
     <Modal open={!!asking} onClose={() => { asking?.(false); setAsking(null); }} title="Please confirm it is you"><Reauth email={me?.email} done={() => { asking?.(true); setAsking(null); }} /></Modal>
     <div aria-live="polite" className="pointer-events-none fixed inset-x-0 bottom-4 z-50 flex justify-center px-4">

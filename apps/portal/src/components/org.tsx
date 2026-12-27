@@ -60,7 +60,7 @@ function Inside({ org, path }: { org: string; path: string[] }) {
   if (!l.data) return <div className="wrap py-10"><View from={l}>{() => null}</View></div>;
   const o = l.data, can = (p: string) => o.permissions.includes(p);
   const mine = PAGES.filter(([, , , need, feature, , show]) => (!need || can(need)) && (!feature || meta.features[feature]) && (!show || show(o)));
-  const nav: NavItem[] = [{ href: `/orgs/${org}`, label: "Overview", icon: "home-outline" }, ...mine.map(([s, label, group]) => ({ href: `/orgs/${org}/${s}`, label, group }))];
+  const nav: NavItem[] = [{ href: "/portal", label: "Portal home", icon: "storefront-outline" }, { href: `/orgs/${org}`, label: "Overview", icon: "home-outline" }, ...mine.map(([s, label, group]) => ({ href: `/orgs/${org}/${s}`, label, group }))];
   const page = path[0] ? mine.find(([s]) => s === path[0]) : null, props = { org, o, can, reload: l.reload, path: path.slice(1) };
   const Body = page?.[5];
   return <Area title={o.name} nav={nav} icons={ICONS} top={me!.organisations.length > 1 && <Switch id={org} />}>

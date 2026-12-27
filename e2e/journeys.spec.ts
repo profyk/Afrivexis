@@ -146,7 +146,7 @@ test("the website, the admin panel and the merchant portal stay apart", async ({
   for (const at of [ADMIN, PORTAL]) { expect((await page.goto(`${at}/sign-in`))!.headers()["x-robots-tag"]).toContain("noindex"); expect(await (await page.goto(`${at}/robots.txt`))!.text()).toMatch(/Disallow: \/\s/); }
   await page.goto(PORTAL); await expect(page.getByRole("heading", { level: 1, name: "Sell, hire and get found" })).toBeVisible();
   const staff = await as(browser, "admin"); await staff.goto(ADMIN); expect(new URL(staff.url()).pathname).toBe("/admin"); await staff.goto("/account"); await expect(staff.getByLabel("Password")).toBeVisible(); // a staff sign-in does not reach the website
-  await signIn(staff, "admin@demo.test", readFileSync(`${process.env.TOTP_DIR ?? ".people"}/totp_admin`, "utf8").trim()); await expect(staff.getByText("This is an admin account")).toBeVisible(); await staff.goto(`${PORTAL}/orgs/new`); await expect(staff.getByLabel("Password")).toBeVisible();
+  await signIn(staff, "admin@demo.test", readFileSync(`${process.env.TOTP_DIR ?? ".people"}/totp_admin`, "utf8").trim()); await staff.waitForURL(`${ADMIN}/admin`); await staff.goto(`${SITE}/account/saved`); await expect(staff.getByText("This is an admin account")).toBeVisible(); await staff.goto(`${PORTAL}/orgs/new`); await expect(staff.getByLabel("Password")).toBeVisible();
 });
 
 test("a merchant adds pictures, a video and a tutorial, and people see them after our team has looked", async ({ page, browser }) => {

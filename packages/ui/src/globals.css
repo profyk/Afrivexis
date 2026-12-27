@@ -85,6 +85,8 @@
   /* Inside a signed-in area the page is tinted, so lists and tables stand on white panels of their own. */
   .area-body .rows:where(:not(.card .rows, dialog .rows, .rows .rows, :has(> .card))) { border: 1px solid var(--color-line); border-radius: 14px; background: var(--color-surface); padding: .25rem 1.1rem; }
   .area-body .overflow-x-auto:where(:not(.card *, dialog *)):has(> .table) { border: 1px solid var(--color-line); border-radius: 14px; background: var(--color-surface); }
+  .area-body > .wrap { width: 100%; padding-block: 0; }
+  .area-body > section.on-navy, .area-body > .on-navy { border-radius: 18px; overflow: hidden; margin-bottom: 1.5rem; }
   .area-body .empty { background: var(--color-surface); border: 1px dashed var(--color-edge); border-radius: 14px; }
   main:has(.area) + footer { margin-top: 0 !important; }
   dialog { margin: auto; } dialog::backdrop { background: rgb(6 20 50 / .55); }

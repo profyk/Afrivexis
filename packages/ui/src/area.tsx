@@ -2,11 +2,12 @@
 import Link from "./link";
 import { usePathname } from "next/navigation";
 import type { ReactNode } from "react";
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import type { Field, Row } from "@afrivexis/shared";
 import { Act, Modal, useApp } from "./client";
 import { Form } from "./form";
 import { Icon } from "./icon";
+import { BASE } from "./lib/places";
 import { initials, SignOut } from "./sign-out";
 import { Empty } from "./ui";
 
@@ -16,7 +17,7 @@ const SHORT = 18; // a longer menu keeps the groups closed that nobody is workin
 /** A signed-in area: the menu stands at the side, and opens from a button on a phone. The way out is always at its foot. */
 export function Area({ title, nav, children, top, icons = {}, desk }: AreaProps) {
   const path = usePathname(), { me } = useApp(), [openOn, setOpenOn] = useState<string | null>(null), [turned, turn] = useState<Record<string, boolean>>({}), open = openOn === path;
-  const here = nav.filter((n) => path === n.href || path.startsWith(`${n.href}/`)).sort((a, b) => b.href.length - a.href.length)[0];
+  const here = nav.filter((n) => { const at = n.href.split("?")[0]; return path === at || path.startsWith(`${at}/`); }).sort((a, b) => b.href.length - a.href.length)[0];
   const groups = [...new Set(nav.map((n) => n.group ?? ""))], look = desk ? DESK : HOME;
   const item = (n: NavItem) => <li key={n.href}><Link href={n.href} aria-current={here?.href === n.href ? "page" : undefined} className={`flex min-h-10 items-center gap-3 rounded-[9px] px-3 py-2 text-[.95rem] ${look.item}`}>{n.icon && <Icon name={n.icon} className="size-5 opacity-80" />}<span className="min-w-0 grow">{n.label}</span>{!!n.count && <span className={`rounded-full px-2 text-[.8rem] font-semibold tabular-nums ${look.count}`}>{n.count}</span>}</Link></li>;
   return <div className={`area min-h-[calc(100dvh-4rem)] bg-mist ${desk ? "lg:grid lg:grid-cols-[17rem_minmax(0,1fr)]" : ""}`}><div className={desk ? "contents" : "wrap grid grid-cols-[minmax(0,1fr)] gap-x-8 py-5 lg:grid-cols-[15.5rem_minmax(0,1fr)] lg:py-8"}>
@@ -39,10 +40,13 @@ export function Hero({ title, over, children, quick = [] }: { title: string; ove
   return <header className="on-navy relative isolate mb-6 overflow-hidden rounded-[18px] bg-navy px-5 pb-9 pt-6 text-white sm:px-7">{over && <p className="text-[.95rem] text-[#dbe4f5]" suppressHydrationWarning>{over}</p>}<h1 className="!text-[1.8rem]">{title}</h1>{children && <p className="mt-1 max-w-2xl text-[#dbe4f5]">{children}</p>}
     {!!quick.length && <ul className="mt-5 flex flex-wrap gap-2.5">{quick.map(([href, label, icon]) => <li key={href}><Link href={href} className="inline-flex min-h-11 items-center gap-2 rounded-[10px] border border-white/30 px-3.5 font-medium hover:border-gold hover:bg-white/10"><Icon name={icon} className="size-5 text-gold" />{label}</Link></li>)}</ul>}<div aria-hidden="true" className="weave absolute inset-x-0 bottom-0" /></header>;
 }
+/** An admin account has one home: the admin panel. */
+function ToAdmin() { useEffect(() => { location.replace(`${BASE.admin}/admin`); }, []); return <div className="wrap py-16"><Empty title="Opening the admin panel" /></div>; }
 export function Gate({ children }: { children: (me: Row) => ReactNode }) {
   const { me, signedIn, place } = useApp(), path = usePathname();
   if (signedIn === false) return <div className="wrap py-16"><Empty title="Please sign in to see this"><Link className="btn btn-main mt-3" href={`/sign-in?next=${encodeURIComponent(path)}`}>Sign in</Link></Empty></div>;
   if (!me) return <div className="wrap py-10"><div className="skeleton h-10 w-60" /><div className="skeleton mt-6 h-40" /></div>;
+  if (me.account_kind === "staff" && place !== "admin" && /^\/(account|portal)$/.test(path)) return <ToAdmin />;
   if (me.account_kind === "staff" && place !== "admin") return <div className="wrap py-16"><Empty title="This is an admin account"><p>It is only for running Afrivexis. To use Afrivexis as a customer, business or investor, sign out and join with another email address.</p><Link className="btn btn-main mt-3" href="/admin">Open the admin panel</Link></Empty></div>;
   return <>{children(me)}</>;
 }

@@ -35,6 +35,8 @@ log = logging.getLogger("afrivexis.jobs")
 # ---------- Email ----------
 async def send_email(client: httpx.AsyncClient, row: dict[str, Any], brand: dict[str, Any], attached: dict[str, str] | None = None) -> str:
     if not settings().resend_api_key:
+        if settings().is_live:  # never call an email sent that nobody got. Staff can send it again from the email list
+            raise RuntimeError("No email service is connected, so nothing was sent")
         log.info("email not sent (no RESEND_API_KEY): %s", row["template"] or row["category"])
         return "local"
     r = await client.post("https://api.resend.com/emails", headers={"authorization": f"Bearer {settings().resend_api_key}", "idempotency-key": str(row["id"])}, json={

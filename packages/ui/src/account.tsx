@@ -4,7 +4,7 @@ import { useState, type ReactNode } from "react";
 import { day, matchOrg, money, moment, nextSteps, plural, profileForm, RESULT, resultForm, words, type PageOf, type Row } from "@afrivexis/shared";
 import { API } from "./lib/env";
 import { supabase } from "./lib/supabase";
-import { Area, Crud, FormButton, Gate, Head, Hero } from "./area";
+import { Crud, FormButton, Gate, Head, Hero } from "./area";
 import { Act, useAct, useApp, useLoad, View } from "./client";
 import { FeedSaved } from "./feed";
 import { Form } from "./form";
@@ -13,14 +13,9 @@ import { OppRow } from "./lists";
 import { Share } from "./report";
 import { Badge, Closing, Empty, Note, Status } from "./ui";
 
-const ICONS: Record<string, string> = { "/account": "home-outline", "/feed?view=for_you": "newspaper-outline", "/account/saved": "bookmark-outline", "/account/notifications": "notifications-outline", "/messages": "chatbubbles-outline", "/impact": "bulb-outline", "/groups": "people-outline", "/people": "git-network-outline", "/account/results": "trending-up-outline", "/portal/investors": "diamond-outline", "/orgs": "storefront-outline", "/account/profile": "person-outline", "/account/feed": "options-outline", "/account/plan": "wallet-outline", "/account/invoices": "reader-outline", "/account/security": "lock-closed-outline", "/account/privacy": "shield-checkmark-outline", "/account/reports": "alert-circle-outline" };
+/** The pages under the account. The menu beside them comes from the frame. */
 export function AccountShell({ children }: { children: ReactNode }) {
-  const { meta } = useApp(), f = meta.features;
-  return <Gate>{(me) => <Area title={me.display_name} nav={[
-    { href: "/account", label: "Home" }, ...(f.feed ? [{ href: "/feed?view=for_you", label: "News feed" }] : []), { href: "/account/saved", label: "Saved and alerts" }, { href: "/account/notifications", label: "Notifications", count: me.unread }, ...(f.messaging ? [{ href: "/messages", label: "Messages" }] : []),
-    ...(f.impact ? [{ href: "/impact", label: "My plan and skills", group: "Grow" }] : []), ...(f.groups ? [{ href: "/groups", label: "Groups", group: "Grow" }] : []), ...(f.messaging ? [{ href: "/people", label: "People", group: "Grow" }] : []), ...(f.results ? [{ href: "/account/results", label: "My results", group: "Grow" }] : []), ...(f.investor_directory ? [{ href: "/portal/investors", label: "Investor page", group: "Grow" }] : []),
-    { href: "/orgs", label: "Merchant accounts", group: "Work" }, { href: "/account/profile", label: "Profile", group: "Settings" }, ...(f.feed ? [{ href: "/account/feed", label: "My news feed", group: "Settings" }] : []), { href: "/account/plan", label: "Plan", group: "Settings" }, { href: "/account/invoices", label: "Invoices", group: "Settings" }, { href: "/account/security", label: "Security", group: "Settings" }, { href: "/account/privacy", label: "Privacy and data", group: "Settings" }, { href: "/account/reports", label: "My reports", group: "Settings" }].map((n) => ({ ...n, icon: ICONS[n.href] }))}>
-    {me.status === "suspended" && <div className="mb-6"><Note tone="bad" title="Your account is on hold"><p>{me.suspension_reason ?? "Our team paused this account."}</p><Appeal /></Note></div>}{me.deletion && <div className="mb-6"><Note tone="warn" title={`Your account will be deleted on ${day(me.deletion.due_at ?? me.deletion)}`}><Link className="link" href="/account/privacy">Change this</Link></Note></div>}{children}</Area>}</Gate>;
+  return <Gate>{(me) => <>{me.status === "suspended" && <div className="mb-6"><Note tone="bad" title="Your account is on hold"><p>{me.suspension_reason ?? "Our team paused this account."}</p><Appeal /></Note></div>}{me.deletion && <div className="mb-6"><Note tone="warn" title={`Your account will be deleted on ${day(me.deletion.due_at ?? me.deletion)}`}><Link className="link" href="/account/privacy">Change this</Link></Note></div>}{children}</>}</Gate>;
 }
 function Appeal() { const { api } = useApp(); return <div className="mt-3"><FormButton label="Ask for a review" fields={[{ name: "details", label: "Tell us why this should change", kind: "long", required: true }]} submit="Send" done="Sent. A different person will look at it." send={(v) => api("/me/appeal", { method: "POST", body: v })} /></div>; }
 

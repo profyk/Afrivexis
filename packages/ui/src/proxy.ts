@@ -51,6 +51,7 @@ export const makeProxy = (place: Place) => async function proxy(request: NextReq
       setAll: (list) => { list.forEach(({ name, value }) => request.cookies.set(name, value)); headers.set("cookie", request.cookies.toString()); response = NextResponse.next({ request: { headers } }); list.forEach(({ name, value, options }) => response.cookies.set(name, value, options)); },
     } });
     const { data } = await auth.auth.getClaims();
+    if (data?.claims && place === "site" && pathname === "/") return NextResponse.redirect(new URL(START.site, here)); // the front page is for visitors
     if (!data?.claims && PRIVATE.test(pathname)) return signIn(here, pathname + search);
   } else if (PRIVATE.test(pathname)) return signIn(here, pathname + search);
 

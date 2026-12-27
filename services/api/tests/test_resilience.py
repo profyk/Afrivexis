@@ -124,6 +124,17 @@ async def state(to: str) -> dict:
     return (await sql("select status, attempts from email_outbox where to_email = %(e)s", e=to))[0]
 
 
+async def test_without_an_email_service_a_live_system_never_says_sent(resend, monkeypatch):
+    sent, _ = resend
+    monkeypatch.setattr(settings(), "resend_api_key", "")
+    monkeypatch.setattr(settings(), "environment", "production")
+    await queue("nobody@example.com")
+    assert await jobs.emails() == 0
+    assert (await state("nobody@example.com"))["status"] == "queued" and not sent
+    row = (await sql("select last_error from email_outbox where to_email = 'nobody@example.com'"))[0]
+    assert "No email service" in row["last_error"]
+
+
 async def test_an_email_that_fails_does_not_stop_the_ones_behind_it(resend):
     sent, answer = resend
     answer["bad@example.com"] = 422
