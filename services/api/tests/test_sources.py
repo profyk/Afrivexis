@@ -41,6 +41,7 @@ async def test_terms_come_first_and_an_import_needs_a_confirmed_source():
     sid, _ = await add(researcher, permission_status="to_review")
     r = await reviewer.call("POST", f"/research/register/{sid}/decide", GOOD)
     assert r.status_code == 409 and r.json()["error"]["code"] == "terms_missing"
+    await sql("update data_sources set import_enabled = false where code = 'etenders_za' returning id")
     za = next(s for s in await researcher.get("/research/sources") if s["code"] == "etenders_za")
     body = {k: za[k] for k in ("code", "name", "authority_type", "country_code", "url", "licence", "permission_status")}
     r = await researcher.call("PUT", f"/research/sources/{za['id']}", {**body, "access_method": "api", "import_enabled": True})
