@@ -54,6 +54,7 @@ class Result(NamedTuple):
     points: int
     closeness: str
     reasons: list[dict[str, Any]]
+    near: str             # country, africa or abroad. It decides the order, never the points
 
 
 def measure(amount: float | None, unit: str | None) -> tuple[str, float] | None:
@@ -120,6 +121,10 @@ def compare(n: Need, o: Offer, around: Around, today: date) -> Result | None:
         return None
     if n.kind == "service" and o.kind != "service" or n.kind == "product" and o.kind not in ("product", "produce"):
         return None
+    near = "abroad" if o.facts.get("international") else "country" if o.country == n.country else "africa"
+    look = n.facts.get("look") or "abroad"
+    if n.kind != "transport" and (look == "country" and near != "country" or look == "africa" and near == "abroad"):
+        return None  # the buyer said how far to look
     out: list[dict[str, Any]] = []
     points = 0
     if o.kind == "transport":
@@ -154,9 +159,9 @@ def compare(n: Need, o: Offer, around: Around, today: date) -> Result | None:
         out.append(reason("industry", "yes", "The industry is the same.", "said"))
     else:
         up = lambda codes: {around.parents.get(c) or c for c in codes}  # noqa: E731
-        near = up(n.sectors) & up(o.sectors)
-        if near or any((a, b) in around.links for a in up(n.sectors) for b in up(o.sectors)):
-            points += 10 if near else 6
+        kin = up(n.sectors) & up(o.sectors)
+        if kin or any((a, b) in around.links for a in up(n.sectors) for b in up(o.sectors)):
+            points += 10 if kin else 6
             out.append(reason("industry", "partly", "The industries work together.", "estimate"))
     points += _amount(n, o, out)
     lead, by = o.facts.get("lead_time_days"), n.facts.get("needed_by")
@@ -178,4 +183,4 @@ def compare(n: Need, o: Offer, around: Around, today: date) -> Result | None:
     points = min(points, 100)
     if points < LOOK:
         return None
-    return Result(points, "close" if points >= CLOSE and sure else "look", out)
+    return Result(points, "close" if points >= CLOSE and sure else "look", out, near)

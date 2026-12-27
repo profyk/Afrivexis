@@ -10,8 +10,8 @@ from typing import NamedTuple
 
 MOST, LONGEST = 40, 6000
 # These say nothing about the thing itself: office words, packing, amounts and praise.
-PLAIN = frozenset("""a about all also an and any are as at available be best brand buy buyer buying by can cheap company deliver delivered delivery demand each for from fresh genuine good goods grade have high in is it kilogram kilograms kg litre litres
- looking lots many monthly my need needed needs new of offer offers on or order orders our per please price prices product products provide provider purchase quality quantity range reliable sale sales season seller selling send service services source stock
+PLAIN = frozenset("""a about all also an and any are as at available be best brand buy buyer buying by can cheap company deliver delivered delivery demand each for from fresh genuine good goods grade have high hire in is it kilogram kilograms kg litre litres
+ looking lots many monthly my need needed needs new of offer offers on or order orders our per please price prices product products provide provider purchase quality quantity range reliable rent rental sale sales season seller selling send service services source stock
  strong supplier suppliers supplies supply that the their them these this to ton tonne tonnes tons top trusted type types unit units urgent urgently use used various want wanted we weekly wholesale will with within year yearly you your
  bag bags bale bales bottle bottles box boxes bulk bunch carton crate crates drum drums pack packs packet packets pallet pallets piece pieces sack sacks tray trays container containers africa african
  le la les de des du et pour en un une nous o os as da do dos das e para com uma um na no ya wa za kwa""".split())

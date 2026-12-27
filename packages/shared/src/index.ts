@@ -10,3 +10,4 @@ export * from "./looks";
 export * from "./merchants";
 export * from "./accounts";
 export * from "./prose";
+export * from "./supply";

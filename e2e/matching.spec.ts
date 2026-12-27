@@ -27,3 +27,19 @@ test("a farmer in Nigeria and a fertiliser maker in South Africa find each other
   await farmer.getByRole("button", { name: "Step: Contacted" }).click(); await f.getByLabel("Step", { exact: true }).selectOption("negotiating"); await f.getByRole("button", { name: "Save" }).click(); await expect(farmer.getByRole("button", { name: "Step: Agreeing on terms" })).toBeVisible();
   await maker.goto(`${works}/connections`); await expect(maker.getByRole("listitem").filter({ hasText: farmName }).getByRole("button", { name: "Step: Contacted" })).toBeVisible(); // each side keeps its own steps
 });
+
+test("one sentence becomes a list, a project and an introduction to the companies that can supply it", async ({ browser }) => {
+  test.setTimeout(120_000);
+  const id = unique(), project = `Demo road ${id}`, builder = await as(browser, "owner");
+  // A visitor reads the list without an account.
+  const visitor = await (await browser.newContext()).newPage(); await visitor.goto("/project"); await visitor.getByLabel("Say it in your own words").fill("I won a tender to build a new highway"); await visitor.getByRole("button", { name: "Show what I need" }).click();
+  await expect(visitor.getByRole("heading", { name: "Road or highway" })).toBeVisible(); await expect(visitor.getByText("Bitumen")).toBeVisible();
+  await visitor.getByRole("link", { name: "Find companies that can supply this" }).click(); await expect(visitor.getByRole("main").getByRole("link", { name: "Join free" })).toBeVisible();
+
+  await builder.goto(`${PORTAL}/orgs`); const works = PORTAL + (await builder.getByRole("main").getByRole("link", { name: "Demo Furniture Works" }).getAttribute("href"));
+  await builder.setViewportSize({ width: 390, height: 844 }); await builder.goto(`${works}/supply`); await builder.getByLabel("What will you do?").fill("Build a mill for our village"); await builder.getByRole("button", { name: "Show what I need" }).click();
+  await expect(builder.getByRole("button", { name: "Food factory or mill" })).toHaveAttribute("aria-pressed", "true"); await builder.getByLabel("Something else").fill("Maize mill"); await builder.getByRole("button", { name: "Add", exact: true }).click(); await builder.getByLabel("Amount: Maize mill").fill("1");
+  await builder.getByLabel("Name of the project").fill(project); await builder.getByRole("button", { name: /^Find companies for \d+ things$/ }).click(); await expect(builder.getByRole("heading", { name: project })).toBeVisible();
+  await expect(async () => { await builder.getByRole("button", { name: "Look again" }).click(); await expect(builder.getByRole("link", { name: "Demo Global Mills" }).first()).toBeVisible({ timeout: 1500 }); }).toPass({ timeout: 30_000 }); // nobody in Africa offers it, so the checked seller abroad is shown
+  await expect(builder.getByText("We checked the company, not the goods.").first()).toBeVisible(); await builder.getByLabel("Ask Demo Global Mills").check(); await expect(builder.getByRole("button", { name: /^Introduce us to \d+ compan/ })).toBeVisible();
+});

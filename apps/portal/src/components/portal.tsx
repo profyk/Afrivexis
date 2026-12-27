@@ -1,7 +1,7 @@
 "use client";
 import { useRouter, useSearchParams } from "next/navigation";
-import { useState, type ReactNode } from "react";
-import { CATEGORIES, categoriesOf, categoryLook, CATEGORY, count, day, ORG_KIND, plural, POST_FILTERS, postable, POSTED, type Look, type Row } from "@afrivexis/shared";
+import { useEffect, useState, type ReactNode } from "react";
+import { CATEGORIES, categoriesOf, categoryLook, CATEGORY, count, day, JOB_WORDS, ORG_KIND, plural, POST_FILTERS, postable, POSTED, type Look, type Row } from "@afrivexis/shared";
 import Link from "@afrivexis/ui/link";
 import { useApp, useLoad, View } from "@afrivexis/ui/client";
 import { Icon, Tile } from "@afrivexis/ui/icon";
@@ -19,6 +19,14 @@ function useAccount() {
   return { all, account: all.find((o) => o.id === (asked ?? kept)) ?? all[0], pick: (id: string) => router.push(`?org=${id}`) };
 }
 const Join = ({ next }: { next: string }) => <div className="flex flex-wrap gap-3"><Link className="btn btn-main" href={`/sign-up?next=${encodeURIComponent(next)}`}>Join free</Link><Link className="btn btn-line" href={`/sign-in?next=${encodeURIComponent(next)}`}>Sign in</Link></div>;
+/** From the public page to the planner. The words are kept on this device, so nobody types them twice. */
+export function ProjectDoor() {
+  const { signedIn } = useApp(), { all, account } = useAccount(), router = useRouter(), job = useSearchParams().get("job"), mine = account?.international ? all.find((o) => !o.international) : account;
+  useEffect(() => { try { if (job) localStorage.setItem(JOB_WORDS, job.slice(0, 500)); } catch { /* storage can be switched off */ } if (mine) router.replace(`/orgs/${mine.id}/supply`); }, [job, mine, router]);
+  const { me } = useApp();
+  if (mine || (signedIn !== false && !me)) return <Wait />;
+  return <div className="wrap max-w-2xl py-12"><h1>Find the companies for your project</h1><p className="mt-3">Companies want to know who asks. Open a free account for your business, registered or not, or just for yourself. We keep what you typed.</p><div className="mt-6">{me ? <Link className="btn btn-main" href="/orgs/new">Open a merchant account</Link> : <Join next={`/portal/project${job ? `?job=${encodeURIComponent(job)}` : ""}`} />}</div></div>;
+}
 const Wait = () => <div className="wrap py-10"><div className="skeleton h-10 w-60" /><div className="skeleton mt-6 h-40" /></div>;
 
 /** Pages that need an account. Without one, the page says how to get it. */

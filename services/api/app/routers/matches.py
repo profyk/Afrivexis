@@ -9,18 +9,28 @@ from pydantic import Field
 from ..context import Ctx, User
 from ..db import Db
 from ..errors import conflict, not_found
+from ..match_notices import NOT_YET
 from .common import In, Page, Size, Text
 from .needs import SHOWN
 from .network import ConnectIn, ask
 
 router = APIRouter(tags=["business matching"])
 # A page is read with one question to the database. The offer and the need are looked up again each time, so nobody sees one that is no longer public.
-LIST = """select m.id, m.need_id, m.buyer_org, m.seller_org, m.offer_kind, m.offer_id, m.points, m.closeness, m.reasons, m.buyer_state, m.seller_state, m.created_at, count(*) over() as total_
+# Africa first, then what fits well, then the nearest. The town only counts when both sides wrote it.
+TOWN = "(m.near = 'country' and length(sc.city) > 2 and strpos(lower(coalesce(n.place, '')), lower(sc.city)) > 0)"
+ORDER = f"""m.near = 'abroad' and %(side)s = 'buyer', m.closeness = 'close' desc, case when %(side)s = 'buyer' then array_position(array['country','africa','abroad'], m.near) end, coalesce({TOWN}, false) and %(side)s = 'buyer' desc, m.points desc, m.id"""
+LIST = f"""select m.id, m.near, coalesce({TOWN}, false) as same_town, row_number() over (partition by m.need_id order by {ORDER}) as place_, m.need_id, m.buyer_org, m.seller_org, m.offer_kind, m.offer_id, m.points, m.closeness, m.reasons, m.buyer_state, m.seller_state, m.created_at, count(*) over() as total_
     from business_matches m join business_needs n on n.id = m.need_id and n.state = 'open' and n.visibility <> 'private' and n.expires_on >= current_date
     join organisations b on b.id = m.buyer_org and b.status = 'active' join organisations s on s.id = m.seller_org and s.status = 'active'
+    left join company_profiles sc on sc.organisation_id = m.seller_org and sc.published
     where m.state = 'open' and ((%(side)s = 'buyer' and m.buyer_org = %(o)s and m.buyer_state = any(%(states)s)) or (%(side)s = 'seller' and m.seller_org = %(o)s and m.seller_state = any(%(states)s) and not s.international))
-      and (%(need)s::uuid is null or m.need_id = %(need)s) and not exists (select 1 from organisation_blocks x where (x.organisation_id, x.blocked_org) in ((m.buyer_org, m.seller_org), (m.seller_org, m.buyer_org)))
-    order by m.points desc, m.id"""
+      and (%(need)s::uuid is null or m.need_id = %(need)s) and (%(needs)s::uuid[] is null or m.need_id = any(%(needs)s)) and not exists (select 1 from organisation_blocks x where (x.organisation_id, x.blocked_org) in ((m.buyer_org, m.seller_org), (m.seller_org, m.buyer_org)))
+      and (%(abroad)s or %(side)s = 'seller' or not {NOT_YET})
+    order by {ORDER}"""  # noqa: S608 - only words from our own files
+# How many sellers from abroad wait behind a good match in Africa.
+BEHIND = f"""select count(*) from business_matches m join business_needs n on n.id = m.need_id and n.state = 'open' and n.visibility <> 'private' and n.expires_on >= current_date join organisations s on s.id = m.seller_org and s.status = 'active'
+    where m.state = 'open' and m.buyer_org = %(o)s and m.buyer_state = any(%(states)s) and (%(need)s::uuid is null or m.need_id = %(need)s) and {NOT_YET}
+      and not exists (select 1 from organisation_blocks x where (x.organisation_id, x.blocked_org) in ((m.buyer_org, m.seller_org), (m.seller_org, m.buyer_org)))"""  # noqa: S608
 Side = Literal["buyer", "seller"]
 VIEWS = {"open": ["new", "seen", "saved"], "new": ["new"], "saved": ["saved"], "dismissed": ["dismissed"]}
 
@@ -60,36 +70,46 @@ async def _match(db: Db, ctx: Ctx, mid: UUID, org: UUID) -> tuple[dict[str, Any]
 
 
 @router.get("/organisations/{org}/matches")
-async def matches(org: UUID, ctx: User, side: Literal["buyer", "seller", "auto"] = "buyer", view: Literal["open", "new", "saved", "dismissed"] = "open", need: UUID | None = None, page: Page = 1, size: Size = 20):
+async def matches(org: UUID, ctx: User, side: Literal["buyer", "seller", "auto"] = "buyer", view: Literal["open", "new", "saved", "dismissed"] = "open", need: UUID | None = None, abroad: bool = False, page: Page = 1, size: Size = 20):
     await ctx.feature("business_matching")
     await ctx.require(org, "network.request")
     async with ctx.db.system() as db:
         if side == "auto":  # a farm sells maize and needs fertiliser: open the side where something waits, not the one its kind suggests
-            both = {s: await db.page(LIST, page, size, o=org, side=s, states=VIEWS[view], need=need) for s in ("buyer", "seller")}
+            both = {s: await db.page(LIST, page, size, o=org, side=s, states=VIEWS[view], need=need, needs=None, abroad=abroad) for s in ("buyer", "seller")}
             sells = await db.val("select supplies and not buys from organisations where id = %(o)s", o=org)
             order = ("seller", "buyer") if sells else ("buyer", "seller")
             side = next((s for s in order if any(r[f"{s}_state"] == "new" for r in both[s]["items"])), None) or next((s for s in order if both[s]["items"]), order[0])
             found = both[side]
         else:
-            found = await db.page(LIST, page, size, o=org, side=side, states=VIEWS[view], need=need)
-        found["side"] = side
-        rows = found["items"]
-        if not rows:
-            return found
+            found = await db.page(LIST, page, size, o=org, side=side, states=VIEWS[view], need=need, needs=None, abroad=abroad)
+        found |= {"side": side, "more_abroad": await db.val(BEHIND, o=org, states=VIEWS[view], need=need) if side == "buyer" and not abroad else 0}
+        return found | {"items": await _shown(db, org, side, found["items"])}
+
+
+async def top_for_each_need(ctx: Ctx, org: UUID, needs: list[UUID], *, abroad: bool, most: int = 3) -> list[dict[str, Any]]:
+    """The businesses that fit each of these needs best, for the buyer."""
+    async with ctx.db.system() as db:
+        rows = await db.all(f"select * from ({LIST}) x where x.place_ <= %(most)s order by x.need_id, x.place_", o=org, side="buyer", states=VIEWS["open"], need=None, needs=needs, abroad=abroad, most=most)  # noqa: S608
+        return await _shown(db, org, "buyer", rows)
+
+
+async def _shown(db: Db, org: UUID, side: str, rows: list[dict[str, Any]]) -> list[dict[str, Any]]:
+    """What this side may read of each match."""
+    if rows:
         needs = {r["id"]: r for r in await db.all(f"select {SHOWN} from business_needs n where n.id = any(%(i)s)", i=list({r["need_id"] for r in rows}))}  # noqa: S608
         offers = {r["id"]: r for r in await db.all("select id, kind, name, price_from::float8 as price_from, currency, price_unit, minimum_order, lead_time_days, slug from match_source where id = any(%(i)s)", i=[r["offer_id"] for r in rows])}
         others = {r["id"]: r for r in await db.all("""select o.id, o.name, o.country_code, o.verification_level, o.verified_on, o.caution_note as caution, c.slug from organisations o left join public_companies c on c.id = o.id where o.id = any(%(i)s)""",
                                                    i=list({r["seller_org" if side == "buyer" else "buyer_org"] for r in rows}))}
         talks = {(r["from_org"], r["to_org"]): r for r in await db.all("select distinct on (least(from_org, to_org), greatest(from_org, to_org)) id, from_org, to_org, status, purpose from connections where %(o)s in (from_org, to_org) and status in ('pending','accepted') and (from_org = any(%(i)s) or to_org = any(%(i)s)) order by least(from_org, to_org), greatest(from_org, to_org), status", o=org, i=list(others))}
-    out = []
+    out: list[dict[str, Any]] = []
     for r in rows:
         other = r["seller_org" if side == "buyer" else "buyer_org"]
         if r["offer_id"] not in offers:
             continue
         talk = talks.get((org, other)) or talks.get((other, org))
-        out.append({"id": r["id"], "side": side, "need": needs[r["need_id"]], "offer": offers[r["offer_id"]], "other": others[other], "points": r["points"], "closeness": r["closeness"], "state": r[f"{side}_state"], "created_at": r["created_at"],
+        out.append({"id": r["id"], "side": side, "need": needs[r["need_id"]], "offer": offers[r["offer_id"]], "other": others[other], "points": r["points"], "closeness": r["closeness"], "near": r["near"], "same_town": r["same_town"] and side == "buyer", "state": r[f"{side}_state"], "created_at": r["created_at"],
                     "reasons": [{k: v for k, v in x.items() if k != "side"} for x in r["reasons"] if x["side"] in ("both", side)], "connection": {"id": talk["id"], "status": talk["status"], "incoming": talk["to_org"] == org, "purpose": talk["purpose"]} if talk else None})
-    return found | {"items": out}
+    return out
 
 
 @router.post("/matches/{mid}/state")
@@ -121,7 +141,7 @@ async def connect(mid: UUID, body: WriteIn, ctx: User):
         m, side = await _match(db, ctx, mid, body.organisation_id)
         if m["state"] != "open":
             raise conflict("match_gone", "This match has ended. The need was met, or the offer is no longer there.")
-        other = await db.one("select id, name, country_code from organisations where id = %(o)s and status = 'active'", o=m["seller_org" if side == "buyer" else "buyer_org"])
+        other = await db.one("select id, name, country_code, international from organisations where id = %(o)s and status = 'active'", o=m["seller_org" if side == "buyer" else "buyer_org"])
         if not other:
             raise not_found("This business")
     row = await ask(ctx, ConnectIn(from_org=body.organisation_id, to_org=other["id"], purpose=body.message), other=other, match=mid)

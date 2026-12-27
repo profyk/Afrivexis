@@ -8,7 +8,7 @@ import pytest
 from match_worker import compare
 from match_worker.db import transaction
 
-from .conftest import business, found, need, product, sql, work
+from .conftest import abroad, business, found, need, product, sql, work
 
 pytestmark = pytest.mark.usefixtures("world")
 
@@ -81,6 +81,34 @@ async def test_one_line_for_each_business_with_its_best_offer():
     await work()
     [m] = await found()
     assert m["offer_id"] == other and m["closeness"] == "look"
+
+
+async def test_a_seller_abroad_is_found_and_marked_and_the_buyer_decides_how_far_to_look():
+    mine, home, neighbour, away = await business("NG", "mining"), await business("NG"), await business("ZA"), await abroad("DE")
+    for seller in (home, neighbour, away):
+        await product(seller, "Jaw crusher", review_status="approved")
+    n = await need(mine, "Jaw crusher")
+    await work()
+    assert {m["seller_org"]: m["near"] for m in await found()} == {home: "country", neighbour: "africa", away: "abroad"}
+    for look, sellers in (("africa", {home, neighbour}), ("country", {home}), ("abroad", {home, neighbour, away})):
+        await sql("update business_needs set look = %(l)s where id = %(n)s", l=look, n=n)
+        await work()
+        assert {m["seller_org"] for m in await found()} == sellers, look
+    await sql("update subscriptions set status = 'ended' where organisation_id = %(o)s", o=away)
+    await sql("update company_offerings set updated_at = now() where organisation_id = %(o)s", o=away)
+    await work()
+    assert away not in {m["seller_org"] for m in await found()}
+
+
+async def test_many_sellers_abroad_never_push_out_one_in_africa(monkeypatch):
+    monkeypatch.setattr(compare, "A_NEED", 2)
+    mine, near = await business("NG"), await business("ZA")
+    for _ in range(3):
+        await product(await abroad(), "Jaw crusher", review_status="approved")
+    await product(near, "Jaw crusher", reach=())  # fits less well: it has not said where it delivers
+    await need(mine, "Jaw crusher")
+    await work()
+    assert near in {m["seller_org"] for m in await found()}
 
 
 async def test_a_dismissed_match_comes_back_only_for_another_need():

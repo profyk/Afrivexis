@@ -10,6 +10,7 @@ from pydantic import Field
 from ..context import Ctx, User
 from ..errors import conflict, invalid, not_found
 from ..forbidden import refuse
+from ..match_notices import NOT_YET
 from ..medicine import refuse_medicine
 from ..scam import note
 from .common import In, Short
@@ -18,7 +19,7 @@ router = APIRouter(tags=["business matching"])
 Country = Annotated[str, Field(pattern="^[A-Z]{2}$")]
 UNITS = Literal["kg", "tonne", "litre", "each", "m", "m2", "m3", "hour", "day", "month"]
 GOALS = Literal["find_buyers", "find_suppliers", "export", "import", "find_partners", "find_transport", "find_investors", "grow_capacity"]
-MINE = """n.id, n.kind, n.title, n.details, n.sector_id, n.amount::float8 as amount, n.unit, n.how_often, n.country_code, n.place, n.from_country, n.budget::float8 as budget, n.currency, n.needed_by, n.visibility,
+MINE = """n.id, n.kind, n.title, n.details, n.sector_id, n.amount::float8 as amount, n.unit, n.how_often, n.country_code, n.place, n.from_country, n.budget::float8 as budget, n.currency, n.needed_by, n.visibility, n.look, n.project,
     case when n.state = 'open' and n.expires_on < current_date then 'ended' else n.state end as state, n.expires_on, n.created_at, n.updated_at"""
 SHOWN = "n.id, n.kind, n.title, n.details, n.amount::float8 as amount, n.unit, n.how_often, n.country_code, n.place, n.from_country, n.needed_by, n.created_at"  # never the budget
 MOST, DAYS = 100, 90
@@ -39,6 +40,7 @@ class NeedIn(In):
     currency: Annotated[str, Field(pattern="^[A-Z]{3}$")] | None = None
     needed_by: date | None = None
     visibility: Literal["public", "matches", "private"] = "matches"
+    look: Literal["country", "africa", "abroad"] = "abroad"  # Africa always comes first
 
 
 class StateIn(In):
@@ -59,13 +61,13 @@ class SettingsIn(In):
     how_often: Literal["daily", "weekly", "off"]
 
 
-async def _may_edit(ctx: Ctx, org: UUID) -> None:
+async def may_edit(ctx: Ctx, org: UUID) -> None:
     await ctx.feature("business_matching")
     if not await ctx.can(org, "rfq.manage"):  # a buyer may add needs without being allowed to change the company page
         await ctx.require(org, "company.edit")
 
 
-async def _check(ctx: Ctx, org: UUID, body: NeedIn) -> dict[str, Any]:
+async def prepare(ctx: Ctx, org: UUID, body: NeedIn) -> dict[str, Any]:
     refuse("title", body.title)
     refuse("details", body.details)
     refuse_medicine(body.title, None, body.details)
@@ -92,7 +94,7 @@ async def mine(org: UUID, ctx: User):
     await ctx.require(org, "org.read")
     needs = await ctx.db.all(f"select {MINE} from business_needs n where n.organisation_id = %(o)s order by n.state = 'open' desc, n.created_at desc", o=org)  # noqa: S608
     async with ctx.db.system() as db:
-        found = {r["need_id"]: r["n"] for r in await db.all("select need_id, count(*) as n from business_matches where buyer_org = %(o)s and state = 'open' and buyer_state <> 'dismissed' group by need_id", o=org)}
+        found = {r["need_id"]: r["n"] for r in await db.all(f"select m.need_id, count(*) as n from business_matches m where m.buyer_org = %(o)s and m.state = 'open' and m.buyer_state <> 'dismissed' and not {NOT_YET} group by m.need_id", o=org)}  # noqa: S608
     for n in needs:
         n["matches"] = found.get(n["id"], 0)
     return {"needs": needs, "goals": await ctx.db.all("select goal, countries, note from business_goals where organisation_id = %(o)s order by goal", o=org),
@@ -102,11 +104,15 @@ async def mine(org: UUID, ctx: User):
 
 @router.post("/organisations/{org}/needs", status_code=201)
 async def add(org: UUID, body: NeedIn, ctx: User):
-    await _may_edit(ctx, org)
+    await may_edit(ctx, org)
     await ctx.limit("needs", 60, 3600)
-    vals = await _check(ctx, org, body)
+    vals = await prepare(ctx, org, body)
     if await ctx.db.val("select count(*) from business_needs where organisation_id = %(o)s and state = 'open'", o=org) >= MOST:
         raise conflict("too_many", f"You have {MOST} open needs. Close some that are no longer true.")
+    return await add_one(ctx, org, body, vals)
+
+
+async def add_one(ctx: Ctx, org: UUID, body: NeedIn, vals: dict[str, Any]) -> dict[str, Any]:
     row = await ctx.db.insert("business_needs", organisation_id=org, created_by=ctx.uid, **vals)
     await note(ctx.db, "need", row["id"], [body.title, body.details], org=org)
     await ctx.audit("need.added", org=org, target=("need", row["id"]))
@@ -115,8 +121,8 @@ async def add(org: UUID, body: NeedIn, ctx: User):
 
 @router.put("/organisations/{org}/needs/{nid}")
 async def change(org: UUID, nid: UUID, body: NeedIn, ctx: User):
-    await _may_edit(ctx, org)
-    vals = await _check(ctx, org, body)
+    await may_edit(ctx, org)
+    vals = await prepare(ctx, org, body)
     old = await ctx.db.one("select kind, title, sector_id, country_code, from_country, version from business_needs where id = %(n)s and organisation_id = %(o)s for update", n=nid, o=org)
     if not old:
         raise not_found("This need")
@@ -131,7 +137,7 @@ async def change(org: UUID, nid: UUID, body: NeedIn, ctx: User):
 @router.post("/organisations/{org}/needs/{nid}/state")
 async def state(org: UUID, nid: UUID, body: StateIn, ctx: User):
     """"Open" also answers the question whether a need is still true, and keeps it for another 90 days."""
-    await _may_edit(ctx, org)
+    await may_edit(ctx, org)
     if not await ctx.db.update("business_needs", {"id": nid, "organisation_id": org}, {"state": body.state, **({"expires_on": date.today() + timedelta(days=DAYS), "reminded_at": None} if body.state == "open" else {})}, "id"):
         raise not_found("This need")
     await ctx.audit(f"need.{body.state}", org=org, target=("need", nid))
@@ -140,7 +146,7 @@ async def state(org: UUID, nid: UUID, body: StateIn, ctx: User):
 
 @router.delete("/organisations/{org}/needs/{nid}")
 async def drop(org: UUID, nid: UUID, ctx: User):
-    await _may_edit(ctx, org)
+    await may_edit(ctx, org)
     if not await ctx.db.run("delete from business_needs where id = %(n)s and organisation_id = %(o)s", n=nid, o=org):
         raise not_found("This need")
     await ctx.audit("need.deleted", org=org, target=("need", nid))

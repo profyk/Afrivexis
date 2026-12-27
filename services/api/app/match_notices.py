@@ -11,13 +11,15 @@ from .notify import notify_org
 MORNING = 5  # UTC, which is 07:00 in South Africa and 06:00 in Nigeria
 AT_ONCE = 5000
 MONDAY = 0
+# Local first: a seller from abroad waits in the background while somebody in Africa fits the same need well. One that the buyer saved stays where it is.
+NOT_YET = """(m.near = 'abroad' and m.buyer_state in ('new','seen') and exists (select 1 from business_matches c where c.need_id = m.need_id and c.state = 'open' and c.closeness = 'close' and c.near <> 'abroad' and c.buyer_state <> 'dismissed'))"""
 # What waits for each business. The other side and the need must still be there.
-WAITING = """with fresh as (
-    select m.buyer_org as org, 'buyer' as side, m.id, m.points, m.need_id, m.seller_org as other from business_matches m where m.state = 'open' and m.buyer_told_at is null and m.buyer_state = 'new'
+WAITING = f"""with fresh as (
+    select m.buyer_org as org, 'buyer' as side, m.id, m.points, m.need_id, m.seller_org as other from business_matches m where m.state = 'open' and m.buyer_told_at is null and m.buyer_state = 'new' and not {NOT_YET}
     union all select m.seller_org, 'seller', m.id, m.points, m.need_id, m.buyer_org from business_matches m join organisations s on s.id = m.seller_org and not s.international where m.state = 'open' and m.seller_told_at is null and m.seller_state = 'new')
   select f.org as id, count(*) filter (where f.side = 'buyer') as sellers, count(*) filter (where f.side = 'seller') as buyers, (array_agg(n.title order by f.points desc, f.id))[1] as title, coalesce(s.how_often, 'daily') as how_often
   from fresh f join organisations o on o.id = f.org and o.status = 'active' join organisations x on x.id = f.other and x.status = 'active' join business_needs n on n.id = f.need_id and n.state = 'open' and n.expires_on >= current_date
-  left join match_settings s on s.organisation_id = f.org where coalesce(s.how_often, 'daily') = any(%(h)s) and (s.told_on is null or s.told_on < %(d)s) group by f.org, s.how_often order by f.org limit %(n)s"""
+  left join match_settings s on s.organisation_id = f.org where coalesce(s.how_often, 'daily') = any(%(h)s) and (s.told_on is null or s.told_on < %(d)s) group by f.org, s.how_often order by f.org limit %(n)s"""  # noqa: S608 - only words from this file
 
 
 def words(r: dict[str, Any]) -> tuple[str, str]:
@@ -41,7 +43,7 @@ async def tell(now: datetime | None = None) -> int:
         await notify_org(db, r["id"], "network.request", "business_matches", title, text, f"/orgs/{r['id']}/partners", f"business_matches:{r['id']}:{day}")
         await db.run("insert into match_settings (organisation_id, told_on) values (%(o)s, %(d)s) on conflict (organisation_id) do update set told_on = excluded.told_on", o=r["id"], d=now.date())
         for side in ("buyer", "seller"):
-            await db.run(f"update business_matches set {side}_told_at = now() where {side}_org = %(o)s and {side}_told_at is null and state = 'open'", o=r["id"])  # noqa: S608
+            await db.run(f"update business_matches m set {side}_told_at = now() where m.{side}_org = %(o)s and m.{side}_told_at is null and m.state = 'open' {f'and not {NOT_YET}' if side == 'buyer' else ''}", o=r["id"])  # noqa: S608
     faults = Faults()
     n = await each(faults, "business", rows, one)
     n += await still_true(faults, now)

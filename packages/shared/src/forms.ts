@@ -1,4 +1,4 @@
-import { GOAL, NEED_KIND, NEED_OFTEN, NEED_UNIT, SEEN_BY, EXTRACTIVE_HANDOVER, EXTRACTIVE_OFFERS, EXTRACTIVE_WORK, VOLUME, HANDOVER, HARVEST, PRODUCE, QUALITY, UNIT, CARRIED_BY, CARRY_BY, travels, HOW_OFTEN, LOAD, JOB_KIND, MEDIA_STAGE, WORK_KIND, WORK_STAGE, abroad, CATEGORY, COMPANY_TYPE, CONDITION, CURRENCIES, DELIVERY_TERMS, GROUPS, INSTITUTION, ORG_KIND, OWNERSHIP, PAPER, PAY, RESULT, STAGE, STORY, TOPIC, TYPES, INVESTOR, opts, type Option } from "./labels";
+import { GOAL, HOW_FAR, NEED_KIND, NEED_OFTEN, NEED_UNIT, SEEN_BY, EXTRACTIVE_HANDOVER, EXTRACTIVE_OFFERS, EXTRACTIVE_WORK, VOLUME, HANDOVER, HARVEST, PRODUCE, QUALITY, UNIT, CARRIED_BY, CARRY_BY, travels, HOW_OFTEN, LOAD, JOB_KIND, MEDIA_STAGE, WORK_KIND, WORK_STAGE, abroad, CATEGORY, COMPANY_TYPE, CONDITION, CURRENCIES, DELIVERY_TERMS, GROUPS, INSTITUTION, ORG_KIND, OWNERSHIP, PAPER, PAY, RESULT, STAGE, STORY, TOPIC, TYPES, INVESTOR, opts, type Option } from "./labels";
 import type { Row } from "./api";
 
 /** One description of a form, drawn by the website and the phone app. */
@@ -128,7 +128,14 @@ export const needForm: Field[] = [
   { name: "details", label: "Details", kind: "long", max: 3000, help: "Quality, size, packing or certificates. Leave out phone numbers and addresses." }, { name: "sector_id", label: "Industry it belongs to", kind: "sector" },
   { name: "amount", label: "How much", kind: "number" }, s("unit", "Counted in", Object.fromEntries(Object.entries(NEED_UNIT).map(([k, [, many]]) => [k, many])), { required: true, when: (v) => !!v.amount }), s("how_often", "How often", NEED_OFTEN, { required: true }),
   { name: "from_country", label: "Country where the load starts", kind: "country", required: true, group: "Where and when", when: (v) => v.kind === "transport" }, { name: "country_code", label: "Country where you need it", kind: "country", required: true, group: "Where and when" }, { name: "place", label: "City or town", max: 200 }, { name: "needed_by", label: "Needed by", kind: "date" },
+  s("look", "How far may we look?", HOW_FAR, { required: true, when: (v) => v.kind !== "transport", help: "Sellers outside Africa are shown only when nobody in Africa fits well. Shipping, customs duty and VAT then come on top of the price." }),
   { name: "budget", label: "Budget for all of it", kind: "money", group: "Private", help: "Only your team sees it. We use it to compare prices." }, { ...currency, when: (v) => !!v.budget, required: true }, s("visibility", "Who may see this need?", SEEN_BY, { required: true, help: "Businesses that fit see your name, country and this need. They never see your budget or contact details." }),
+];
+/** The facts of one project. What it needs is a list of its own, see supply.ts. */
+export const projectForm: Field[] = [
+  { name: "project", label: "Name of the project", required: true, max: 120, placeholder: "Road from Kano to Zaria, part 2", help: "Only your team sees this name." }, { name: "country_code", label: "Country of the site", kind: "country", required: true },
+  { name: "place", label: "Nearest city or town", max: 200, help: "Companies in this town come first." }, { name: "needed_by", label: "First delivery by", kind: "date" },
+  s("look", "How far may we look?", HOW_FAR, { required: true, help: "Sellers outside Africa are shown only when nobody in Africa fits well." }),
 ];
 export const goalForm: Field[] = [
   m("goals", "What do you want to achieve?", GOAL), { name: "countries", label: "In which countries?", kind: "countries", help: "Leave this open for all of Africa." }, { name: "note", label: "In your own words", kind: "long", max: 500 },

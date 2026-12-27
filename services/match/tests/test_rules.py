@@ -1,5 +1,7 @@
 """The rules, without a database."""
+import json
 from datetime import date
+from pathlib import Path
 
 import pytest
 
@@ -52,6 +54,30 @@ def test_a_seller_who_forgot_the_countries_is_worth_a_look_and_never_more():
     assert bare and bare.closeness == "look"
     full = compare(need(amount=20, unit="tonne"), offer(reach=(), minimum_order="10 tonnes"))
     assert full and full.closeness == "look"
+
+
+def test_how_near_a_seller_is_never_changes_the_points():
+    here, africa, away = (compare(need(), offer(country=c, international=i)) for c, i in (("NG", False), ("ZA", False), ("CN", True)))
+    assert [r.near for r in (here, africa, away)] == ["country", "africa", "abroad"] and africa.points == away.points
+    assert compare(need(sectors=("farming",)), offer()).near == "africa"  # also between two industries
+
+
+def test_everything_on_our_supply_lists_can_be_found():
+    lists = json.loads((Path(__file__).parents[2] / "api" / "app" / "supply_lists.json").read_text("utf-8"))
+    for title, kind, sector in {(t, "product" if k == "machine" else k, s) for x in lists for _, t, k, _, s in x["items"]}:
+        r = compare(need(title, kind=kind, sectors=(sector,)), offer(title, kind=kind, sectors=(sector,)))
+        assert r and r.closeness == "close", title
+
+
+def test_hiring_a_machine_is_a_service_and_the_machine_is_what_counts():
+    assert compare(need("Excavator hire", kind="service", sectors=("hire",)), offer("Excavators for rent", kind="service", sectors=("hire",))).closeness == "close"
+    assert compare(need("Excavator hire", kind="service", sectors=()), offer("Car hire", kind="service", sectors=())) is None
+
+
+def test_the_buyer_says_how_far_to_look():
+    away, africa, here = offer(country="CN", international=True), offer(), offer(country="NG")
+    assert [compare(need(look="africa"), o) is not None for o in (away, africa, here)] == [False, True, True]
+    assert [compare(need(look="country"), o) is not None for o in (away, africa, here)] == [False, False, True]
 
 
 def test_codes_and_numbers_are_not_words():

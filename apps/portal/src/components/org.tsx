@@ -3,7 +3,7 @@ import dynamic from "next/dynamic";
 import Link from "@afrivexis/ui/link";
 import { useRouter, useSearchParams } from "next/navigation";
 import { useEffect, useState, type ComponentType, type ReactNode } from "react";
-import { AFRICA, countryName, abroad, CATEGORIES, clean, COMPANY_TYPE, day, INSTITUTION, ORG_KIND, organisationForm, plural, words, type Field, type Row } from "@afrivexis/shared";
+import { AFRICA, countryName, abroad, CATEGORIES, clean, COMPANY_TYPE, day, INSTITUTION, JOB_WORDS, ORG_KIND, organisationForm, plural, words, type Field, type Row } from "@afrivexis/shared";
 import { Area, FormButton, Gate, Head, type NavItem } from "@afrivexis/ui/area";
 import { Act, Loading, useApp, useLoad, View } from "@afrivexis/ui/client";
 import { Nation } from "@afrivexis/ui/flag";
@@ -28,6 +28,7 @@ const PAGES: Page[] = [
   ["transport", "Transport services", "Be found", "org.read", "transport", load(() => import("./org-transport").then((m) => m.Transport)), african],
   ["extractives", "Mining, oil and gas", "Be found", "org.read", "extractives", load(() => import("./org-extractives").then((m) => m.Extractives)), african],
   ["connections", "Connections", "Be found", "network.request", "messaging", load(() => import("./org-company").then((m) => m.Connections))],
+  ["supply", "Plan a project", "Buy and sell", "org.read", "business_matching", load(() => import("./org-supply").then((m) => m.Supply)), african],
   ["needs", "What we need", "Buy and sell", "org.read", "business_matching", load(() => import("./org-matches").then((m) => m.Needs))],
   ["partners", "Businesses that fit", "Buy and sell", "network.request", "business_matching", load(() => import("./org-matches").then((m) => m.Partners))],
   ["rfqs", "Ask for quotations", "Buy and sell", "rfq.manage", "rfqs", load(() => import("./org-trade").then((m) => m.Rfqs)), (o) => o.buys],
@@ -101,7 +102,7 @@ function Opening({ me }: { me: Row }) {
     const as = CATEGORIES.find((c) => c.key === asked); return { step: 0, v: { country_code: far ? meta.seller_countries?.find((c: Row) => c.code === me.profile?.country_code)?.code : AFRICA.includes(me.profile?.country_code) ? me.profile.country_code : null, supplies: as?.key !== "investor", buys: ["maker", "trader", "builder"].includes(as?.key ?? ""), company_types: as?.types.length === 1 ? as.types : [] } };
   });
   const turn = (to: number, x: Row) => { set({ step: to, v: x }); setSimilar(null); scrollTo(0, 0); }, fields = part(step), last = step === PARTS.length - 1;
-  const create = async (x: Row) => { const body = abroad(x.country_code) ? { ...x, kind: "registered", supplies: true } : x, r = await api("/organisations", { method: "POST", body }); try { localStorage.removeItem(at); } catch { /* nothing was kept */ } await reloadMe(); router.push(r.international ? `/orgs/${r.id}/selling` : `/portal?org=${r.id}`); };
+  const create = async (x: Row) => { const body = abroad(x.country_code) ? { ...x, kind: "registered", supplies: true } : x, r = await api("/organisations", { method: "POST", body }); try { localStorage.removeItem(at); } catch { /* nothing was kept */ } let job = null; try { job = localStorage.getItem(JOB_WORDS); } catch { /* nothing was kept */ } await reloadMe(); router.push(r.international ? `/orgs/${r.id}/selling` : job ? `/orgs/${r.id}/supply` : `/portal?org=${r.id}`); };
   const open = async (x: Row) => { const list = x.kind === "individual" ? [] : await api<Row[]>(`/organisations/similar?name=${encodeURIComponent(x.name)}${x.registration_number ? `&registration_number=${encodeURIComponent(x.registration_number)}` : ""}`); if (list.length && !similar) { setSimilar({ list, body: x }); scrollTo(0, 0); } else await create(x); };
   const kinds = [...(v.company_types ?? []).map((t: string) => COMPANY_TYPE[t as keyof typeof COMPANY_TYPE] ?? t), ...(v.kind === "institution" && v.institution_type ? [INSTITUTION[v.institution_type as keyof typeof INSTITUTION]] : [])];
   return <div className="wrap max-w-3xl py-8"><PageHead title={["Tell us about your business", "What do you do?", "Check and open"][step]} intro={step ? undefined : far ? "For a registered company outside Africa that sells to African buyers. We check the company before anything is public." : "Free, and it takes about two minutes. You need this to post. To search, save or learn, you do not."} back={{ href: "/portal", label: "Merchant portal" }} />

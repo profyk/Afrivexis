@@ -27,6 +27,7 @@ async def quality(ctx: User):
         numbers = await db.one(f"""select
               (select count(*) from business_needs where {SINCE}) as needs,
               (select count(distinct n.id) from business_needs n join business_matches m on m.need_id = n.id where n.{SINCE}) as needs_matched,
+              (select count(distinct m.need_id) from business_matches m join business_needs n on n.id = m.need_id and n.{SINCE} where m.near = 'abroad' and m.state = 'open' and not exists (select 1 from business_matches c where c.need_id = m.need_id and c.near <> 'abroad' and c.state = 'open')) as only_abroad,
               (select count(*) from business_matches where {SINCE}) as matches,
               (select count(*) from business_matches where {SINCE} and closeness = 'close') as close,
               (select count(*) from connections where match_id is not null and {SINCE}) as asked,
@@ -35,8 +36,8 @@ async def quality(ctx: User):
               (select count(*) from match_feedback where {SINCE} and helpful) as helpful,
               (select count(*) from match_feedback where {SINCE} and not helpful) as not_helpful""")  # noqa: S608
         reasons = await db.all(f"select reason, count(*) as n, round(avg(points))::int as points from match_feedback where not helpful and reason is not null and {SINCE} group by reason order by n desc")  # noqa: S608
-        nobody = await db.all("""select n.id, n.title, n.kind, n.country_code, n.created_at from business_needs n where n.state = 'open' and n.visibility <> 'private' and n.expires_on >= current_date
-            and not exists (select 1 from business_matches m where m.need_id = n.id and m.state = 'open') order by n.created_at desc limit 50""")
+        nobody = await db.all("""select n.id, n.title, n.kind, n.country_code, n.created_at, exists (select 1 from business_matches m where m.need_id = n.id and m.state = 'open') as abroad from business_needs n where n.state = 'open' and n.visibility <> 'private' and n.expires_on >= current_date
+            and not exists (select 1 from business_matches m where m.need_id = n.id and m.state = 'open' and m.near <> 'abroad') order by n.created_at desc limit 50""")
         worker = await db.one("""select count(*) filter (where free_at < 'infinity') as waiting, count(*) filter (where free_at = 'infinity') as gave_up,
             coalesce(extract(epoch from now() - min(queued_at) filter (where free_at < 'infinity')), 0)::int as oldest_seconds from match_queue""")
     return {"numbers": numbers, "reasons": reasons, "nobody": nobody, "worker": worker}

@@ -21,7 +21,7 @@ A_NEED, AN_OFFER = 50, 200  # the most matches that one change can make
 FULL = 100           # a need with so many open matches gets no more
 ON = "select enabled from feature_flags where key = 'business_matching'"
 NEED = "id, kind, organisation_id, country_code, from_country, names, terms, head, sectors, facts, version"
-OFFER = "id, kind, organisation_id, country_code, names, terms, head, sectors, reach, anywhere, facts"
+OFFER = "id, kind, organisation_id, country_code, names, terms, head, sectors, reach, anywhere, facts, international"
 
 
 class Known:
@@ -67,10 +67,10 @@ async def _again(db: Db, needs: Iterable[UUID]) -> None:
 
 
 # A dismissed match comes back only when the need itself changed.
-SAVE = """insert into business_matches (need_id, buyer_org, seller_org, offer_kind, offer_id, points, closeness, reasons, rules_version, need_version)
-    select %(need)s, %(buyer)s, %(seller)s, %(kind)s, %(offer)s, %(points)s, %(closeness)s, %(reasons)s, %(rules)s, %(version)s
+SAVE = """insert into business_matches (need_id, buyer_org, seller_org, offer_kind, offer_id, points, closeness, reasons, rules_version, need_version, near)
+    select %(need)s, %(buyer)s, %(seller)s, %(kind)s, %(offer)s, %(points)s, %(closeness)s, %(reasons)s, %(rules)s, %(version)s, %(near)s
     on conflict (need_id, seller_org) do update set offer_kind = excluded.offer_kind, offer_id = excluded.offer_id, points = excluded.points, closeness = excluded.closeness, reasons = excluded.reasons,
-      rules_version = excluded.rules_version, need_version = excluded.need_version, state = 'open', updated_at = now(),
+      rules_version = excluded.rules_version, need_version = excluded.need_version, near = excluded.near, state = 'open', updated_at = now(),
       buyer_state = case when business_matches.buyer_state = 'dismissed' and business_matches.need_version < excluded.need_version then 'new' else business_matches.buyer_state end,
       seller_state = case when business_matches.seller_state = 'dismissed' and business_matches.need_version < excluded.need_version then 'new' else business_matches.seller_state end
     where business_matches.state = 'gone' or business_matches.need_version < excluded.need_version or business_matches.offer_id = excluded.offer_id or business_matches.points < excluded.points"""
@@ -78,13 +78,13 @@ SAVE = """insert into business_matches (need_id, buyer_org, seller_org, offer_ki
 
 def _row(need: dict[str, Any], offer: dict[str, Any], r: rules.Result) -> dict[str, Any]:
     return {"need": need["id"], "buyer": need["organisation_id"], "seller": offer["organisation_id"], "kind": offer["kind"], "offer": offer["id"], "points": r.points, "closeness": r.closeness,
-            "reasons": Jsonb(r.reasons), "rules": rules.VERSION, "version": need["version"]}
+            "reasons": Jsonb(r.reasons), "rules": rules.VERSION, "version": need["version"], "near": r.near}
 
 
 async def need(item: UUID) -> int:
     k = await known.fresh()
     async with transaction() as db:  # first the record, then the search: when a need and an offer arrive together, at least one of the two sees the other
-        n = await db.one("""select n.id, n.kind, n.organisation_id, n.country_code, n.from_country, n.title, n.details, n.sector_id, n.amount::float8 as amount, n.unit, n.budget::float8 as budget, n.currency, n.needed_by, n.version
+        n = await db.one("""select n.id, n.kind, n.organisation_id, n.country_code, n.from_country, n.title, n.details, n.sector_id, n.amount::float8 as amount, n.unit, n.budget::float8 as budget, n.currency, n.needed_by, n.version, n.look
             from business_needs n join organisations o on o.id = n.organisation_id and o.status = 'active' where n.id = %(i)s and n.state = 'open' and n.visibility <> 'private' and n.expires_on >= current_date""", i=item)
         read = k.reader.read(n["title"], n["details"]) if n else None
         if not n or not read or not (read.names or n["kind"] == "transport"):
@@ -92,7 +92,7 @@ async def need(item: UUID) -> int:
             return await db.run("update business_matches set state = 'gone', updated_at = now() where need_id = %(i)s and state = 'open'", i=item)
         row = {"id": item, "kind": n["kind"], "organisation_id": n["organisation_id"], "country_code": n["country_code"], "from_country": n["from_country"], "names": read.names, "terms": read.terms, "head": read.head,
                "sectors": [k.codes[n["sector_id"]]] if n["sector_id"] in k.codes else [], "version": n["version"],
-               "facts": {"amount": n["amount"], "unit": n["unit"], "budget": n["budget"], "currency": n["currency"], "needed_by": n["needed_by"].isoformat() if n["needed_by"] else None}}
+               "facts": {"amount": n["amount"], "unit": n["unit"], "budget": n["budget"], "currency": n["currency"], "needed_by": n["needed_by"].isoformat() if n["needed_by"] else None, "look": n["look"]}}
         await db.run(f"""insert into match_needs ({NEED}) values (%(id)s, %(kind)s, %(organisation_id)s, %(country_code)s, %(from_country)s, %(names)s, %(terms)s, %(head)s, %(sectors)s, %(facts)s, %(version)s)
             on conflict (id) do update set kind = excluded.kind, organisation_id = excluded.organisation_id, country_code = excluded.country_code, from_country = excluded.from_country, names = excluded.names, terms = excluded.terms,
               head = excluded.head, sectors = excluded.sectors, facts = excluded.facts, version = excluded.version, read_at = now()""", **{**row, "facts": Jsonb(row["facts"])})  # noqa: S608 - names come from code
@@ -100,7 +100,7 @@ async def need(item: UUID) -> int:
         fits = """o.kind = 'transport' and ((o.facts->>'from_country' = %(f)s and o.facts->>'to_country' = %(c)s) or (o.facts->>'from_country' = %(c)s and o.facts->>'to_country' = %(f)s))""" if n["kind"] == "transport" \
             else "o.terms && %(t)s::text[] and o.kind = any(%(k)s) and (o.anywhere or o.country_code = %(c)s or %(c)s = any(o.reach))"
         offers = await db.all(f"""select {', '.join('o.' + c for c in OFFER.split(', '))} from match_offers o where {fits} and o.organisation_id <> %(o)s
-            and not exists (select 1 from organisation_blocks b where (b.organisation_id, b.blocked_org) in ((o.organisation_id, %(o)s), (%(o)s, o.organisation_id))) limit %(n)s""",  # noqa: S608
+            and not exists (select 1 from organisation_blocks b where (b.organisation_id, b.blocked_org) in ((o.organisation_id, %(o)s), (%(o)s, o.organisation_id))) order by o.international, (o.country_code = %(c)s) desc, o.id limit %(n)s""",  # noqa: S608
             t=[read.head], k=["service"] if n["kind"] == "service" else ["product", "produce"], c=n["country_code"], f=n["from_country"], o=n["organisation_id"], n=LOOK_AT)
         around = await _around(db, k, [n["organisation_id"], *(o["organisation_id"] for o in offers)])
     best = await asyncio.to_thread(_best_offers, row, offers, around)
@@ -117,13 +117,13 @@ def _best_offers(n: dict[str, Any], offers: list[dict[str, Any]], around: rules.
         r = rules.compare(mine, as_offer(o), around, date.today())
         if r and (o["organisation_id"] not in best or r.points > best[o["organisation_id"]][1].points):
             best[o["organisation_id"]] = (o, r)
-    return sorted(best.values(), key=lambda x: (-x[1].points, str(x[0]["organisation_id"])))[:A_NEED]
+    return sorted(best.values(), key=lambda x: (x[1].near == "abroad", -x[1].points, str(x[0]["organisation_id"])))[:A_NEED]  # sellers abroad never take the place of one in Africa
 
 
 async def offer(item: UUID) -> int:
     k = await known.fresh()
     async with transaction() as db:
-        s = await db.one("""select id, kind, organisation_id, country_code, name, body, sector_id, reach, markets, from_country, to_country, both_ways, price_from::float8 as price_from, currency, price_unit, minimum_order, lead_time_days, quantity::float8 as quantity, unit
+        s = await db.one("""select id, kind, organisation_id, country_code, international, name, body, sector_id, reach, markets, from_country, to_country, both_ways, price_from::float8 as price_from, currency, price_unit, minimum_order, lead_time_days, quantity::float8 as quantity, unit
             from match_source where id = %(i)s""", i=item)
         if not s:
             await db.run("delete from match_offers where id = %(i)s", i=item)
@@ -132,11 +132,11 @@ async def offer(item: UUID) -> int:
             return 0
         read = k.reader.read(s["name"], s["body"] or "")
         sectors = [k.codes[s["sector_id"]]] if s["sector_id"] in k.codes else [r["code"] for r in await db.all("select s.code from company_sectors c join sectors s on s.id = c.sector_id where c.organisation_id = %(o)s order by s.code", o=s["organisation_id"])]
-        row = {"id": item, "kind": s["kind"], "organisation_id": s["organisation_id"], "country_code": s["country_code"], "names": read.names, "terms": read.terms, "head": read.head, "sectors": sectors, "reach": s["reach"] or [], "anywhere": not s["reach"],
-               "facts": {c: s[c] for c in ("name", "markets", "from_country", "to_country", "both_ways", "price_from", "currency", "price_unit", "minimum_order", "lead_time_days", "quantity", "unit")}}
-        await db.run(f"""insert into match_offers ({OFFER}) values (%(id)s, %(kind)s, %(organisation_id)s, %(country_code)s, %(names)s, %(terms)s, %(head)s, %(sectors)s, %(reach)s, %(anywhere)s, %(facts)s)
+        row = {"id": item, "kind": s["kind"], "organisation_id": s["organisation_id"], "country_code": s["country_code"], "names": read.names, "terms": read.terms, "head": read.head, "sectors": sectors, "reach": s["reach"] or [], "anywhere": not s["reach"], "international": s["international"],
+               "facts": {c: s[c] for c in ("name", "markets", "from_country", "to_country", "both_ways", "price_from", "currency", "price_unit", "minimum_order", "lead_time_days", "quantity", "unit", "international")}}
+        await db.run(f"""insert into match_offers ({OFFER}) values (%(id)s, %(kind)s, %(organisation_id)s, %(country_code)s, %(names)s, %(terms)s, %(head)s, %(sectors)s, %(reach)s, %(anywhere)s, %(facts)s, %(international)s)
             on conflict (id) do update set kind = excluded.kind, organisation_id = excluded.organisation_id, country_code = excluded.country_code, names = excluded.names, terms = excluded.terms, head = excluded.head, sectors = excluded.sectors,
-              reach = excluded.reach, anywhere = excluded.anywhere, facts = excluded.facts, read_at = now()""", **{**row, "facts": Jsonb(row["facts"])})  # noqa: S608
+              reach = excluded.reach, anywhere = excluded.anywhere, facts = excluded.facts, international = excluded.international, read_at = now()""", **{**row, "facts": Jsonb(row["facts"])})  # noqa: S608
     async with transaction() as db:
         fits = """n.kind = 'transport' and ((n.from_country = %(f)s and n.country_code = %(g)s) or (n.from_country = %(g)s and n.country_code = %(f)s))""" if s["kind"] == "transport" \
             else "n.names && %(t)s::text[] and n.kind = %(k)s and (%(a)s or n.country_code = %(c)s or n.country_code = any(%(r)s))"
@@ -146,7 +146,7 @@ async def offer(item: UUID) -> int:
         around = await _around(db, k, [s["organisation_id"], *(n["organisation_id"] for n in needs)])
     best = await asyncio.to_thread(_best_needs, row, needs, around)
     async with transaction() as db:
-        full = {r["need_id"] for r in await db.all("select need_id from business_matches where need_id = any(%(n)s) and state = 'open' group by need_id having count(*) >= %(f)s", n=[n["id"] for n, _ in best], f=FULL)}
+        full = {r["need_id"] for r in await db.all("select need_id from business_matches where need_id = any(%(n)s) and state = 'open' and (near <> 'abroad' or %(a)s) group by need_id having count(*) >= %(f)s", a=s["international"], n=[n["id"] for n, _ in best], f=FULL)}
         await db.many(SAVE, [_row(n, row, r) for n, r in sorted(best, key=lambda x: x[0]["id"]) if n["id"] not in full])
         # Needs that this offer used to fit look for the next best offer.
         lost = await db.all("select need_id from business_matches where offer_id = %(i)s and state = 'open' and not (need_id = any(%(n)s))", i=item, n=[n["id"] for n, _ in best])

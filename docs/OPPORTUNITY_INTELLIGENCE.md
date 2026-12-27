@@ -105,7 +105,8 @@ Each is one or more small pull requests with tests, and leaves Afrivexis working
 | 8 | Staff page: quality of matches, complaints, cost | |
 | 9 | Full test with the journeys of the prompt, speed and safety | |
 
-| 10 | Local first, then Africa, then abroad: how far to look for each need, and the results in that order | Profy's yes |
+| 10 | Local first, then Africa, then abroad: how far to look for each need, and the results in that order | Built |
+| 10b | Plan a project: one sentence becomes a list, a guide and introductions | Built |
 | 11 | Machines: facts such as make, model, year, hours and new or used, and an estimate of the full cost to the door | Step 10 |
 | 12 | Bring in the first sellers from abroad, led by what members ask for and nobody offers | The price for sellers abroad, and a person to call them |
 | 13 | Medicine between licensed companies only | A lawyer, and Profy's yes to change today's rule |
@@ -113,13 +114,26 @@ Each is one or more small pull requests with tests, and leaves Afrivexis working
 
 To undo a step, switch `business_matching` off. The tables can stay.
 
-## Buying from abroad (proposal, not decided)
+## More than an answer
+
+People ask a search engine or an AI assistant and get words. Here they get an answer, a guide, and the real companies, goods and people that get the job done. Every new part of matching has to pass that test. (Profy, 27 December 2026)
+
+**Plan a project.** Somebody won a job, here or anywhere else, or wants to start something. They write one sentence. We show the list of what such a project usually needs, they untick, add, choose to buy or hire, and fill in amounts. Each line becomes a need, so the same rules apply: Africa first, reasons, no private details. They tick the companies they want, at most ten at once, and each is asked by itself. Messages open when a company accepts.
+
+- The lists are ours, in `services/api/app/supply_lists.json`. No AI writes them, and we never suggest an amount: that is for the plans and the engineer.
+- A company in the same town comes first, when both sides wrote the town. We don't know distances and don't claim them.
+- The name of a project stays with the business. Companies see what is asked from them, and not who else was asked.
+- `/project` and a page for each kind of project are open to everyone, and so is the advice for a first big job. The companies are for members.
+
+**Found through search engines and AI assistants.** Public pages are open to all of them, and `/llms.txt` tells an assistant which page answers which question. Pages of members stay closed. An assistant that learned from a page may repeat it without a link, and we accept that so that people find us. All of this starts when the website opens to the public.
+
+## Buying from abroad
 
 A business says what it needs. We look in its own country, then in the rest of Africa, then in the 50 or so countries outside Africa where checked sellers may already join, such as Germany, China, the United States and Singapore.
 
-**What is there already.** Sellers abroad can join, pass a company check and show products. A person looks at each product. African suppliers come first in the product search, and buyers write first. Matching compares these products too, but does not yet put African suppliers first.
+**What is there already.** Sellers abroad can join, pass a company check and show products. A person looks at each product. African suppliers come first in the product search, and buyers write first. Matching puts African suppliers first.
 
-**How far to look** is a choice on each need: *my country*, *Africa*, or *Africa first, then abroad*, which is the start. Sellers abroad appear when nobody in Africa fits well, under their own heading that says so. A buyer can open them at any time, because some machines are not made in Africa. A local dealer of a foreign make counts as local: it has parts and mechanics nearby.
+**How far to look** is a choice on each need: *my country*, *Africa*, or *Africa first, then abroad*, which is the start. This is built. Sellers abroad appear when nobody in Africa fits well, under their own heading that says so. A buyer can open them at any time, because some machines are not made in Africa. A local dealer of a foreign make counts as local: it has parts and mechanics nearby.
 
 **Machines first.** Make, model, year, hours worked, new, rebuilt or used, warranty, where parts and service are. For a used machine: serial number, pictures and an inspection report by an independent company. The buyer sees an estimate of price, freight, duty and VAT, with what is not known, and the papers for the country.
 

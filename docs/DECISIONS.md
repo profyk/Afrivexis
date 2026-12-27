@@ -36,6 +36,10 @@
 | African suppliers come first, and every seller from outside Africa carries a label with its country | Build, **not confirmed by Profy** | The platform exists for African business first |
 | A seller from outside Africa needs level 2 with four checks, repeated each year, and a paid plan before anything is public | Build, **not confirmed by Profy** | Distance makes fraud easier. The plan opens the listing and never changes a check |
 | African trade rules are part of the products | Profy | Buyers and sellers see what an African agreement may change |
+| A need is met in its own country first, then in Africa, then abroad | Profy, 27 December 2026 | Local business first, without leaving a buyer empty-handed |
+| A person can plan a whole project, also one won elsewhere, and is introduced to the companies they choose | Profy, 27 December 2026 | People get more than an answer |
+| Search engines and AI assistants may read every public page | Profy, 27 December 2026 | People who ask elsewhere find us |
+| We never suggest amounts for a project, and at most ten companies are asked at once | Build, **not confirmed by Profy** | A wrong amount costs money. Many requests at once are spam |
 | We name the agreement, the proof and the official page, and never a duty rate or a promise | Build | The customs office decides, and a wrong rate costs a buyer money |
 | A trade rule that nobody checked again in time is hidden | Build | Old trade advice is worse than none |
 | "If you consume it, produce it" is the lead quote | Profy, 23 December 2026 | "Connecting Africa to Opportunity" stays the slogan |
