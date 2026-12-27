@@ -8,7 +8,7 @@ from .conftest import Person, organisation, sign_up, staff
 DESKS = {
     "/admin/users": {"users.find"}, "/admin/organisations": {"orgs.find"}, "/admin/cases": {"cases.read", "institutions.approve"}, "/admin/reviews": {"content.publish"}, "/admin/flags": {"flags.manage"}, "/admin/pricing": {"plans.manage"},
     "/admin/sponsored": {"sponsor.manage"}, "/admin/audit": {"audit.read"}, "/admin/health": {"integrations.read"}, "/admin/staff": {"workforce.read"}, "/admin/tasks": {"workforce.read"}, "/admin/partners": {"partners.manage"},
-    "/admin/dashboard": {"dashboard.read"}, "/research/opportunities": {"opps.edit"}, "/research/sources": {"sources.edit", "opps.edit"}, "/research/reports": {"corrections.handle", "reports.handle"}, "/research/verification": {"verify.decide"},
+    "/admin/dashboard": {"dashboard.read"}, "/admin/insights": {"dashboard.read"}, "/research/opportunities": {"opps.edit"}, "/research/sources": {"sources.edit", "opps.edit"}, "/research/reports": {"corrections.handle", "reports.handle"}, "/research/verification": {"verify.decide"},
     "/desk/content": {"content.edit"}, "/desk/site/fields": {"site.edit"}, "/desk/site/inbox": {"inbox.handle"}, "/desk/compliance": {"compliance.manage", "legal.publish"}, "/desk/diligence": {"diligence.do"},
     "/desk/campaigns": {"content.publish"}, "/desk/products": {"content.publish"}, "/admin/seller-countries": {"country.manage"}, "/desk/trade": {"rules.manage"}, "/admin/industries": {"taxonomy.edit", "rules.manage"}, "/desk/gaps": {"gaps.edit"}, "/desk/transport": {"verify.decide"}, "/desk/farming": {"verify.decide"}, "/desk/extractives": {"verify.decide"}, "/desk/minerals": {"content.publish"}, "/desk/credit": {"credit.handle"}, "/desk/extractives/adverts": {"verify.decide"}, "/desk/results": {"impact.record"}, "/desk/safety": {"reports.handle"}, "/desk/projects": {"projects.check"}, "/desk/showcases": {"content.publish"}, "/impact/observations": {"impact.record"},
     "/admin/offices": {"workforce.read"}, "/admin/announcements": {"workforce.read"}, "/admin/roles": {"workforce.read"}, "/admin/regions": {"office.dashboard"}, "/admin/security": {"security.read"}, "/admin/access-review": {"staff.manage", "audit.read"}, "/admin/staff-invitations": {"staff.manage", "staff.invite"},
@@ -16,7 +16,7 @@ DESKS = {
     "/desk/support/settings": {"tickets.manage"}, "/desk/support/results": {"tickets.manage"}, "/desk/email": {"email.manage"}, "/desk/email/log": {"email.manage"},
 }
 ROLES = ["super_admin", "researcher", "reviewer", "content_editor", "moderator", "support", "regional_manager", "partnerships_manager", "diligence_analyst", "compliance_officer", "auditor",
-         "chief_executive", "operations_manager", "country_manager", "people_manager", "finance_manager", "support_manager", "trade_officer", "privacy_officer", "government_relations", "commercial_manager", "communications_manager", "technical_admin"]
+         "chief_executive", "operations_manager", "country_manager", "people_manager", "finance_manager", "support_manager", "trade_officer", "privacy_officer", "government_relations", "commercial_manager", "communications_manager", "technical_admin", "data_analyst", "verification_officer", "fraud_officer", "learning_manager"]
 
 
 @pytest.mark.parametrize("role", ROLES)

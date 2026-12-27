@@ -20,7 +20,7 @@ test("each admin sees and reaches only what the role opens", async ({ browser })
   const money = await as(browser, "money"); await money.goto(`${ADMIN}/admin/finance`);
   await expect(money.getByRole("heading", { name: "Money overview" })).toBeVisible(); expect(await status(money, "/admin/users")).toBe(403);
   const ceo = await as(browser, "ceo"); await ceo.goto(`${ADMIN}/admin`);
-  await expect(menu(ceo).getByRole("link", { name: "Money overview" })).toBeVisible(); await expect(menu(ceo).getByRole("link", { name: "Features" })).toHaveCount(0);
+  await menu(ceo).getByRole("button", { name: /^Money/ }).click(); await expect(menu(ceo).getByRole("link", { name: "Money overview" })).toBeVisible(); await expect(menu(ceo).getByRole("link", { name: "Features" })).toHaveCount(0);
   for (const shut of ["/admin/staff-invitations", "/admin/flags"]) expect(await status(ceo, shut), shut).toBe(403);
 });
 

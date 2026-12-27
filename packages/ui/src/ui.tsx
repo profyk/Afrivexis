@@ -13,7 +13,7 @@ export function PageHead({ title, intro, children, back }: { title: string; intr
     {children && <div className="flex flex-wrap gap-2">{children}</div>}
   </div>;
 }
-export const Empty = ({ title, children }: { title: string; children?: ReactNode }) => <div className="rounded-[10px] bg-mist px-5 py-8 text-center"><p className="font-head font-semibold">{title}</p>{children && <div className="mx-auto mt-2 max-w-prose text-soft">{children}</div>}</div>;
+export const Empty = ({ title, children }: { title: string; children?: ReactNode }) => <div className="empty rounded-[10px] bg-mist px-5 py-8 text-center"><p className="font-head font-semibold">{title}</p>{children && <div className="mx-auto mt-2 max-w-prose text-soft">{children}</div>}</div>;
 export const Note = ({ tone = "info", title, children }: { tone?: "info" | "warn" | "bad" | "good"; title?: string; children?: ReactNode }) => <div role={tone === "bad" ? "alert" : undefined} className={`rounded-[10px] px-4 py-3 ${TONE[tone]}`}>{title && <p className="font-semibold">{title}</p>}{children && <div className={title ? "mt-1" : ""}>{children}</div>}</div>;
 export function Facts({ items }: { items: [string, ReactNode][] }) {
   return <dl className="grid gap-x-6 gap-y-3 sm:grid-cols-[minmax(9rem,auto)_1fr]">{items.filter(([, v]) => v !== null && v !== undefined && v !== "" && v !== false).map(([k, v]) => <div key={k} className="contents"><dt className="text-soft max-sm:-mb-2">{k}</dt><dd className="font-medium">{v}</dd></div>)}</dl>;

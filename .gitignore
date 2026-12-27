@@ -28,3 +28,4 @@ apps/portal/public/
 # made by Expo when it builds the app
 apps/mobile/ios/
 apps/mobile/android/
+e2e/looks/
