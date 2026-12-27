@@ -179,13 +179,14 @@ async def test_followers_hear_once_a_day_and_only_about_new_posts():
         await x.put(f"/companies/{org}/follow")
     await stranger.get("/me")
     await quiet.put("/feed/marks", {"kind": "merchant", "item_id": org, "mark": "hidden"})
-    tomorrow = (datetime.now(UTC) + timedelta(days=1)).replace(hour=5, minute=30)
+    # The next morning message after now. Before 05:00 that is today.
+    morning = (datetime.now(UTC) + timedelta(hours=24 - feed.MORNING)).replace(hour=feed.MORNING, minute=30)
     await story(org, p.id)
     await story(org, p.id, "Old news", days=5)
-    early = tomorrow.replace(hour=3)
+    early = morning.replace(hour=3)
     assert await feed.tell_followers(early) == 0
-    await feed.tell_followers(tomorrow)
-    await feed.tell_followers(tomorrow)
+    await feed.tell_followers(morning)
+    await feed.tell_followers(morning)
     told = await sql("select user_id, title, body, link from notifications where category = 'following' and user_id = any(%(u)s::uuid[])", u=[fan.id, quiet.id, stranger.id])
     assert [(str(t["user_id"]), t["title"], t["body"], t["link"]) for t in told] == [(fan.id, "New from Morning Farm", "1 new post.", "/feed?view=following")]
 
