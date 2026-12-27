@@ -1,5 +1,5 @@
 import { expect, test, type Page } from "@playwright/test";
-import { ADMIN, as, dialog, PORTAL, unique } from "./help";
+import { ADMIN, as, dialog, PORTAL, unique, openPage } from "./help";
 
 /** Someone pays on the page of the stand-in for Paystack. No money moves. */
 const pay = async (page: Page, how: string) => { await page.waitForURL(/localhost:8020/); await page.getByRole("button", { name: how }).click(); };
@@ -39,7 +39,7 @@ test("a merchant pays an invoice from its bank, and finance refunds a part", asy
   const title = money.getByRole("heading", { level: 1, name: /^Invoice AFX-/ }); await expect(title).toBeVisible(); const number = (await title.textContent())!.replace("Invoice ", "");
 
   const owner = await as(browser, "owner"); await owner.goto(`${PORTAL}/orgs`); await owner.getByRole("main").getByRole("link", { name: "Demo Furniture Works" }).click();
-  await owner.getByRole("navigation", { name: "Area" }).getByRole("link", { name: "Invoices from Afrivexis" }).click(); await owner.getByRole("link", { name: number }).click();
+  await openPage(owner, "Settings", "Invoices from Afrivexis"); await owner.getByRole("link", { name: number }).click();
   await owner.getByRole("button", { name: "Pay by card or from your bank" }).click(); await pay(owner, "Pay from a test bank account");
   await expect(owner.getByRole("heading", { name: "Thank you, it is paid" })).toBeVisible(); expect(owner.url()).toContain(`${PORTAL}/orgs/`);
   await owner.getByRole("link", { name: "Open the invoice" }).click(); await expect(owner.getByText("Paid", { exact: true })).toBeVisible(); await expect(owner.getByRole("button", { name: "Pay by card or from your bank" })).toHaveCount(0);

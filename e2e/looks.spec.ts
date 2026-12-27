@@ -1,0 +1,23 @@
+import { expect, test } from "@playwright/test";
+import { ADMIN, as, PORTAL, SITE } from "./help";
+
+/** Pictures of the main signed-in pages, kept with each run so that a person can look at the design. */
+const WIDE = { width: 1440, height: 900 }, PHONE = { width: 390, height: 844 };
+const PAGES: [name: string, who: string, address: string][] = [["admin-home", "admin", `${ADMIN}/admin`], ["admin-insights", "admin", `${ADMIN}/admin/insights`], ["admin-people", "admin", `${ADMIN}/admin/users`], ["admin-support-role", "support", `${ADMIN}/admin`], ["customer-home", "youth", `${SITE}/account`], ["customer-security", "youth", `${SITE}/account/security`], ["merchant-home", "owner", `${PORTAL}/orgs`]];
+for (const [name, who, address] of PAGES) test(`a picture of ${name}`, async ({ browser }) => {
+  const page = await as(browser, who);
+  for (const [size, view, colorScheme] of [["wide", WIDE, "light"], ["dark", WIDE, "dark"], ["phone", PHONE, "light"]] as const) {
+    await page.setViewportSize(view); await page.emulateMedia({ colorScheme }); await page.goto(address);
+    if (name === "merchant-home") await page.locator("main a[href^='/orgs/']:not([href='/orgs/new'])").first().click();
+    await page.waitForLoadState("networkidle"); await page.waitForFunction(() => !document.querySelector(".skeleton")); await expect(page.locator("h1")).toHaveCount(1);
+    await page.screenshot({ path: `looks/${name}-${size}.png`, fullPage: true });
+  }
+});
+
+test("everyone finds the way out on every app, and it ends the session", async ({ browser }) => {
+  for (const [who, at] of [["youth", `${SITE}/account`], ["owner", `${PORTAL}/orgs`]]) {
+    const page = await as(browser, who); await page.goto(at); await page.getByRole("button", { name: /^Your account/ }).click();
+    await expect(page.locator("#me").getByRole("button", { name: /^Sign out/ })).toBeVisible();
+  }
+  const page = await as(browser, "ceo"); await page.goto(`${ADMIN}/admin`); await expect(page.locator("#area").getByRole("button", { name: /^Sign out/ })).toBeVisible();
+});

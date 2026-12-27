@@ -1,6 +1,6 @@
 import { readFileSync } from "node:fs";
 import { expect, test } from "@playwright/test";
-import { ADMIN, as, dialog, PORTAL, unique } from "./help";
+import { ADMIN, as, dialog, openPage, PORTAL, unique } from "./help";
 
 test("finance sends an invoice, the merchant downloads it, and the payment is recorded", async ({ browser }) => {
   const money = await as(browser, "money"), what = `Demo: training day ${unique()}`;
@@ -14,7 +14,7 @@ test("finance sends an invoice, the merchant downloads it, and the payment is re
   const title = money.getByRole("heading", { level: 1, name: /^Invoice AFX-\d{4}-\d{5}$/ }); await expect(title).toBeVisible(); const number = (await title.textContent())!.replace("Invoice ", "");
 
   const owner = await as(browser, "owner"); await owner.goto(`${PORTAL}/orgs`); await owner.getByRole("main").getByRole("link", { name: "Demo Furniture Works" }).click();
-  await owner.getByRole("navigation", { name: "Area" }).getByRole("link", { name: "Invoices from Afrivexis" }).click(); await owner.getByRole("link", { name: number }).click();
+  await openPage(owner, "Settings", "Invoices from Afrivexis"); await owner.getByRole("link", { name: number }).click();
   await expect(owner.getByText(what)).toBeVisible(); await expect(owner.getByRole("heading", { name: "How to pay" })).toBeVisible();
   const [file] = await Promise.all([owner.waitForEvent("download"), owner.getByRole("button", { name: "Download PDF" }).click()]);
   expect(file.suggestedFilename()).toBe(`Afrivexis-invoice-${number}.pdf`); expect(readFileSync(await file.path()).subarray(0, 5).toString()).toBe("%PDF-");
@@ -26,7 +26,7 @@ test("finance sends an invoice, the merchant downloads it, and the payment is re
 test("a merchant invoices its own client, records a part payment and corrects it", async ({ browser }) => {
   const owner = await as(browser, "owner"), client = `Demo client ${unique()}`;
   await owner.goto(`${PORTAL}/orgs`); await owner.getByRole("main").getByRole("link", { name: "Demo Furniture Works" }).click();
-  await owner.getByRole("navigation", { name: "Area" }).getByRole("link", { name: "Invoices to clients" }).click(); await owner.getByRole("link", { name: "Make an invoice" }).click();
+  await openPage(owner, "Buy and sell", "Invoices to clients"); await owner.getByRole("link", { name: "Make an invoice" }).click();
   await owner.getByRole("button", { name: "Add a client" }).click(); await dialog(owner).getByLabel("Name of the client").fill(client); await dialog(owner).getByLabel("Email").fill(`${unique()}@example.com`); await dialog(owner).getByLabel("Address").fill("3 Example Street, Durban"); await dialog(owner).getByRole("button", { name: "Save" }).click();
   await expect(owner.getByLabel("Client", { exact: true }).locator("option", { hasText: client })).toHaveCount(1); await owner.getByLabel("Client", { exact: true }).selectOption({ label: client });
   await owner.getByLabel("Description").fill("Demo: hours of repair work"); await owner.getByLabel("How many").fill("2.5"); await owner.getByLabel("Price for one").fill("400"); await owner.getByRole("button", { name: "See the invoice" }).click();
@@ -41,7 +41,7 @@ test("a merchant invoices its own client, records a part payment and corrects it
 });
 
 test("our own team cannot open a merchant's invoice to its client", async ({ browser }) => {
-  const owner = await as(browser, "owner"); await owner.goto(`${PORTAL}/orgs`); await owner.getByRole("main").getByRole("link", { name: "Demo Furniture Works" }).click(); await owner.getByRole("navigation", { name: "Area" }).getByRole("link", { name: "Invoices to clients" }).click();
+  const owner = await as(browser, "owner"); await owner.goto(`${PORTAL}/orgs`); await owner.getByRole("main").getByRole("link", { name: "Demo Furniture Works" }).click(); await openPage(owner, "Buy and sell", "Invoices to clients");
   const row = owner.getByRole("main").getByRole("link", { name: /^INV-/ }).first(); await expect(row).toBeVisible(); const id = (await row.getAttribute("href"))!.split("/").pop();
   const money = await as(browser, "money"), answer = money.waitForRequest((r) => r.url().includes("/api/v1/") && !!r.headers().authorization); await money.goto(`${ADMIN}/admin/invoices`); const seen = await answer;
   const r = await money.request.get(`${new URL(seen.url()).origin}/api/v1/client-invoices/${id}`, { headers: { authorization: seen.headers().authorization } }); expect(r.status()).toBe(404);

@@ -62,6 +62,14 @@ The phone app is one app. A person signs in once and changes account at the top 
 - An investor sees what fits, what does not, and which facts our team confirmed. Everything else is named as the owners' own words. We never rate an investment.
 - `assets/quilt.png` and `assets/patch.png` are drawn from the same squares as `packages/ui/src/woven.tsx`.
 
+## Signed-in areas and charts
+
+- **One frame for all:** `Area` in `packages/ui/src/area.tsx` is the menu and page of the customer account, the merchant portal and the admin panel. The admin panel sets `desk`: a navy menu along the edge and the full width for work. A long menu keeps closed the groups nobody is working in, and shows how much waits in each.
+- **The way out** stands at the foot of that menu and under the person's initials in the top bar, on every page. In the app it is on the first card under Account.
+- **`Hero`** opens a home page, with up to four things people come to do. Use it on home pages only.
+- **Charts** come from `packages/ui/src/charts.tsx`: `Stat` for one number, `Lines` for time, `Bars` for which is bigger. At most two lines, in the colours `keep` and `leave`, which were tested for colour blindness in both modes. Every chart also gives its numbers as words. Plot only what we counted.
+- `e2e/looks.spec.ts` keeps pictures of the main pages with every run on GitHub, under **looks**. Look at them after a change to the design.
+
 ## Icons
 
 Each kind of opportunity and each sector has one icon and colour, the same on the website and in the app. They are [Ionicons](https://ionic.io/ionicons) (MIT). The app has the whole set. The website has only those it uses, in `brand/icons.svg`: add a `<symbol>` there before you use a new name. The service worker keeps files in `brand/`, so raise the number in `public/sw.js` when you change one.

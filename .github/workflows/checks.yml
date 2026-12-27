@@ -134,6 +134,9 @@ jobs:
         if: failure()
         run: tail -n 80 "$RUNNER_TEMP"/{api,feed,match,paystack,web,admin,portal,company}.log
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        if: ${{ !cancelled() }}
+        with: { name: looks, path: e2e/looks, retention-days: 7, if-no-files-found: ignore } # pictures of the main pages, with demo records only
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         if: failure()
         with: { name: browser-report, path: e2e/playwright-report, retention-days: 7 }
 

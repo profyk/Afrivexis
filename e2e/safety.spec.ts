@@ -51,7 +51,7 @@ test("someone takes a copy of their data, then closes the account for good", asy
 
 test("a stranger who knows the address of a business sees none of its private pages", async ({ browser }) => {
   const owner = await as(browser, "owner"); await owner.goto(`${PORTAL}/orgs`); const base = PORTAL + await owner.locator("main a[href^='/orgs/']:not([href='/orgs/new'])").first().getAttribute("href");
-  await owner.goto(`${base}/team`); await expect(owner.getByRole("heading", { level: 1 })).toBeVisible(); const secret = (await owner.locator("main").innerText()).match(/\S+@demo\.test/)![0];
+  await owner.goto(`${base}/team`); await expect(owner.locator("main").getByText(/@demo\.test/).first()).toBeVisible(); const secret = (await owner.locator("main").innerText()).match(/\S+@demo\.test/)![0];
   const stranger = await as(browser, "youth"), answers: number[] = []; stranger.on("response", (r) => { if (/\/api\/v1\/organisations\//.test(r.url()) && r.request().method() === "GET") answers.push(r.status()); });
   for (const part of ["", "/team", "/settings", "/company", "/invoices"]) { await stranger.goto(base + part); await stranger.waitForLoadState("networkidle"); expect(await stranger.locator("main").innerText()).not.toContain(secret); }
   expect(answers.length).toBeGreaterThan(0); expect(answers.filter((x) => x < 400)).toEqual([]);

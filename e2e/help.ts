@@ -32,6 +32,12 @@ export async function link(to: string): Promise<string> {
   }, { timeout: 15_000 }).not.toBe("");
   return url;
 }
+/** Opens a page from the side menu of a long area, where the group is closed at first. */
+export async function openPage(page: Page, group: string, name: string) {
+  const menu = page.getByRole("navigation", { name: "Area" }), head = menu.getByRole("button", { name: new RegExp(`^${group}`) });
+  await expect(head).toBeVisible(); if (await head.getAttribute("aria-expanded") === "false") await head.click();
+  await menu.getByRole("link", { name }).click();
+}
 /** The company website has no sign-in. The other three each keep their own. */
 export const COMPANY = process.env.E2E_COMPANY_URL ?? "http://company.localhost:3003";
 export const SITE = process.env.E2E_URL ?? "http://localhost:3000", ADMIN = process.env.E2E_ADMIN_URL ?? "http://admin.localhost:3001", PORTAL = process.env.E2E_PORTAL_URL ?? "http://portal.localhost:3002";
