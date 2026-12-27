@@ -86,7 +86,10 @@ async def dashboard(ctx: User):
         async with ctx.db.system() as db:
             trend = await db.all("""select d::date as day, (select count(*) from users u where created_at::date = d::date and account_kind = 'customer' and (%(u)s::text[] is null or app.user_country(u.id) = any(%(u)s))) as people,
                 (select count(*) from organisations where created_at::date = d::date and (%(o)s::text[] is null or country_code = any(%(o)s))) as organisations from generate_series(current_date - 29, current_date, '1 day') d""", u=where["users.find"], o=where["orgs.find"])
-    return {"numbers": await count(NUMBERS), "queues": await count(QUEUES), "trend": trend, "health": await count(HEALTH), "countries": where["dashboard.read"]}
+    health = await count(HEALTH)
+    if health:
+        health["no_email_service"] = int(not settings().resend_api_key)
+    return {"numbers": await count(NUMBERS), "queues": await count(QUEUES), "trend": trend, "health": health, "countries": where["dashboard.read"]}
 
 
 # ---------- People ----------
