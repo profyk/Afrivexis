@@ -12,6 +12,7 @@ from .. import feed, feed_personal
 from ..context import Ctx, Public, User
 from ..db import Db, transaction
 from ..errors import ApiError, conflict, forbidden, invalid, not_found
+from ..sources import must_be_open
 from .common import In, Page, Reason, Short, Size
 from .meta import sponsored
 
@@ -237,7 +238,7 @@ class PublishIn(In):
 async def publish_headline(hid: UUID, body: PublishIn, ctx: User):
     await ctx.require_staff("content.publish")
     async with ctx.db.system() as db:
-        h = await db.one("select status, created_by from headlines where id = %(i)s for update", i=hid)
+        h = await db.one("select status, created_by, url from headlines where id = %(i)s for update", i=hid)
         if not h:
             raise not_found("This headline")
         if h["status"] != ("draft" if body.live else "live"):
@@ -247,6 +248,7 @@ async def publish_headline(hid: UUID, body: PublishIn, ctx: User):
                 raise conflict("checks_missing", "Confirm that you opened the link and read the news there.")
             if h["created_by"] == ctx.uid and await db.val("select enabled from feature_flags where key = 'second_person_review'"):
                 raise forbidden("Someone else must check a headline you wrote.")
+            await must_be_open(db, h["url"])
             await db.run("update headlines set status = 'live', published_by = %(u)s, published_at = now() where id = %(i)s", u=ctx.uid, i=hid)
         else:
             await db.run("update headlines set status = 'ended' where id = %(i)s", i=hid)

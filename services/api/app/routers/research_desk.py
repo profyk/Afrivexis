@@ -11,6 +11,7 @@ from ..errors import conflict, forbidden, not_found
 from ..importers import run_import
 from ..notify import notify, notify_org
 from ..search import CATEGORY
+from ..sources import confirm_again, must_be_open
 from .common import In, Page, Reason, Short, Size, Url
 from .opportunities import OppIn, _children, _columns
 
@@ -108,6 +109,9 @@ async def set_status(oid: UUID, body: StatusIn, ctx: User):
             raise forbidden("Someone else must review a record you created.")
         if o["closes_at"] and o["closes_at"] <= vals["last_checked_at"]:
             raise conflict("already_closed", "The closing date has passed, so this cannot be published as open.")
+        async with ctx.db.system() as db:
+            await must_be_open(db, source_id=o["source_id"], own=bool(o["submitted_by_org"]))
+            await must_be_open(db, o["source_url"], own=bool(o["submitted_by_org"]))
     if body.status == "verified_active":
         if not (body.source_opened and body.dates_checked):
             raise conflict("checks_missing", "Confirm that you opened the source and checked the dates.")
@@ -172,7 +176,9 @@ async def add_source(body: SourceIn, ctx: User):
         raise conflict("code_used", "Another source uses this code.")
     if body.import_enabled:
         raise conflict("no_importer", "This source has no import program yet. Add records by hand.")
-    row = await ctx.db.insert("data_sources", **body.model_dump())
+    async with ctx.db.system() as db:
+        row = await db.insert("data_sources", added_by=ctx.uid, **body.model_dump())
+        await db.run("insert into source_sites (host, source_id) select app.url_host(%(l)s), %(i)s where app.url_host(%(l)s) ~ '[.]' on conflict (host) do nothing", l=body.url, i=row["id"])
     await ctx.audit("source.created", target=("source", row["id"]))
     return row
 
@@ -188,7 +194,13 @@ async def edit_source(sid: UUID, body: SourceIn, ctx: User):
     if body.import_enabled and body.permission_status not in ("allowed", "allowed_with_attribution"):
         raise conflict("not_permitted", "Importing needs a permission status of allowed.")
     vals = body.model_dump(exclude={"code"})
-    await ctx.db.update("data_sources", {"id": sid}, vals, "id")
+    moved = any(str(old[k]) != str(vals[k]) for k in ("name", "url", "authority_type", "country_code", "licence", "permission_status"))
+    if body.import_enabled and not old["import_enabled"] and (old["state"] != "confirmed" or moved):
+        raise conflict("not_confirmed", "Someone must confirm this source before it is read automatically.")
+    async with ctx.db.system() as db:
+        await db.update("data_sources", {"id": sid}, vals, "id")
+        if moved:
+            await confirm_again(db, ctx.uid, old, "Its details were changed.")
     await ctx.audit("source.edited", target=("source", sid), changes={k: [old[k], v] for k, v in vals.items() if str(old[k]) != str(v)})
     return {"ok": True}
 
