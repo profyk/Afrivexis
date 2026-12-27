@@ -121,3 +121,16 @@ export const CURRENCIES = ["ZAR", "USD", "EUR", "GBP", "KES", "NGN", "GHS", "BWP
 /** Where a merchant's own forms start: its country, and the money used there. */
 export const homeOf = (o: { country_code?: string; international?: boolean } | undefined, countries: { code: string; currency: string }[]) => { const code = o?.international ? undefined : o?.country_code; return { country_code: code, currency: countries.find((c) => c.code === code)?.currency ?? "USD" }; };
 export const READY: Record<string, { label: string; tone: Tone }> = { ready: { label: "Ready", tone: "good" }, expiring: { label: "Ready, expires soon", tone: "warn" }, check_date: { label: "Add an expiry date", tone: "warn" }, expires_first: { label: "Expires before closing", tone: "bad" }, expired: { label: "Expired", tone: "bad" }, missing: { label: "Missing", tone: "bad" }, each_bid: { label: "Do for each bid", tone: "info" } };
+/** What a business can need, and how it is counted. The keys are the same as in services/api/app/routers/needs.py. */
+export const NEED_KIND = { product: "A product or material", service: "A service", transport: "Transport for a load" };
+export const NEED_UNIT: Record<string, [one: string, many: string]> = { kg: ["kg", "kg"], tonne: ["tonne", "tonnes"], litre: ["litre", "litres"], each: ["piece", "pieces"], m: ["metre", "metres"], m2: ["m²", "m²"], m3: ["m³", "m³"], hour: ["hour", "hours"], day: ["day", "days"], month: ["month", "months"] };
+export const NEED_OFTEN = { once: "Once", weekly: "Every week", monthly: "Every month", seasonal: "Every season", yearly: "Every year" };
+export const SEEN_BY = { matches: "Only businesses that fit", public: "Everybody, on our page", private: "Only our team. We do not compare it" };
+export const GOAL = { find_buyers: "Find buyers", find_suppliers: "Find suppliers", export: "Sell in other countries", import: "Buy from other countries", find_partners: "Find partners", find_transport: "Find transport", find_investors: "Find investors", grow_capacity: "Produce more" };
+/** How sure a reason for a match is. */
+export const MATCH_WHY = { checked: "Checked by us.", said: "Said by the business.", official: "From an official source.", estimate: "Our estimate.", unknown: "Not known." };
+export const WHY_NOT = { wrong_product: "It is something else", wrong_country: "Wrong country", wrong_amount: "Wrong amount", too_expensive: "Too expensive", not_trusted: "We do not trust them", other: "Another reason" };
+export const DEAL_STAGE = { contacted: "Contacted", in_discussion: "Talking", negotiating: "Agreeing on terms", won: "Won", lost: "Lost", paused: "On hold", closed: "Closed" };
+/** The money of a country, for the first choice in a form. Dollars when the list does not have it. */
+export const currencyOf = (countries: { code: string; currency?: string | null }[], code: string): string => { const own = countries.find((c) => c.code === code)?.currency; return CURRENCIES.some((c) => c.value === own) ? own! : "USD"; };
+export const needAmount = (n: { amount?: number | null; unit?: string | null; how_often?: string }) => n.amount && n.unit ? `${n.amount.toLocaleString("en-ZA")} ${NEED_UNIT[n.unit]?.[n.amount === 1 ? 0 : 1] ?? n.unit}${n.how_often && n.how_often !== "once" ? ` ${NEED_OFTEN[n.how_often as keyof typeof NEED_OFTEN].toLowerCase()}` : ""}` : "";

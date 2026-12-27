@@ -79,6 +79,17 @@ async def test_papers_first_then_a_look_and_then_everybody_finds_it(anon, review
     assert (await p.get(f"/organisations/{org}/posts"))["items"][0]["status"] == "published"
 
 
+async def test_an_open_advert_is_matched_with_needs_in_its_own_country(reviewer):
+    p, org = await supplier("Matched Minerals")
+    a = (await p.post(f"/organisations/{org}/extractives/adverts", advert()))["id"]
+    assert await sql("select 1 from match_source where id = %(a)s", a=a) == []
+    await send(p, org, *await papers_for("traded_minerals"))
+    await confirm(reviewer, org)
+    await look(reviewer, org)
+    assert await sql("select kind, reach, unit from match_source where id = %(a)s", a=a) == [{"kind": "product", "reach": ["ZA"], "unit": "tonnes"}]
+    assert await sql("select 1 as n from match_queue where kind = 'offer' and item_id = %(a)s", a=a) == [{"n": 1}]
+
+
 async def test_new_words_are_looked_at_again_but_a_new_price_is_not(anon, reviewer):
     p, org = await supplier("Change Minerals")
     a = (await p.post(f"/organisations/{org}/extractives/adverts", advert()))["id"]

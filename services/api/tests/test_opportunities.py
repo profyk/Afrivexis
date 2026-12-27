@@ -79,6 +79,15 @@ def test_matching_explains_itself():
     assert m["score"] >= 60 and any("tax" in x.lower() for x in m["missing"]) and any("Construction" in x for x in m["matched"])
 
 
+def test_a_notice_in_another_language_reaches_who_sells_it():
+    c = {"sectors": [], "country_code": "SN", "operating_countries": [], "region_id": None, "certs": [], "papers": [], "offer_words": {"fertiliser"}, "same": {"engrais": "fertiliser", "plant food": "fertiliser", "pompe solaire": "solar pump"},
+         "profile_words": set(), "offers": 1, "registration_number": "1", "kind": "registered", "name": "X", "description": "", "tagline": ""}
+    today = datetime.now(UTC).date()
+    said = lambda title: next((x for x in score({**c, "offer_words": {"npk"}}, {"title": title, "description": "", "country_code": "SN"}, [], [], today)["matched"] if "mention" in x), None)  # noqa: E731
+    assert said("Fourniture d'engrais") == "Your products or description mention: fertiliser" and "solar pump" in said("Une pompe solaire")
+    assert said("Fourniture de papier") is None
+
+
 FIXTURE = json.loads((Path(__file__).parent / "fixtures" / "etenders.json").read_text())
 
 

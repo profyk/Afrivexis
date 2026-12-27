@@ -82,3 +82,7 @@
 | The old website became the platform as it was, and only the pages about the company moved | Build | Sign-in, emails, payments and the phone app keep their address and need no change |
 | The wording of the company website lives with all other website wording | Build | One place to edit, with the same approval and history. No second content system |
 | `main` accepts changes only through a pull request with four passing checks | Profy, 27 December 2026 | The repository is public, and a mistake would go online by itself |
+| Businesses are matched by what they need and offer. Both sides hear about it the same day, once a day at most. To write first to another country, a company's registration must be checked. This also holds for the button on company pages, but every buyer may write to a seller outside Africa from the seller's own page | Profy, 27 December 2026; the exception for sellers outside Africa: Build, **not confirmed by Profy** | Introductions across Africa, without unwanted messages |
+| Matching uses our own rules, without paid AI. A plan, sponsoring or the level of checks never changes a match | Profy, 27 December 2026 | No cost per match, and every reason can be shown |
+| Matching is its own folder and its own worker (`services/match`) | Profy, 27 December 2026 | It can grow, fail and be released without touching the rest |
+| The existing system is improved in parts and not written again from nothing | Build, told to Profy on 27 December 2026 | The tests, checks and payments that work today stay |

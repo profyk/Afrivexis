@@ -12,13 +12,16 @@ Set up **staging** first, then **production**, each with its own Supabase projec
 
 ## 2. Railway
 
-Create three services from this repository:
+Create four services from this repository:
 
 | Service | Root folder | Config file |
 |---|---|---|
 | `api` | `services/api` | `/services/api/railway.json` |
 | `worker` | `services/api` | `/services/api/railway.worker.json` |
 | `feed` | `services/feed` | `/services/feed/railway.json` |
+| `match` | `services/match` | `/services/match/railway.json` |
+
+`match` finds businesses that fit each other. It needs the same settings as `feed`, and only while the switch `business_matching` is on. Under more load, add copies.
 
 `feed` puts the news feed in order for each person. It needs only `DATABASE_URL` (the same value as the others), `ENVIRONMENT`, and `SENTRY_DSN` if you use Sentry. It has no address and no health page: System health in the admin panel shows whether it runs. It can wait. Until it runs, everybody sees the newest posts first.
 
@@ -80,7 +83,7 @@ Then run **Release** under Actions. See [CI/CD](CI_CD.md).
 | Part | How |
 |---|---|
 | Website | Vercel, choose the previous deployment, Promote |
-| API, worker and feed worker | Railway, choose the previous deployment, Redeploy |
+| API, worker, feed worker and match worker | Railway, choose the previous deployment, Redeploy |
 | A feature | Turn it off in the admin panel. This is the fastest way |
 | Database | Migrations only add, so the older code keeps working. Restore a backup only for lost data |
 | App | Stores can't take back an installed version. Turn the feature off, then send a new version |

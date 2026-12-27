@@ -39,7 +39,7 @@ This repository is public. Never commit a password, key or private address, and 
 
 - `pnpm --filter @afrivexis/shared test`
 - `pnpm --filter @afrivexis/<web|admin|portal|mobile> types`, and the same with `lint`
-- `uv run pytest` in `services/api` and `services/feed`. These **erase the database they use**: only ever a local one.
+- `uv run pytest` in `services/api`, `services/feed` and `services/match`. These **erase the database they use**: only ever a local one.
 - `pnpm e2e` with the local system running
 
 Say which tests ran, where, and what failed. Never call something tested on a real phone or a real service when it was not.

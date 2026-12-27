@@ -15,6 +15,7 @@ It does not replace official channels. Every official notice links to the origin
 | Phone app for Android and iPhone | Expo and React Native | Google Play and App Store |
 | Backend and background worker | Python and FastAPI | Railway |
 | Feed worker (`services/feed`), which puts the news feed in order for each person | Python | Railway |
+| Match worker (`services/match`), which finds businesses that fit each other | Python | Railway |
 | Sign-in, database and private files | Supabase | Supabase |
 | Email | Resend | Resend |
 
