@@ -35,8 +35,9 @@ async def close_organisation(db: Db, o: dict[str, Any]) -> None:
     paths = [r["path"] for r in await db.all("delete from files where organisation_id = %(o)s returning path", o=o["id"])]
     await payments.leave(db, o["id"], None)
     await db.run("update organisations set status = 'closed', name = 'Closed organisation', registration_number = null, official_url = null where id = %(o)s", o=o["id"])
-    for t in ("farm_produce", "transport_services", "extractives_adverts", *(p.table for p in EVERY), "company_profiles", "stories", "showcases", "media", "company_offerings", "company_certifications", "company_references", "company_sectors", "compliance_items", "results", "bids", "webhook_endpoints", "api_keys", "invitations", "saved_searches", "saved_opportunities", "billing_profiles", "investor_profiles", "investment_cases", "join_requests", "follows", "feed_offers", "feed_index"):
+    for t in ("farm_produce", "transport_services", "extractives_adverts", *(p.table for p in EVERY), "company_profiles", "stories", "showcases", "media", "company_offerings", "company_certifications", "company_references", "company_sectors", "compliance_items", "results", "bids", "webhook_endpoints", "api_keys", "invitations", "saved_searches", "saved_opportunities", "billing_profiles", "investor_profiles", "investment_cases", "join_requests", "follows", "feed_offers", "feed_index", "business_needs", "business_goals", "match_settings", "match_offers", "organisation_blocks", "deal_stages"):
         await db.run(f"delete from {t} where organisation_id = %(o)s", o=o["id"])  # noqa: S608
+    await db.run("delete from business_matches where %(o)s in (buyer_org, seller_org)", o=o["id"])
     await db.val("select set_config('app.closing_org', %(o)s::text, true)", o=o["id"])
     # A client on Afrivexis keeps its copy of an invoice, because it needs it for its own taxes.
     for t in ("sales_payments", "sales_invoices where (client_org is null or status = 'draft') and", "sales_clients", "sales_details"):

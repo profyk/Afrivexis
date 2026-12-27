@@ -1,0 +1,129 @@
+# Opportunity intelligence
+
+A plan, written on 27 December 2026 after reading the code, and approved by Profy the same day. It answers phase 0 and phase 1 of the master prompt.
+
+**State:** the database, the match worker and the backend of steps 1 to 3 are built, behind the switch `business_matching`, which is off. The screens come next.
+
+**The idea:** a business says what it has, what it needs and what it wants to achieve. Afrivexis finds the businesses that fit, tells both sides why, and lets them decide to talk. A farmer in Nigeria who needs fertiliser hears about a fertiliser company in South Africa that delivers there, and the company hears about the farmer.
+
+## What exists and what is missing
+
+| Part of the prompt | Today | Missing |
+|---|---|---|
+| 3 Profiles | What a business does, its industries, countries, languages, size, papers. Products and services in words. One person can have an account too | **Needs and goals.** Amounts, minimum order and delivery time as separate fields. Who sees each part |
+| 4 Engine | Matching of a company with tenders, with reasons. A separate worker orders the news feed | Matching of one business with another. One place that runs all of it |
+| 5 Products, buyers, transport | Product search, requests for prices with amounts, farm produce, transport services, African trade rules | A request in one sentence. Automatic suggestions in both directions |
+| 6 Sources | A list of sources with permission, licence and time of reading. South African tenders come in by themselves | Labels for how sure a fact is, on every match |
+| 7 Reasons | "Fits", "does not fit" and "unknown" for tenders and investors | The same for businesses. Dismiss, save and "this was wrong" |
+| 8 Investors | Pages, checks on both sides, matching, introductions, pitch decks | Nothing large. It is **off** until a lawyer confirms the rules |
+| 9 Trust | Five levels, each check with source, date and end. Appeals, scam warnings, reports | Clearer names for "partly checked" and "waiting". Automatic company registers cost money |
+| 10 Connections | Ask, accept, decline, then messages. A limit on requests | The steps after that: in discussion, negotiating, won, lost. Blocking a whole business, not only a person |
+| 11 Plans | Plans, limits and prices that staff change, Paystack payments, invoices, refunds. **Off** | Limits counted per month, a page that shows what is used. Prices need a decision |
+| 12, 13 Dashboards | Home screens for merchants and investors, a full admin panel, system health | Matches on the home screens. Match quality and cost for staff |
+| 14 to 17 Technique, safety, tests | One backend decides, the database checks again, queues, audit, browser tests | Tests for each new journey |
+
+**So we add to what is there.** Sign-in, roles, messages, payments and checks are not built again.
+
+Three facts limit the result, whatever we build:
+
+1. **Matches need members.** The service can only introduce businesses that joined. It starts to be useful with a few hundred that filled in their needs.
+2. **Farm produce and transport can be advertised only by South African businesses today**, because each country needs its own legal rules read first. A farmer in Nigeria can still join, say what the farm needs, and be matched as a buyer.
+3. **File upload is off** until a virus scanner runs, so catalogues come later.
+
+## How a match is made
+
+1. A business adds needs and goals. Each need has a kind, words, an industry and, if known, amount, unit, country of delivery, budget and date.
+2. The worker compares each new or changed need with what others offer, and each new offer with open needs. Nothing is compared twice without a change.
+3. Fixed rules decide, so every match can be explained:
+
+| Compared | Points |
+|---|---|
+| The product or service itself | 40 |
+| Can it reach the country | 20 |
+| Industry, also through the links between industries that we already keep | 15 |
+| Amount, minimum order and budget, when both are known | 15 |
+| Date and delivery time | 5 |
+| Goals that fit, such as "sell in West Africa" | 5 |
+
+4. Unknown is not a no. The match says what to ask. A clear conflict, such as "does not deliver there", stops the match.
+5. **Close match** and **worth a look** are kept apart.
+6. Payment, sponsoring and the level of checks never add points. The level stands beside the match.
+
+Each fact carries one label: **Checked by us**, **Said by the business**, **From an official source**, **Our estimate** or **Unknown**. We never say that somebody wants to buy unless they wrote it or an official notice does.
+
+## What people see and control
+
+- Each need and goal is **public**, **only for matches** or **private**. "Only for matches" is the start. Private ones are never compared.
+- Before both agree, the other side sees the business name, country, level of checks and the facts that fit. Never a phone number, email address or budget.
+- One message a day at most, with the five best new matches. No message without a match. People can choose weekly or off.
+- A dismissed match never comes back, unless the need itself changes.
+- Nobody outside Afrivexis gets a message from us in a member's name.
+
+## Data
+
+Only additions. Existing records stay as they are.
+
+| Table | Holds |
+|---|---|
+| `business_needs` | One need, who sees it, its state and its end date. Needs older than 90 days ask "still true?" |
+| `business_goals` | Goals from a list, with country and own words |
+| `match_settings` | How often a business wants to hear about matches |
+| `business_matches`, `match_feedback` | The need, the business and offer, points, reasons with labels, version of the rules, what each side did and said |
+| `connections`, new column | The match it came from |
+| `deal_stages` | The step from contacted to won or lost. Each side keeps its own, and the other never sees it |
+| `organisation_blocks` | A business that another business does not want to hear from |
+| `match_words` | Words that mean the same, also in French, Portuguese and Swahili |
+| `match_queue`, `match_offers`, `match_needs` | The worker's own: what changed, and what is ready to compare |
+
+Products already had a minimum order, days to deliver and countries served, so nothing was added there. Counting use a month comes with step 7.
+
+New addresses: `/organisations/{id}/needs`, `/goals`, `/matches`, `/deals` and `/blocks`. The staff page comes with step 8. A new switch, `business_matching`, starts **off**.
+
+**One program does the matching.** `services/match` has its own folder, libraries and release, like the feed worker. Profy asked for this on 27 December 2026, so that it can grow and fail alone. It works as the database role `match_worker`, which can't read people, email addresses, phone numbers, messages, files or payments.
+
+**How it grows:**
+
+- A change puts one line in a queue. Only that change is compared, through an index on words, never everything with everything.
+- Several copies take lines from the same queue. When one stops, another takes over its line after two minutes.
+- One change compares 2,000 records at most, and one need keeps about 100 matches, so a popular word can't slow down everybody else.
+- A record that fails waits longer each time and holds up nobody. System health shows it.
+- Everything is read again once a day, because papers and dates end without a change. What people see is checked again each time they look.
+
+## Steps
+
+Each is one or more small pull requests with tests, and leaves Afrivexis working.
+
+| Step | Result | Waits for |
+|---|---|---|
+| 1 | Needs, goals and amounts, in the portal, the app and on the public page | |
+| 2 | Matching between businesses, reasons, the daily message, dismiss and feedback | |
+| 3 | Ask to connect from a match, steps up to won or lost, block a business | |
+| 4 | Buyers from official notices, transport for a load, suppliers for a request | |
+| 5 | Write a request in one sentence, and check the form it fills in | A yes to paid AI |
+| 6 | Investors in the same list | The lawyer |
+| 7 | Monthly limits and a page with what is used | Prices |
+| 8 | Staff page: quality of matches, complaints, cost | |
+| 9 | Full test with the journeys of the prompt, speed and safety | |
+
+To undo a step, switch `business_matching` off. The tables can stay.
+
+## Risks
+
+| Risk | What we do |
+|---|---|
+| Few members, so few matches | Say so honestly, and show official notices beside them |
+| Fraud across borders | Level of checks on every match, scam warnings, limits on requests, "never pay first" advice, report and block |
+| Too many messages | One a day, five matches, easy to switch off |
+| Goods that are not allowed | The same list of forbidden goods as for products and requests |
+| Personal data across borders | Only business facts are compared. Privacy notice changes before the switch goes on, after a lawyer reads it |
+| Cost of AI | Off at first. Later a monthly limit in rand, and matching works without it |
+
+## Decisions for Profy
+
+| Question | Suggestion | Needed before |
+|---|---|---|
+| Who can be matched? | Everyone with a confirmed email address or phone number. To write first to another country, the registration must be checked | Step 2 |
+| Who hears about a match? | Both sides on the same day | Step 2 |
+| How often? | Once a day at most, five matches | Step 2 |
+| Paid AI? | Not for matching. Only to turn a sentence into a form, with a monthly limit | Step 5 |
+| Prices? | The prompt says R299 and R799. The plans now say R99 and R399. Keep today's until ten business owners were asked | Step 7 |

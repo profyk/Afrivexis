@@ -39,6 +39,11 @@ async def connections(org: UUID, ctx: User):
 
 @router.post("/connections", status_code=201)
 async def connect(body: ConnectIn, ctx: User):
+    return await ask(ctx, body)
+
+
+async def ask(ctx: Ctx, body: ConnectIn, *, other: dict[str, Any] | None = None, match: UUID | None = None) -> dict[str, Any]:
+    """`other` is given for a match, because a business with a need may have no public page."""
     await ctx.require(body.from_org, "network.request")
     await ctx.limit("connect", 30, 86400)
     if body.from_org == body.to_org:
@@ -46,15 +51,17 @@ async def connect(body: ConnectIn, ctx: User):
     async with ctx.db.system() as db:
         if await db.val("select international from organisations where id = %(o)s", o=body.from_org):
             raise forbidden("Buyers write to you first. You can answer everyone who asks about your products.")
-        other = await db.one("select id, name from public_companies where id = %(o)s", o=body.to_org)
+        other = other or await db.one("select id, name from public_companies where id = %(o)s", o=body.to_org)
         if not other:
             raise not_found("This company")
+        if await db.val("select 1 from organisation_blocks where (organisation_id, blocked_org) in ((%(a)s, %(b)s), (%(b)s, %(a)s))", a=body.from_org, b=body.to_org):
+            raise conflict("not_reachable", "You can’t send this business a request.")
         if body.kind == "connection" and await db.val("select 1 from connections where least(from_org,to_org) = least(%(a)s,%(b)s) and greatest(from_org,to_org) = greatest(%(a)s,%(b)s) and kind = 'connection' and status in ('pending','accepted')", a=body.from_org, b=body.to_org):
             raise conflict("already_connected", "You are already connected or have an open request.")
         if await db.val("select count(*) from connections where from_org = %(a)s and to_org = %(b)s and created_at > now() - interval '30 days'", a=body.from_org, b=body.to_org) >= 3:
             raise conflict("too_many_requests", "You have contacted this company several times this month. Please wait for an answer.")
         mine = await db.val("select name from organisations where id = %(o)s", o=body.from_org)
-    row = await ctx.db.insert("connections", requested_by=ctx.uid, **body.model_dump(exclude={"video"}))
+    row = await ctx.db.insert("connections", requested_by=ctx.uid, match_id=match, **body.model_dump(exclude={"video"}))
     if body.video:
         async with ctx.db.system() as db:
             await db.run("update media set enquiries = enquiries + 1 where id = %(m)s and organisation_id = %(o)s and kind = 'video' and status = 'shown'", m=body.video, o=body.to_org)

@@ -60,6 +60,9 @@ jobs:
       - name: The feed worker
         working-directory: services/feed
         run: uv run ruff check . && uv run pip-audit && uv run pytest -q
+      - name: The match worker
+        working-directory: services/match
+        run: uv run ruff check . && uv run pip-audit && uv run pytest -q
       - name: The database can be rebuilt from nothing a second time
         run: pnpm exec supabase db reset --local
       - name: The production image starts
@@ -69,6 +72,8 @@ jobs:
           curl --fail --retry 10 --retry-delay 2 --retry-all-errors http://localhost:8010/readyz || { docker logs api; exit 1; }
           docker build -t afrivexis-feed services/feed
           docker run --rm --network host -e DATABASE_URL=postgresql://postgres:postgres@127.0.0.1:54322/postgres afrivexis-feed python -m feed_worker.worker --once
+          docker build -t afrivexis-match services/match
+          docker run --rm --network host -e DATABASE_URL=postgresql://postgres:postgres@127.0.0.1:54322/postgres afrivexis-match python -m match_worker.worker --once
 
   browser:
     name: Journeys in a real browser

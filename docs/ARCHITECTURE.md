@@ -13,6 +13,7 @@ flowchart TB
   A --> D[(Supabase Postgres)]
   W[Worker, same code on Railway] --> D
   N[Feed worker, its own folder on Railway] <--> D
+  Q[Match worker, its own folder on Railway] <--> D
   A --> F[Private files]
   W --> R[Resend email] & M[WhatsApp] & X[Expo push] & H[Customers' webhooks]
   W --> T[eTenders and World Bank]
@@ -43,6 +44,7 @@ flowchart TB
 | `packages/shared` | API client, forms, labels, languages, text reader |
 | `services/api` | API, worker, importers, scripts, tests |
 | `services/feed` | The feed worker: puts the news feed in order for each person |
+| `services/match` | The match worker: finds businesses that fit each other, see [Opportunity intelligence](OPPORTUNITY_INTELLIGENCE.md) |
 | `supabase` | Migrations, email templates, first version of each text |
 
 ## How far it goes

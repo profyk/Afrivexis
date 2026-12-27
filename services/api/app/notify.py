@@ -9,6 +9,7 @@ from .db import Db
 
 CATEGORIES = {
     "matches": "New matching opportunities",
+    "business_matches": "Businesses that fit what you need or offer, once a day at most",
     "deadlines": "Closing dates and expiring documents",
     "opportunity_changes": "Changes to opportunities you saved",
     "rfqs": "Requests for quotation and quotations",
