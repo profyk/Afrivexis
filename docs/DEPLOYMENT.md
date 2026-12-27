@@ -22,25 +22,28 @@ Create three services from this repository:
 
 `feed` puts the news feed in order for each person. It needs only `DATABASE_URL` (the same value as the others), `ENVIRONMENT`, and `SENTRY_DSN` if you use Sentry. It has no address and no health page: System health in the admin panel shows whether it runs. It can wait. Until it runs, everybody sees the newest posts first.
 
-Give `api` and `worker` the settings listed in `services/api/.env.example`. For live systems, set `ENVIRONMENT`, `TRUST_PROXY=true`, `CORS_ORIGINS` (the website, the admin address and the portal address), `ADMIN_URL` (the admin address) and the session pooler address as `DATABASE_URL`. Leave `SUPABASE_JWT_SECRET` empty.
+Give `api` and `worker` the settings listed in `services/api/.env.example`. For live systems, set `ENVIRONMENT`, `TRUST_PROXY=true`, `CORS_ORIGINS` (the platform, the company website, the admin address and the portal address), `ADMIN_URL` (the admin address) and the session pooler address as `DATABASE_URL`. Leave `SUPABASE_JWT_SECRET` empty.
 
 ## 3. Vercel
 
-Three apps, three projects. Each has its own code, its own releases and its own settings, so a change to one leaves the others alone. The admin panel is not part of the public website.
+Four apps, four projects. Each has its own code, its own releases and its own settings, so a change to one leaves the others alone. The admin panel is not part of the public website.
 
 | Project | Root folder | For | Address | On Vercel for now |
 |---|---|---|---|---|
-| `afrivexis` | `apps/web` | Everyone | `afrivexis.com` | `afrivexis.vercel.app` |
+| `afrivexis-company` | `apps/company` | Everyone who wants to know the company | `afrivexis.com` | `afrivexis-company.vercel.app` |
+| `afrivexis` | `apps/web` | Customers: search, learning, accounts | `app.afrivexis.com` | `afrivexis.vercel.app` |
 | `afrivexis-portal` | `apps/portal` | Merchants: everyone who posts | `portal.afrivexis.com` | `afrivexis-portal.vercel.app` |
 | `afrivexis-admin` | `apps/admin` | Staff | `admin.afrivexis.com` | `afrivexis-admin.vercel.app` |
 
-Each app works out the other two addresses from its own. Set `NEXT_PUBLIC_ADMIN_URL` and `NEXT_PUBLIC_PORTAL_URL` only to use different names. A preview release does not know the other two, so its links to them stay inside the preview and lead nowhere. On your own computer they are `admin.localhost:3001` and `portal.localhost:3002`. Each address keeps its own sign-in.
+On `vercel.app` each app works out the other addresses from its own. With your own domain, set `NEXT_PUBLIC_SITE_URL=https://app.afrivexis.com` in all four, and on Railway set `WEB_URL` to the same address, because emails and payments lead to the platform. The other addresses follow from it: `afrivexis.com`, `portal.` and `admin.`. Set `NEXT_PUBLIC_ADMIN_URL`, `NEXT_PUBLIC_PORTAL_URL` and `NEXT_PUBLIC_COMPANY_URL` only to use different names. The backend is `api.afrivexis.com`: add that name to the `api` service on Railway and use it as `NEXT_PUBLIC_API_URL`.
 
-Settings are in the `.env.example` of each app, and are the same for all three. `WEB_SERVER_KEY` must be the same long random text as on Railway. On staging set `NEXT_PUBLIC_INDEX=off`, so search engines stay away. Turn off automatic releases in Vercel and Railway, because GitHub does them in the right order.
+Which address has which page is decided in one place, `packages/ui/src/lib/places.ts`. An old link to a page that moved forwards by itself. **Create the `afrivexis-company` project before the first release with it**, or links to the company pages lead nowhere. A preview release does not know the other two, so its links to them stay inside the preview and lead nowhere. On your own computer they are `admin.localhost:3001` and `portal.localhost:3002`. Each address keeps its own sign-in.
+
+Settings are in the `.env.example` of each app, and are the same for all four. `WEB_SERVER_KEY` must be the same long random text as on Railway. On staging set `NEXT_PUBLIC_INDEX=off`, so search engines stay away. Turn off automatic releases in Vercel and Railway, because GitHub does them in the right order.
 
 The private test version is the exception. There, Railway and Vercel follow `main` themselves, with Railway's "Wait for CI" on. The last job in `checks.yml` updates the test database once every check has passed, and Railway waits for it. That job needs one secret, `DATABASE_URL`, in the GitHub environment `staging`, and does nothing without it. Don't also run the Release workflow for staging, or the same change goes out twice.
 
-Vercel's free plan allows 100 deployments a day across the whole account, and every push makes three. So `vercel.json` in each app turns off previews for `claude/` branches, and only `main` is deployed. To see one of those branches online, remove that rule on the branch.
+Vercel's free plan allows 100 deployments a day across the whole account, and every push makes four. So `vercel.json` in each app turns off previews for `claude/` branches, and only `main` is deployed. To see one of those branches online, remove that rule on the branch.
 
 The website follows `main` by itself and is private for now: under Settings, Deployment Protection, Vercel Authentication covers all deployments, so only people signed in to the Vercel account can open it. Keep that on until the launch, and turn it off to open the website.
 
@@ -50,7 +53,7 @@ Without the settings the website still opens every public page: lessons, legal t
 
 Create the environments `staging` and `production`. Add a required reviewer to production. In each one:
 
-- **Secrets:** `DATABASE_URL`, `RAILWAY_TOKEN`, `VERCEL_TOKEN`, `VERCEL_ORG_ID`, `VERCEL_PROJECT_ID_WEB`, `VERCEL_PROJECT_ID_ADMIN`, `VERCEL_PROJECT_ID_PORTAL`, and `EXPO_TOKEN` for the app
+- **Secrets:** `DATABASE_URL`, `RAILWAY_TOKEN`, `VERCEL_TOKEN`, `VERCEL_ORG_ID`, `VERCEL_PROJECT_ID_WEB`, `VERCEL_PROJECT_ID_ADMIN`, `VERCEL_PROJECT_ID_PORTAL`, `VERCEL_PROJECT_ID_COMPANY`, and `EXPO_TOKEN` for the app
 - **Variables:** `API_URL`, `SITE_URL`
 
 Then run **Release** under Actions. See [CI/CD](CI_CD.md).

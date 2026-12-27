@@ -3,8 +3,8 @@ import { notFound } from "next/navigation";
 import Link from "@afrivexis/ui/link";
 import { site } from "@afrivexis/ui/lib/server";
 import { Prose } from "@afrivexis/ui/markdown";
-import { FounderPhoto } from "@/components/founder";
-import { Signature } from "@/components/signature";
+import { FounderPhoto } from "@afrivexis/ui/founder";
+import { Signature } from "@afrivexis/ui/signature";
 
 export async function generateMetadata(): Promise<Metadata> {
   const { fields: f } = await site();

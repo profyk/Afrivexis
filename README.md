@@ -8,7 +8,8 @@ It does not replace official channels. Every official notice links to the origin
 
 | Part | Built with | Runs on |
 |---|---|---|
-| Public website (`apps/web`) | Next.js | Vercel |
+| Company website (`apps/company`), about Afrivexis itself | Next.js | Vercel |
+| Customer platform (`apps/web`): search, learning and accounts | Next.js | Vercel |
 | Admin panel for staff (`apps/admin`) | Next.js | Vercel |
 | Merchant portal (`apps/portal`) | Next.js | Vercel |
 | Phone app for Android and iPhone | Expo and React Native | Google Play and App Store |
@@ -34,6 +35,7 @@ uv run python -m app.worker                     # in a second window: email, ale
 cd ../feed && uv run python -m feed_worker.worker   # in a third window: the personal news feed. The rest works without it
 
 pnpm web                                        # http://localhost:3000
+pnpm company                                    # http://company.localhost:3003
 pnpm admin                                      # http://admin.localhost:3001
 pnpm portal                                     # http://portal.localhost:3002
 pnpm mobile                                     # the app, after copying apps/mobile/.env.example to .env

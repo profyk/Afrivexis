@@ -33,10 +33,11 @@ flowchart TB
 
 | Folder | What is there |
 |---|---|
-| `apps/web` | Public website and member area |
+| `apps/company` | Company website: who Afrivexis is, products, investors, partners and offices. No sign-in |
+| `apps/web` | Customer platform: public search, learning and the member area |
 | `apps/admin` | Admin panel, for staff only |
 | `apps/portal` | Merchant portal: everything for people who post |
-| `packages/ui` | What two or more of these three share: colours, forms, sign-in, header, and pages that both the website and the portal show |
+| `packages/ui` | What two or more of these four share: colours, forms, sign-in, header, and pages that both the website and the portal show |
 | `e2e` | Browser tests that use all three together |
 | `apps/mobile` | Phone app |
 | `packages/shared` | API client, forms, labels, languages, text reader |

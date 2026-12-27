@@ -1,11 +1,11 @@
 import type { Metadata } from "next";
-import Link from "@afrivexis/ui/link";
+import Link from "./link";
 import { countryName, day, moment, plural, type PageOf, type Row } from "@afrivexis/shared";
-import { Flag } from "@afrivexis/ui/flag";
-import { need } from "@afrivexis/ui/lib/server";
-import { Prose } from "@afrivexis/ui/markdown";
-import { Report, Share } from "@afrivexis/ui/report";
-import { Badge, Empty, Note, Out, PageHead, Pager } from "@afrivexis/ui/ui";
+import { Flag } from "./flag";
+import { need } from "./lib/server";
+import { Prose } from "./markdown";
+import { Report, Share } from "./report";
+import { Badge, Empty, Note, Out, PageHead, Pager } from "./ui";
 
 export const HOME: Record<string, [string, string]> = { lesson: ["learn", "Lessons"], guide: ["guides", "Guides and reports"], country: ["guides", "Guides and reports"], sector: ["guides", "Guides and reports"], report: ["reports", "Reports"], help: ["help", "Help"], legal: ["legal", "Legal information"], page: ["p", "Afrivexis"] };
 const load = (kind: string, slug: string, version?: string) => need(`/content/${kind}/${encodeURIComponent(slug)}${version ? `?version=${encodeURIComponent(version)}` : ""}`);
