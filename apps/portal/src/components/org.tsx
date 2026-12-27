@@ -2,7 +2,7 @@
 import dynamic from "next/dynamic";
 import Link from "@afrivexis/ui/link";
 import { useRouter, useSearchParams } from "next/navigation";
-import { useEffect, useState, type ComponentType, type ReactNode } from "react";
+import { createContext, useContext, useEffect, useState, type ComponentType, type ReactNode } from "react";
 import { AFRICA, countryName, abroad, CATEGORIES, clean, COMPANY_TYPE, count, day, INSTITUTION, JOB_WORDS, money, ORG_KIND, organisationForm, plural, words, type Field, type Row } from "@afrivexis/shared";
 import { Area, FormButton, Gate, Hero, type NavItem } from "@afrivexis/ui/area";
 import { Lines, Panel, Stat } from "@afrivexis/ui/charts";
@@ -54,20 +54,29 @@ const PAGES: Page[] = [
 ];
 
 const ICONS: Record<string, string> = { "Find work": "briefcase-outline", "Be found": "storefront-outline", "Buy and sell": "basket-outline", Share: "newspaper-outline", Settings: "settings-outline" };
-export function OrgArea({ org, path }: { org: string; path: string[] }) { return <Gate>{() => <Inside org={org} path={path} />}</Gate>; }
-function Inside({ org, path }: { org: string; path: string[] }) {
+const Org = createContext<(Omit<OrgProps, "path"> & { mine: Page[] }) | null>(null);
+/** The menu around every page of one merchant account. It stays in place while the pages inside it change. */
+export function OrgFrame({ org, children }: { org: string; children: ReactNode }) { return <Gate>{() => <Inside key={org} org={org}>{children}</Inside>}</Gate>; }
+/** One page of a merchant account, if the person's role opens it. */
+export function OrgPage({ path }: { path: string[] }) {
+  const x = useContext(Org);
+  if (!x) return null;
+  const { mine, ...rest } = x, props = { ...rest, path: path.slice(1) };
+  if (!path.length) return <Overview {...props} />;
+  const Body = mine.find(([s]) => s === path[0])?.[5];
+  return Body ? <Body {...props} /> : <Empty title="You cannot open this page"><p>Your role does not include it, or it is not switched on.</p></Empty>;
+}
+function Inside({ org, children }: { org: string; children: ReactNode }) {
   const { meta, me } = useApp(), l = useLoad(`/organisations/${org}`);
   if (!l.data) return <div className="wrap py-10"><View from={l}>{() => null}</View></div>;
   const o = l.data, can = (p: string) => o.permissions.includes(p);
   const mine = PAGES.filter(([, , , need, feature, , show]) => (!need || can(need)) && (!feature || meta.features[feature]) && (!show || show(o)));
   const nav: NavItem[] = [{ href: "/portal", label: "Portal home", icon: "storefront-outline" }, { href: `/orgs/${org}`, label: "Overview", icon: "home-outline" }, ...mine.map(([s, label, group]) => ({ href: `/orgs/${org}/${s}`, label, group }))];
-  const page = path[0] ? mine.find(([s]) => s === path[0]) : null, props = { org, o, can, reload: l.reload, path: path.slice(1) };
-  const Body = page?.[5];
   return <Area title={o.name} nav={nav} icons={ICONS} top={me!.organisations.length > 1 && <Switch id={org} />}>
     {o.institution_status === "pending" && <div className="mb-6"><Note tone="warn" title="Institution not confirmed">You can use everything here. Your pages carry this label until our team confirms who you are.</Note></div>}
     {o.caution_note && <div className="mb-6"><Note tone="bad" title="A caution shows on your page">{o.caution_note} <Link className="link" href="/contact?topic=support">Ask for a review</Link></Note></div>}
     {o.status !== "active" && <div className="mb-6"><Note tone="bad" title={`This organisation is ${o.status}`} /></div>}
-    {!path.length ? <Overview {...props} /> : Body ? <Body {...props} /> : <Empty title="You cannot open this page"><p>Your role does not include it, or it is not switched on.</p></Empty>}</Area>;
+    <Org.Provider value={{ org, o, can, reload: l.reload, mine }}>{children}</Org.Provider></Area>;
 }
 function Switch({ id }: { id: string }) { const { me } = useApp(), router = useRouter(); return <select aria-label="Switch organisation" className="field mb-3" value={id} onChange={(e) => router.push(`/orgs/${e.target.value}`)}>{me!.organisations.map((x: Row) => <option key={x.id} value={x.id}>{x.name}</option>)}</select>; }
 

@@ -1,9 +1,10 @@
 "use client";
 import dynamic from "next/dynamic";
 import Link from "@afrivexis/ui/link";
-import { useEffect, useState, type ComponentType, type ReactNode } from "react";
+import { createContext, useContext, useEffect, useState, type ComponentType, type ReactNode } from "react";
 import { CATEGORY, count, countryName, type Field, opts, plural, words, type PageOf, type Row } from "@afrivexis/shared";
 import { Area, FormButton, Gate, Hero, type NavItem } from "@afrivexis/ui/area";
+import { usePathname } from "next/navigation";
 import { Act, Loading, Modal, useApp, useLoad, View } from "@afrivexis/ui/client";
 import { supabase } from "@afrivexis/ui/lib/supabase";
 import { Bars, Lines, Panel, Stat } from "@afrivexis/ui/charts";
@@ -42,12 +43,25 @@ const DESKS: Desk[] = [
   ["features", "Features", "Set-up", ["flags.manage"], from(setup, "Features")], ["sectors", "Industries", "Set-up", ["taxonomy.edit"], from(() => import("./admin-industries"), "Industries")], ["industry-facts", "Industry facts", "Law and control", ["rules.manage"], from(() => import("./admin-industries"), "IndustryFacts")], ["readiness", "Tender papers list", "Set-up", ["content.edit"], from(setup, "ReadinessItems")], ["matching", "Matching", "Set-up", ["taxonomy.edit"], from(() => import("./admin-matching"), "Matching")], ["countries", "Countries", "Set-up", ["country.manage"], from(setup, "Countries")], ["health", "System health", "Set-up", ["integrations.read"], from(checks, "Health")],
 ];
 
-export function Admin({ path }: { path: string[] }) { return <Gate>{(me) => <Inside me={me} path={path} />}</Gate>; }
+type Inner = { me: Row; can: AdminProps["can"]; dash: ReturnType<typeof useLoad<Row>>; nav: NavItem[]; mine: Desk[] };
+const Desks = createContext<Inner | null>(null);
+/** The menu around every page of the panel. It stays in place while the pages inside it change. */
+export function AdminFrame({ children }: { children: ReactNode }) { return <Gate>{(me) => <Inside me={me}>{children}</Inside>}</Gate>; }
+/** One page of the panel, if the person's role opens it. */
+export function AdminPage({ path }: { path: string[] }) {
+  const x = useContext(Desks);
+  if (!x) return null;
+  if (!path.length) return <Dashboard from={x.dash} nav={x.nav} me={x.me} can={x.can} />;
+  const Body = x.mine.find(([slug]) => slug === path[0])?.[4];
+  return Body ? <Body can={x.can} path={path.slice(1)} me={x.me} /> : <Empty title="Your role does not include this page"><Link className="link" href="/admin">Back to the dashboard</Link></Empty>;
+}
 /** Signs out on this device and comes back to the same page after signing in. */
 const signInAgain = async (why = "") => { await supabase().auth.signOut({ scope: "local" }); location.assign(`/sign-in?next=${encodeURIComponent(location.pathname)}${why}`); };
 const Closed = ({ title, children, act }: { title: string; children: ReactNode; act?: ReactNode }) => <div className="wrap max-w-2xl py-16"><h1 className="!text-[1.6rem]">{title}</h1><p className="mt-2 text-soft">{children}</p>{act && <div className="mt-5 flex flex-wrap gap-2">{act}</div>}</div>;
-function Inside({ me, path }: { me: Row; path: string[] }) {
-  const s = me.staff, open = s?.active && !s.two_step_needed && !s.locked && !s.expired, can = (p: string) => !!open && s.permissions.includes(p), dash = useLoad<Row>(can("dashboard.read") ? "/admin/dashboard" : null), [find, setFind] = useState("");
+function Inside({ me, children }: { me: Row; children: ReactNode }) {
+  const at = usePathname();
+  const s = me.staff, open = s?.active && !s.two_step_needed && !s.locked && !s.expired, can = (p: string) => !!open && s.permissions.includes(p), dash = useLoad<Row>(can("dashboard.read") ? "/admin/dashboard" : null), [find, setFind] = useState(""), recount = dash.reload;
+  useEffect(() => () => recount(), [at, recount]); // the numbers in the menu are counted again after each page
   const again = <Act className="btn btn-main" run={() => signInAgain()}>Sign in again</Act>;
   if (!s) return <div className="wrap py-16"><Empty title="This page was not found"><Link className="link" href="/">Go to the home page</Link></Empty></div>;
   if (s.locked) return <Closed title="Your staff account is locked">The admin tools are closed for you at the moment. Speak to the person you report to. Only the owner can open your account again.</Closed>;
@@ -56,9 +70,9 @@ function Inside({ me, path }: { me: Row; path: string[] }) {
   if (!s.active) return <Closed title="Your access has ended">You have no staff role at the moment. Speak to the person you reported to.</Closed>;
   const mine = DESKS.filter(([, , , needs]) => needs.some(can)), q = dash.data?.queues ?? {}, extra: Record<string, number> = { reviews: (q.mentors ?? 0) + (q.events ?? 0) };
   const nav: NavItem[] = [{ href: "/admin", label: "Dashboard", icon: "home-outline" }, ...mine.map(([slug, label, group, , , queue]) => ({ href: `/admin/${slug}`, label, group: group || undefined, icon: slug === "insights" ? "bar-chart-outline" : undefined, count: extra[slug] ?? (queue ? q[queue] : 0) }))];
-  const shown = find ? nav.filter((n) => `${n.label} ${n.group ?? ""}`.toLowerCase().includes(find.toLowerCase())) : nav, Body = mine.find(([slug]) => slug === path[0])?.[4];
+  const shown = find ? nav.filter((n) => `${n.label} ${n.group ?? ""}`.toLowerCase().includes(find.toLowerCase())) : nav;
   const top = <div className="mb-3"><p className="px-1 text-[.9rem] text-[#b9c7e6]">{s.owner ? "Owner and Super Admin" : [...new Set(s.roles.map((r: Row) => r.name + (r.office ? `, ${r.office}` : "")))].join(" · ")}</p>{nav.length > 12 && <input type="search" aria-label="Find a page" placeholder="Find a page" className="field mt-3 text-ink" value={find} onChange={(e) => setFind(e.target.value)} />}</div>;
-  return <><Idle minutes={s.idle_minutes} /><Area desk title="Admin panel" nav={shown} top={top} icons={ICONS}>{!path.length ? <Dashboard from={dash} nav={nav} me={me} can={can} /> : Body ? <Body can={can} path={path.slice(1)} me={me} /> : <Empty title="Your role does not include this page"><Link className="link" href="/admin">Back to the dashboard</Link></Empty>}</Area></>;
+  return <><Idle minutes={s.idle_minutes} /><Area desk title="Admin panel" nav={shown} top={top} icons={ICONS}><Desks.Provider value={{ me, can, dash, nav, mine }}>{children}</Desks.Provider></Area></>;
 }
 /** Signs a person out after some minutes without a touch or a key, in every open tab. A minute before, it asks. */
 function Idle({ minutes }: { minutes?: number }) {

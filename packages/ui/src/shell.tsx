@@ -31,9 +31,9 @@ export async function Shell({ place, header, footer, children }: { place: Place;
     <a href="#main" className="sr-only focus:not-sr-only focus:absolute focus:left-3 focus:top-3 focus:z-50 focus:bg-surface focus:p-3">Skip to the main content</a>
     <AppProvider place={place} meta={m} lang={lang} fixes={fixes} low={low} inside={inside}>
       {header}
-      {!CONNECTED && <p className="bg-sun px-4 py-1.5 text-center text-[.925rem]">Early preview. You can read and search everything here. Accounts open soon.</p>}
+      <div className="beside">{!CONNECTED && <p className="bg-sun px-4 py-1.5 text-center text-[.925rem]">Early preview. You can read and search everything here. Accounts open soon.</p>}
       <Notices items={s.notices} />
-      {draft && lang !== "en" && <p className="bg-sun px-4 py-1.5 text-center text-[.925rem]">{t("lang.draft")}</p>}
+      {draft && lang !== "en" && <p className="bg-sun px-4 py-1.5 text-center text-[.925rem]">{t("lang.draft")}</p>}</div>
       <main id="main" className="grow"><Frame><LegalGate>{children}</LegalGate></Frame></main>
       {place === "site" || place === "portal" ? <Either visitor={footer} member={<SlimFooter links={[["/help", "Help"], ["/support", "Talk to us"], ["/safety", "Stay safe"], ["/contact", "Contact us"], ["/legal", "Legal information"]]} />} /> : footer}
       {(place === "site" || place === "portal") && <><HelpChat /><ServiceWorker /></>}

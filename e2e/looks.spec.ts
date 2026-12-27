@@ -22,6 +22,18 @@ test("everyone finds the way out on every app, and it ends the session", async (
   const page = await as(browser, "ceo"); await page.goto(`${ADMIN}/admin`); await expect(page.locator("#area").getByRole("button", { name: /^Sign out/ })).toBeVisible();
 });
 
+test("the menu stays in its place while the page moves and while pages change", async ({ browser }) => {
+  for (const [who, at, next] of [["admin", `${ADMIN}/admin`, "/admin/insights"], ["youth", `${SITE}/account`, "/opportunities"], ["owner", `${PORTAL}/portal`, "/portal/posts"]]) {
+    const page = await as(browser, who); await page.setViewportSize({ width: 1366, height: 650 }); await page.goto(at);
+    const menu = page.locator("#area"); await expect(menu).toBeVisible(); await page.waitForFunction(() => !document.querySelector(".skeleton"));
+    const before = await menu.boundingBox(); await menu.evaluate((x) => { x.dataset.same = "yes"; });
+    await page.evaluate(() => scrollTo(0, document.documentElement.scrollHeight)); await expect.poll(() => page.evaluate(() => scrollY)).toBeGreaterThan(0);
+    expect(await menu.boundingBox()).toEqual(before);
+    await menu.locator(`a[href='${next}']`).click(); await page.waitForURL(`**${next}`); await expect(page.locator("h1")).toHaveCount(1);
+    await expect(menu).toHaveAttribute("data-same", "yes"); await expect.poll(() => page.evaluate(() => scrollY)).toBe(0); expect(await menu.boundingBox()).toEqual(before);
+  }
+});
+
 test("a member sees their own menu on every page, and a visitor sees the website", async ({ browser, page }) => {
   await page.goto("/opportunities"); await expect(page.getByRole("navigation", { name: "Main" })).toBeVisible(); await expect(page.getByRole("navigation", { name: "Area" })).toHaveCount(0);
   const member = await as(browser, "youth"); await member.goto(`${SITE}/`); expect(new URL(member.url()).pathname).toBe("/account");
