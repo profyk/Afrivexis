@@ -118,7 +118,7 @@ class DecideIn(In):
 async def decide(sid: UUID, body: DecideIn, ctx: User):
     await ctx.require_staff("sources.confirm")
     ctx.require_recent_sign_in()
-    held = 0
+    held, alone = 0, False
     async with ctx.db.system() as db:
         s = await _source(db, sid)
         if body.decision == "confirmed":
@@ -131,7 +131,11 @@ async def decide(sid: UUID, body: DecideIn, ctx: User):
             if not await db.val("select 1 from source_sites where source_id = %(i)s", i=sid):
                 raise conflict("no_website", "Add its website first.")
             if s["added_by"] and str(s["added_by"]) == str(ctx.uid) and await db.val("select enabled from feature_flags where key = 'second_person_review'"):
-                raise forbidden("Someone else must confirm a source you added.")
+                # A second person, as soon as there is one. Until then the record says that one person did both.
+                alone = not await db.val("""select 1 from staff_roles r join role_permissions p on p.role_code = r.role_code and p.permission_code = 'sources.confirm' join users u on u.id = r.user_id and u.status = 'active'
+                    where r.ended_at is null and r.user_id <> %(u)s limit 1""", u=ctx.uid)
+                if not alone:
+                    raise forbidden("Someone else must confirm a source you added.")
             await db.run("update data_sources set state = 'confirmed', confirmed_at = %(n)s, confirmed_by = %(u)s, confirm_again_on = %(d)s, last_reviewed_on = current_date where id = %(i)s",
                          n=datetime.now(UTC), u=ctx.uid, d=date.today() + timedelta(days=round(body.months * 30.44)), i=sid)
         else:
@@ -139,7 +143,7 @@ async def decide(sid: UUID, body: DecideIn, ctx: User):
             if body.hold:
                 await db.val("select set_config('app.note', %(n)s, true)", n="We no longer trust the source of this notice.")
                 held = await db.run(f"update opportunities o set status = 'under_review' where app.opp_public(o.status) and (o.source_id = %(i)s or (select source_id from ({OWNER_OF.format(host='app.url_host(o.source_url)')}) x) = %(i)s)", i=sid)  # noqa: S608
-        await db.run("insert into source_checks (source_id, decision, evidence_url, note, checked_by) values (%(i)s, %(d)s, %(e)s, %(n)s, %(u)s)", i=sid, d=body.decision, e=body.evidence_url, n=body.note, u=ctx.uid)
+        await db.run("insert into source_checks (source_id, decision, evidence_url, note, checked_by) values (%(i)s, %(d)s, %(e)s, %(n)s, %(u)s)", i=sid, d=body.decision, e=body.evidence_url, n=body.note[:1900] + (" (Added and confirmed by the same person, because nobody else could.)" if alone else ""), u=ctx.uid)
     await ctx.audit(f"source.{body.decision}", target=("source", sid), changes={"state": [s["state"], body.decision]}, reason=body.note)
     return {"ok": True, "held": held}
 

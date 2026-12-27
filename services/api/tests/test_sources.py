@@ -36,6 +36,19 @@ async def test_two_people_confirm_a_source_and_a_change_asks_again(anon):
     assert s["state"] == "waiting" and [c["decision"] for c in await reviewer.get(f"/research/register/{sid}/checks")] == ["waiting", "confirmed"]
 
 
+async def test_an_owner_who_works_alone_can_confirm_and_the_record_says_so():
+    boss = await staff("super_admin")
+    sid, _ = await add(boss)
+    assert (await boss.call("POST", f"/research/register/{sid}/decide", GOOD)).status_code in (200, 403)
+    others = await sql("update staff_roles set ended_at = now() where ended_at is null and user_id <> %(u)s returning id", u=boss.id)
+    try:
+        await boss.post(f"/research/register/{sid}/decide", GOOD)
+        assert "same person" in (await boss.get(f"/research/register/{sid}/checks"))[0]["note"]
+    finally:
+        if others:
+            await sql("update staff_roles set ended_at = null where id = any(%(i)s) and role_code <> 'super_admin' returning id", i=[r["id"] for r in others])
+
+
 async def test_terms_come_first_and_an_import_needs_a_confirmed_source():
     researcher, reviewer = await staff("researcher"), await staff("reviewer")
     sid, _ = await add(researcher, permission_status="to_review")
