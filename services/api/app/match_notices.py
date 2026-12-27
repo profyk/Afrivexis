@@ -38,7 +38,7 @@ async def tell(now: datetime | None = None) -> int:
     async def one(db: Db, r: dict[str, Any]) -> None:
         day = now.date().isoformat()
         title, text = words(r)
-        await notify_org(db, r["id"], "network.request", "business_matches", title, text, f"/orgs/{r['id']}/matches", f"business_matches:{r['id']}:{day}")
+        await notify_org(db, r["id"], "network.request", "business_matches", title, text, f"/orgs/{r['id']}/partners", f"business_matches:{r['id']}:{day}")
         await db.run("insert into match_settings (organisation_id, told_on) values (%(o)s, %(d)s) on conflict (organisation_id) do update set told_on = excluded.told_on", o=r["id"], d=now.date())
         for side in ("buyer", "seller"):
             await db.run(f"update business_matches set {side}_told_at = now() where {side}_org = %(o)s and {side}_told_at is null and state = 'open'", o=r["id"])  # noqa: S608

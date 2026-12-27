@@ -68,7 +68,7 @@ async def test_the_public_page_shows_only_public_needs_and_never_the_budget(anon
     slug = (await owner.get(f"/organisations/{org}/company"))["slug"]
     await owner.post(f"/organisations/{org}/needs", NEED | {"visibility": "public"})
     await owner.post(f"/organisations/{org}/needs", NEED | {"title": "Only for matches"})
-    [n] = await anon.get(f"/companies/{slug}/needs")
+    [n] = (await anon.get(f"/companies/{slug}"))["needs"]
     assert n["title"] == NEED["title"] and "budget" not in n
 
 

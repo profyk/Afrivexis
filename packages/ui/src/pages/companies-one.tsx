@@ -1,5 +1,5 @@
 import type { Metadata } from "next";
-import { COMPANY_TYPE, countryName, day, OWNERSHIP, words, type Row } from "@afrivexis/shared";
+import { COMPANY_TYPE, countryName, day, needAmount, OWNERSHIP, words, type Row } from "@afrivexis/shared";
 import { CompanyActions } from "../company-actions";
 import { Nation, Nations } from "../flag";
 import Link from "../link";
@@ -33,6 +33,7 @@ export default async function Company({ params }: P) {
       {!!c.showcases?.length && <section><h2 className="mb-3">Sites and finished work</h2><ul className="grid gap-4 sm:grid-cols-2 xl:grid-cols-3">{c.showcases.map((w: Row) => <WorkCard key={w.id} w={w} />)}</ul></section>}
       {!!c.media?.length && <section><h2 className="mb-3">Pictures and videos</h2><Gallery media={c.media} /></section>}
       {!!fields.length && <section><h2 className="mb-3">What they can do</h2><Facts items={fields.map((f: Row) => [f.label, f.register_url ? <span key={f.key}>{show(f)}. <Out href={f.register_url}>Look it up: {f.register_name}</Out></span> : show(f)])} />{fields.some((f: Row) => f.register_url) && <p className="mt-3 text-soft">Stated by the company. Compare the name on the register with the name here, and use the contact details you find there.</p>}</section>}
+      {!!c.needs?.length && <section><h2>What they are looking for</h2><ul className="rows mt-2">{c.needs.map((n: Row) => <li key={n.id} className="py-3"><strong>{n.title}</strong><p className="text-soft">{[needAmount(n), `in ${countryName(n.country_code)}`, n.needed_by && `by ${day(n.needed_by)}`].filter(Boolean).join(" · ")}</p>{n.details && <p className="whitespace-pre-line">{n.details}</p>}</li>)}</ul></section>}
       {!!c.offerings.length && <section><h2>Products and services</h2><ul className="rows mt-2">{c.offerings.map((o: Row) => <li key={o.id} className="py-3">{o.kind === "product" ? <Link className="font-semibold hover:underline" href={`/products/${o.id}`}>{o.name}</Link> : <strong>{o.name}</strong>}{o.price_from && <span className="font-medium"> {price(o)}</span>}{o.category && <span className="text-soft"> {o.category}</span>}<p>{o.description}</p>{!!o.media?.length && <div className="mt-3"><Gallery media={o.media} small /></div>}</li>)}</ul></section>}
       {c.farming && <CompanyFarm f={c.farming} />}
       {c.transport && <CompanyTransport t={c.transport} />}

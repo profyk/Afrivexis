@@ -7,7 +7,7 @@ from uuid import UUID
 from fastapi import APIRouter
 from pydantic import Field
 
-from ..context import Ctx, Public, User
+from ..context import Ctx, User
 from ..errors import conflict, invalid, not_found
 from ..forbidden import refuse
 from ..medicine import refuse_medicine
@@ -27,7 +27,7 @@ MOST, DAYS = 100, 90
 class NeedIn(In):
     kind: Literal["product", "service", "transport"] = "product"
     title: Annotated[Short, Field(min_length=3)]
-    details: Annotated[str, Field(max_length=3000)] = ""
+    details: Annotated[str, Field(max_length=3000)] | None = None
     sector_id: UUID | None = None
     amount: Annotated[Decimal, Field(gt=0, le=10**12)] | None = None
     unit: UNITS | None = None
@@ -83,7 +83,7 @@ async def _check(ctx: Ctx, org: UUID, body: NeedIn) -> dict[str, Any]:
             raise invalid(field, "Choose a country from the list.")
     if body.sector_id and not await ctx.db.val("select 1 from sectors where id = %(s)s", s=body.sector_id):
         raise invalid("sector_id", "Choose an industry from the list.")
-    return body.model_dump() | {"from_country": body.from_country if body.kind == "transport" else None, "currency": body.currency if body.budget else None}
+    return body.model_dump() | {"details": body.details or "", "from_country": body.from_country if body.kind == "transport" else None, "currency": body.currency if body.budget else None}
 
 
 @router.get("/organisations/{org}/needs")
@@ -169,11 +169,9 @@ async def settings(org: UUID, body: SettingsIn, ctx: User):
     return {"ok": True}
 
 
-@router.get("/companies/{slug}/needs")
-async def shown(slug: str, ctx: Public):
+async def shown_needs(ctx: Ctx, org: UUID) -> list[dict[str, Any]]:
     """The needs that a business shows on its public page."""
     if not await ctx.on("business_matching"):
         return []
     async with ctx.db.system() as db:
-        return await db.all(f"""select {SHOWN} from business_needs n join public_companies c on c.id = n.organisation_id
-            where c.slug = %(s)s and n.visibility = 'public' and n.state = 'open' and n.expires_on >= current_date order by n.created_at desc limit 50""", s=slug)  # noqa: S608
+        return await db.all(f"""select {SHOWN} from business_needs n where n.organisation_id = %(o)s and n.visibility = 'public' and n.state = 'open' and n.expires_on >= current_date order by n.created_at desc limit 50""", o=org)  # noqa: S608

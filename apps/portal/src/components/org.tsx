@@ -28,6 +28,8 @@ const PAGES: Page[] = [
   ["transport", "Transport services", "Be found", "org.read", "transport", load(() => import("./org-transport").then((m) => m.Transport)), african],
   ["extractives", "Mining, oil and gas", "Be found", "org.read", "extractives", load(() => import("./org-extractives").then((m) => m.Extractives)), african],
   ["connections", "Connections", "Be found", "network.request", "messaging", load(() => import("./org-company").then((m) => m.Connections))],
+  ["needs", "What we need", "Buy and sell", "org.read", "business_matching", load(() => import("./org-matches").then((m) => m.Needs))],
+  ["partners", "Businesses that fit", "Buy and sell", "network.request", "business_matching", load(() => import("./org-matches").then((m) => m.Partners))],
   ["rfqs", "Ask for quotations", "Buy and sell", "rfq.manage", "rfqs", load(() => import("./org-trade").then((m) => m.Rfqs)), (o) => o.buys],
   ["quotations", "Quotations we send", "Buy and sell", "quote.read", "rfqs", load(() => import("./org-trade").then((m) => m.Quotations)), (o) => o.supplies],
   ["projects", "Jobs won and given", "Buy and sell", "projects.read", "projects", load(() => import("./org-projects").then((m) => m.Projects))],

@@ -16,7 +16,7 @@ PLAIN = frozenset("""a about all also an and any are as at available be best bra
  bag bags bale bales bottle bottles box boxes bulk bunch carton crate crates drum drums pack packs packet packets pallet pallets piece pieces sack sacks tray trays container containers africa african
  le la les de des du et pour en un une nous o os as da do dos das e para com uma um na no ya wa za kwa""".split())
 PURPOSE = re.compile(r"\s+(?:for|to|with|from|in|at|pour|para|kwa|avec|com)\s+|[,;:(/|]| - ", re.I)  # what comes after says more about the use than about the thing
-WORD = re.compile(r"[a-z][a-z_]+")
+WORD = re.compile(r"(?<![a-z0-9_])[a-z][a-z_]+(?![a-z0-9_])")  # never a piece of a code such as "x20b"
 
 
 class Read(NamedTuple):

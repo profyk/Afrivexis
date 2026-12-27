@@ -23,6 +23,7 @@ from .common import In, Long, Page, Reason, Short, Size, Text, Url, region_ok
 from .extractives import extractor
 from .farming import farm
 from .media import shown
+from .needs import shown_needs
 from .products import check_product
 from .sectors import clean, filters
 from .showcases import gallery
@@ -103,6 +104,7 @@ async def company(slug: str, ctx: Public):
         if ctx.maybe_user:
             c["following"] = bool(await db.val("select 1 from follows where user_id = %(u)s and organisation_id = %(o)s", u=ctx.uid, o=o))
     c["showcases"] = await gallery(ctx, o)
+    c["needs"] = await shown_needs(ctx, o)
     return c
 
 

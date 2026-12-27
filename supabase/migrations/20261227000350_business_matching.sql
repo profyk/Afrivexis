@@ -101,8 +101,8 @@ create table app.business_matches (
   buyer_told_at timestamptz, seller_told_at timestamptz, created_at timestamptz not null default now(), updated_at timestamptz not null default now(),
   unique (need_id, seller_org), check (buyer_org <> seller_org)
 );
-create index business_matches_buyer on app.business_matches (buyer_org, points desc, id) where state = 'open';
-create index business_matches_seller on app.business_matches (seller_org, points desc, id) where state = 'open';
+create index business_matches_buyer on app.business_matches (buyer_org, state, points desc, id);
+create index business_matches_seller on app.business_matches (seller_org, state, points desc, id);
 create index business_matches_offer on app.business_matches (offer_id);
 create index business_matches_tell_buyer on app.business_matches (buyer_org) where state = 'open' and buyer_told_at is null;
 create index business_matches_tell_seller on app.business_matches (seller_org) where state = 'open' and seller_told_at is null;
@@ -111,6 +111,8 @@ create table app.match_feedback (
   helpful boolean not null, reason text check (reason in ('wrong_product','wrong_country','wrong_amount','too_expensive','not_trusted','other')), note text check (length(note) <= 1000), points int not null, rules_version int not null,
   created_at timestamptz not null default now(), primary key (match_id, organisation_id)
 );
+create index match_feedback_org on app.match_feedback (organisation_id);
+create index match_feedback_user on app.match_feedback (user_id);
 
 -- ---------- From a match to a deal ----------
 alter table app.connections add column match_id uuid references app.business_matches on delete set null;

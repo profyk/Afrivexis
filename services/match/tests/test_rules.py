@@ -47,6 +47,10 @@ def test_a_shared_word_is_not_enough(wants, has):
     assert r is None or r.closeness == "look"
 
 
+def test_codes_and_numbers_are_not_words():
+    assert READ.read("Fertiliser NPK x20b 50kg").names == ["fertiliser"]
+
+
 def test_something_else_never_matches():
     assert compare(need("Fertiliser"), offer("Laptops")) is None
 

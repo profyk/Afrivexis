@@ -52,6 +52,8 @@ async def main() -> None:
             ids[email.split("@")[0]] = await account(http, email, name, versions, password)
     now, today = datetime.now(UTC), date.today()
     async with transaction() as db:
+        if s.environment == "local":  # the browser tests use it. Elsewhere it stays off until Profy opens it
+            await db.run("update feature_flags set enabled = true where key = 'business_matching'")
         for email, name, role in PEOPLE:
             u = ids[email.split("@")[0]]
             await create_account(db, UUID(u), email, name, "ZA", False, versions)
