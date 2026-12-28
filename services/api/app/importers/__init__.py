@@ -12,6 +12,7 @@ from typing import Any
 
 from ..db import Db, transaction
 from ..errors import conflict
+from ..sources import must_be_open
 from . import etenders
 
 IMPORTERS = {"etenders_ocds": etenders.fetch}
@@ -91,6 +92,7 @@ async def run_import(code: str) -> dict[str, Any]:
         source = await db.one("select * from data_sources where code = %(c)s", c=code)
         if not source or not source["import_enabled"] or source["importer"] not in IMPORTERS:
             raise conflict("import_off", "Importing is off for this source.")
+        await must_be_open(db, source_id=source["id"])
         if await db.val("select 1 from source_import_runs where source_id = %(s)s and status = 'running' and started_at > now() - interval '1 hour'", s=source["id"]):
             raise conflict("already_running", "This import is already running.")
         run = await db.insert("source_import_runs", source_id=source["id"])

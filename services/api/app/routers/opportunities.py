@@ -44,7 +44,7 @@ async def _count(ctx: Ctx, country: str | None) -> dict:
         out |= {
             "by_sector": await db.all(f"select coalesce(p.id, s.id) as id, coalesce(p.name, s.name) as name, count(distinct o.id) as count from opportunities o join opportunity_sectors os on os.opportunity_id = o.id join sectors s on s.id = os.sector_id left join sectors p on p.id = s.parent_id where {live} group by 1, 2 order by 3 desc", c=country),  # noqa: S608
             "top_buyers": await db.all(f"select o.buyer_name as name, count(*) as count from opportunities o where {live} and o.category = 'procurement' group by 1 order by 2 desc, 1 limit 10", c=country),  # noqa: S608
-            "sources": await db.all("select s.name, s.url, s.known_gaps, s.last_success_at, s.attribution, s.licence_url from data_sources s where exists (select 1 from opportunities o where o.source_id = s.id and app.opp_public(o.status)) order by s.name"),
+            "sources": await db.all("select s.name, s.url, s.known_gaps, s.last_success_at, s.attribution, s.licence_url, case when s.confirm_again_on > current_date then s.confirmed_at end as confirmed_at from data_sources s where exists (select 1 from opportunities o where o.source_id = s.id and app.opp_public(o.status)) order by s.name"),
             "as_of": datetime.now(UTC),
         }
     return out

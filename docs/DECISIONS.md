@@ -90,3 +90,4 @@
 | Matching uses our own rules, without paid AI. A plan, sponsoring or the level of checks never changes a match | Profy, 27 December 2026 | No cost per match, and every reason can be shown |
 | Matching is its own folder and its own worker (`services/match`) | Profy, 27 December 2026 | It can grow, fail and be released without touching the rest |
 | The existing system is improved in parts and not written again from nothing | Build, told to Profy on 27 December 2026 | The tests, checks and payments that work today stay |
+| A person confirms every source we publish from, for a limited time, and somebody else than the person who added it. A refused source is closed | Profy asked for the page on 27 December 2026 | People can see where a fact comes from, and that somebody checked it |

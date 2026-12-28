@@ -14,6 +14,7 @@ from ..context import Ctx, Public, User
 from ..errors import ApiError, conflict, forbidden, invalid, not_found
 from ..notify import notify_org
 from ..scam import caution
+from ..sources import must_be_open
 from .common import In, Long, Page, Reason, Short, Size, Url, entitlement
 from .media import PERMISSION, PLACE, at, place_of, public_picture, shown
 
@@ -409,6 +410,7 @@ async def review(sid: UUID, body: ReviewIn, ctx: User):
         if body.approve and s["updated_at"] != body.version:
             raise conflict("changed", "The merchant changed this after you opened it. Load it again.")
         if body.approve:
+            await must_be_open(db, s["source_url"])
             await db.run("update stories set status = 'live', review_note = %(n)s, reviewed_by = %(u)s, reviewed_at = now(), published_at = coalesce(published_at, now()) where id = %(s)s", n=body.note, u=ctx.uid, s=sid)
             await db.run("update media set status = 'shown', reviewed_by = %(u)s, reviewed_at = now() where story_id = %(s)s and status = 'waiting'", u=ctx.uid, s=sid)
         else:

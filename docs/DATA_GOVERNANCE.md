@@ -30,7 +30,10 @@ Country growth and investment figures come from the World Bank, each with its ye
 2. Record what the source leaves out.
 3. Import into review, not straight to the public.
 4. Compare 50 records with the original pages.
-5. Turn on automatic import, and watch failures under Sources and imports.
+5. Another person confirms the source under **Sources** in the admin panel. They open the website, keep the page that shows who runs it, and compare something we show with the original. While only one person can confirm sources, that person may also confirm what they added, and the history says so. A confirmation ends after 3, 6 or 12 months, or when the source changes.
+6. Turn on automatic import, and watch failures under Sources.
+
+**The register.** Every website we cite belongs to a source, or stands under "Websites nobody added". A refused source is closed for new notices, news and imports. With the rule "Only publish from confirmed sources" on, a source nobody confirmed is closed too. The rule is off until Profy switches it on. What a member writes about their own offer needs no source, but never comes from a refused one. The public sees the confirmed sources at `/sources`.
 
 ## How long personal data is kept
 

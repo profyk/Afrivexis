@@ -8,7 +8,7 @@ Postgres 17 on Supabase. All tables are in a private schema named `app`, which S
 |---|---|
 | People and organisations | `users`, `user_profiles`, `organisations`, `organisation_members`, `invitations` |
 | Roles | `roles`, `permissions`, `role_permissions`, `staff_roles`, `offices` |
-| Opportunities | `opportunities`, `opportunity_history`, `opportunity_sectors`, `data_sources`, `source_records` |
+| Opportunities | `opportunities`, `opportunity_history`, `opportunity_sectors`, `data_sources`, `source_sites`, `source_checks`, `source_records`, and the view `cited_sources` |
 | Companies | `company_profiles`, `company_offerings` (products and their review), `verification_cases`, `connections` |
 | Industries | `sectors`, `sector_fields`, `sector_facts` (with source and check date), `sector_links` (which needs which), `sector_tools` (doors to other pages) |
 | Transport | `transport_services`, `transport_papers`, `transport_requirements` (which paper goes with which work) |
